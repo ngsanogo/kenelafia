@@ -1,0 +1,49 @@
+node_modules
+# Local pnpm store (created when the global store is not on the same volume) — never versioned.
+.pnpm-store
+# CI-cached Playwright browser binaries — created only in CI, never versioned.
+.playwright-browsers
+dist
+dist-e2e-*
+.dist-staging-*
+dev-dist
+# Local Turborepo cache (never versioned)
+.turbo
+# Local tool caches
+.cache
+*.local
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.prod.example
+# Local demo settings: NO real secrets, only simulation values. Committed on
+# purpose so that `pnpm demo` works on a fresh clone.
+!.env.demo
+.DS_Store
+node_modules/.tmp
+/example
+# Private keys (the clinical content pack signing key) — never in the repository.
+.secrets
+*.pem
+*.key
+
+test-results/
+playwright-report/
+**/e2e/screenshots/
+
+# Second checkouts and scratch — never repository source code.
+# A second checkout lives under a `worktrees/<name>` folder; this pattern keeps
+# it from flooding `git status` with thousands of untracked files.
+**/worktrees/
+
+# Vitest coverage HTML/JSON (thresholds run in-process; artefacts are local only).
+# Anchored per package — never a bare `coverage/` rule that could hide a future source folder.
+/packages/*/coverage/
+/apps/*/coverage/
+
+# Open OMOP vocabulary packs downloaded by `pnpm vocabulary:fetch`.
+# ICD-10-CM/PCS, HCPCS Level II, NDC, CVX, optional Athena CSVs — large, refreshed
+# from CDC/CMS/FDA/Athena, never committed.
+/var/vocabulary/
+

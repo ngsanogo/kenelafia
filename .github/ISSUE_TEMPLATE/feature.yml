@@ -1,0 +1,22 @@
+name: Feature
+description: Something the product should do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Need
+      description: Who needs it, in which part of the visit or the facility's day, and why today's product falls short.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Done when
+      description: What a person sees on screen once it exists, the refused cases included.
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Review it needs
+      options:
+        - label: Medical logic (doses, interactions, alerts, thresholds) for a health professional
+        - label: Personal data or access rights, for a security and data-protection review

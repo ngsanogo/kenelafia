@@ -1,0 +1,38 @@
+{
+  "note": "Trust anchors for the clinical content packs. purpose=development is refused outside demo/E2E/draft benches (#24). A purpose=production public key is added only after the ceremony in docs/runbooks/clinical-content-ceremony.md.",
+  "anchors": [
+    {
+      "label": "dev-2026",
+      "purpose": "development",
+      "keyId": "5f0c8d2dc301dc885f62791bde59feda96f2e682b171075da80cec122e90a66a",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "hemPDPNnDTfNkaiBiXtv5XXojOtiYWEcLasNdKNzeoY",
+        "y": "TMhmRCQY1hzJswKPL5GiXE-PrkOPszzsIhqJ-nj4SPs"
+      }
+    },
+    {
+      "label": "dev-2026b",
+      "purpose": "development",
+      "keyId": "d17df25cfdf72e6b3f130907c2bc595716b40b96ed936cbe48c6f8a243de400f",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "bAQvMHgdkmxm0KhgYiUbHtwLdNKU0D5tFCl9z3x6668",
+        "y": "T29y9LBFDoRTknZOw78Kvo0hICEFAf_NoF_e5AEChDM"
+      }
+    },
+    {
+      "label": "dev-2026c",
+      "purpose": "development",
+      "keyId": "a244ffb7c0daae1bd8d00bc202daecbbc058b26dda74204a4721f5b3ef631ba2",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "3bPMJG3IY8GuCldCu-Uw4R5klvowXEINw6sNwjQobIA",
+        "y": "gm_F5C2qbQGMx4W2uUw5LRN8igysGIPyRUOMh-hYQmk"
+      }
+    }
+  ]
+}

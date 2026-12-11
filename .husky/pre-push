@@ -1,0 +1,3 @@
+# Drop the repository variables git exports into hooks (a worktree's GIT_DIR would leak into tests).
+. scripts/lib/scrub-git-hook-env.sh
+pnpm check

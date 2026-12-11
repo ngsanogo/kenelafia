@@ -1,0 +1,308 @@
+{
+  "description": "SYNTHETIC care records of one facility (no real person), as the care store holds them before encryption. The analytics pipeline check seeds them sealed, extracts them, builds the OMOP schema and compares the counts with pipeline-expected-counts.json.",
+  "site": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Synthetic analytics site",
+    "codePrefix": "SYN"
+  },
+  "identityMarkers": [
+    "Synthétique",
+    "Awa",
+    "Bakary",
+    "Coumba",
+    "+000",
+    "free text",
+    "U99.0",
+    "1985-03-12"
+  ],
+  "entities": [
+    {
+      "type": "Patient",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "family": "Synthétique",
+        "given": ["Awa"],
+        "phone": "+000 00 00 00 01",
+        "gender": "female",
+        "birthDate": "1985-03-12"
+      }
+    },
+    {
+      "type": "Consent",
+      "id": "00000000-0000-4000-8000-000000000101",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "purpose": "research",
+        "decision": "permit",
+        "effectiveDate": "2026-01-01",
+        "updatedAt": "2026-01-01T00:00:00.000Z",
+        "version": 1
+      }
+    },
+    {
+      "type": "Encounter",
+      "id": "00000000-0000-4000-8000-000000000011",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "status": "finished",
+        "periodStart": "2026-01-10T09:00:00.000Z",
+        "periodEnd": "2026-01-10T09:30:00.000Z"
+      }
+    },
+    {
+      "type": "Observation",
+      "id": "00000000-0000-4000-8000-000000000031",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "conceptCode": "vision-loin",
+        "valueType": "quantity",
+        "value": 0.8,
+        "unitCode": "{decimal}",
+        "status": "final",
+        "effectiveDateTime": "2026-01-10T09:05:00.000Z"
+      }
+    },
+    {
+      "type": "Observation",
+      "id": "00000000-0000-4000-8000-000000000032",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "conceptCode": "fievre",
+        "valueType": "boolean",
+        "value": true,
+        "status": "final",
+        "effectiveDateTime": "2026-01-10T09:06:00.000Z"
+      }
+    },
+    {
+      "type": "Observation",
+      "id": "00000000-0000-4000-8000-000000000033",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "conceptCode": "signes-danger",
+        "valueType": "code",
+        "value": ["CONVULSIONS", "VOMISSEMENTS"],
+        "status": "final",
+        "effectiveDateTime": "2026-01-10T09:07:00.000Z"
+      }
+    },
+    {
+      "type": "Observation",
+      "id": "00000000-0000-4000-8000-000000000034",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "conceptCode": "motif",
+        "valueType": "string",
+        "value": "Synthetic free text that must never leave",
+        "status": "final",
+        "effectiveDateTime": "2026-01-10T09:08:00.000Z"
+      }
+    },
+    {
+      "type": "Condition",
+      "id": "00000000-0000-4000-8000-000000000041",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "code": "diabete",
+        "label": "Diabète",
+        "icd10": "U99.0",
+        "clinicalStatus": "active",
+        "recordedAt": "2026-01-10"
+      }
+    },
+    {
+      "type": "Prescription",
+      "id": "00000000-0000-4000-8000-000000000051",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "prescriberId": "00000000-0000-4000-8000-000000000900",
+        "prescribedAt": "2026-01-10T09:20:00.000Z",
+        "status": "active",
+        "lines": [
+          {
+            "code": "PARA-500",
+            "label": "Paracétamol",
+            "dosage": "1 cp x 3/j",
+            "quantity": 12,
+            "durationDays": 4
+          }
+        ]
+      }
+    },
+    {
+      "type": "Immunization",
+      "id": "00000000-0000-4000-8000-000000000061",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "encounterId": "00000000-0000-4000-8000-000000000011",
+        "status": "completed",
+        "administeredAt": "2026-01-10T09:25:00.000Z",
+        "vaccineCode": "VAC-BCG",
+        "label": "BCG",
+        "doseNumber": 1,
+        "route": "intradermal"
+      }
+    },
+    {
+      "type": "AllergyIntolerance",
+      "id": "00000000-0000-4000-8000-000000000071",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000001",
+        "allergenCode": "PENICILLINE",
+        "allergenLabel": "Pénicilline",
+        "category": "medication",
+        "clinicalStatus": "active",
+        "verificationStatus": "confirmed",
+        "recordedAt": "2026-01-10T09:10:00.000Z",
+        "recordedBy": "00000000-0000-4000-8000-000000000900"
+      }
+    },
+    {
+      "type": "Patient",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "payload": {
+        "family": "Synthétique",
+        "given": ["Bakary"],
+        "gender": "male",
+        "birthDate": "1972-11-01"
+      }
+    },
+    {
+      "type": "Consent",
+      "id": "00000000-0000-4000-8000-000000000102",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000002",
+        "purpose": "research",
+        "decision": "permit",
+        "effectiveDate": "2026-01-01",
+        "updatedAt": "2026-01-01T00:00:00.000Z",
+        "version": 1
+      }
+    },
+    {
+      "type": "Encounter",
+      "id": "00000000-0000-4000-8000-000000000012",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000002",
+        "status": "finished",
+        "periodStart": "2026-02-01T08:00:00.000Z",
+        "periodEnd": "2026-02-03T08:00:00.000Z"
+      }
+    },
+    {
+      "type": "Procedure",
+      "id": "00000000-0000-4000-8000-000000000081",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000002",
+        "encounterId": "00000000-0000-4000-8000-000000000012",
+        "status": "completed",
+        "performedAt": "2026-02-01T10:00:00.000Z",
+        "code": "ACT-PANSEMENT",
+        "label": "Pansement simple",
+        "category": "nursing"
+      }
+    },
+    {
+      "type": "Patient",
+      "id": "00000000-0000-4000-8000-000000000003",
+      "payload": {
+        "family": "Synthétique",
+        "given": ["Coumba"],
+        "gender": "female",
+        "birthDate": "1990-07-20"
+      }
+    },
+    {
+      "type": "Consent",
+      "id": "00000000-0000-4000-8000-000000000103",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000003",
+        "purpose": "research",
+        "decision": "permit",
+        "effectiveDate": "2026-01-01",
+        "updatedAt": "2026-01-01T00:00:00.000Z",
+        "version": 1
+      }
+    },
+    {
+      "type": "Encounter",
+      "id": "00000000-0000-4000-8000-000000000013",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000003",
+        "status": "cancelled",
+        "periodStart": "2026-04-01T08:00:00.000Z"
+      }
+    },
+    {
+      "type": "Delivery",
+      "id": "00000000-0000-4000-8000-000000000091",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000003",
+        "status": "completed",
+        "deliveredAt": "2026-04-02T03:00:00.000Z",
+        "deliveryMode": "VB"
+      }
+    },
+    {
+      "type": "Patient",
+      "id": "00000000-0000-4000-8000-000000000004",
+      "payload": {
+        "family": "Synthétique",
+        "given": ["Djeneba"],
+        "gender": "female",
+        "birthDate": "2000-01-01"
+      }
+    },
+    {
+      "type": "Encounter",
+      "id": "00000000-0000-4000-8000-000000000014",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000004",
+        "status": "finished",
+        "periodStart": "2026-05-01T08:00:00.000Z"
+      }
+    },
+    {
+      "type": "Patient",
+      "id": "00000000-0000-4000-8000-000000000005",
+      "payload": {
+        "family": "Synthétique",
+        "given": ["Fanta"],
+        "gender": "female",
+        "birthDate": "1995-05-05"
+      }
+    },
+    {
+      "type": "Consent",
+      "id": "00000000-0000-4000-8000-000000000104",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000005",
+        "purpose": "research",
+        "decision": "permit",
+        "effectiveDate": "2026-01-01",
+        "updatedAt": "2026-01-01T00:00:00.000Z",
+        "version": 1
+      }
+    },
+    {
+      "type": "Consent",
+      "id": "00000000-0000-4000-8000-000000000105",
+      "payload": {
+        "patientId": "00000000-0000-4000-8000-000000000005",
+        "purpose": "research",
+        "decision": "deny",
+        "effectiveDate": "2026-02-01",
+        "updatedAt": "2026-02-01T00:00:00.000Z",
+        "version": 1,
+        "supersedes": "00000000-0000-4000-8000-000000000104"
+      }
+    }
+  ],
+  "identityMarkersNote": "Strings of the care records that no landing row and no OMOP row may contain: names, phone, free text, the withheld ICD-10 code, an exact birth date."
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // SHARED TS base, neutral with respect to the environment (neither DOM nor Node here).
+  // WHY a single base file: the "strict" options are a security choice (health data) that
+  // must exist in only ONE place. react.json and node.json extend it and add ONLY what is
+  // specific to their target (libs, jsx, types). We never re-decide strictness elsewhere.
+  "display": "@kenelafia/config — strict TypeScript base",
+  "compilerOptions": {
+    // -- Output / modules (identical to the repository's validated config: Vite/esbuild on the
+    //    web side, tsc on the sync-api side; the "bundler" resolution is the one proven by the tests). --
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    // verbatimModuleSyntax: forces explicit `import type` → type imports removed
+    // cleanly (no runtime side effect), better tree-shaking, no ESM/CJS ambiguity.
+    "verbatimModuleSyntax": true,
+    // moduleDetection: force → every file is a module (no implicit global that "leaks").
+    "moduleDetection": "force",
+    // isolatedModules: every file must be transpilable on its own → indispensable with Vite/esbuild
+    // and consistent with verbatimModuleSyntax. Guard against code not transpilable file by file.
+    "isolatedModules": true,
+
+    // -- Strictness (NON negotiable: quality cannot depend on a reviewer's vigilance). --
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    // noUncheckedSideEffectImports: refuses a side-effect `import "x"` that cannot be found.
+    "noUncheckedSideEffectImports": true,
+    // forceConsistentCasingInFileNames: path casing must be exact → avoids the
+    // "works on macOS, breaks in Linux CI" bugs. Defaults to true in recent TS, we make it EXPLICIT.
+    "forceConsistentCasingInFileNames": true,
+
+    // skipLibCheck: we do not type-check the inside of dependencies' .d.ts (speed, noise),
+    // our own code remains 100 % checked.
+    "skipLibCheck": true
+  }
+}

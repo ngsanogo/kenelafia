@@ -1,0 +1,31 @@
+{
+  "name": "@kenelafia/api-contract",
+  "version": "0.1.0",
+  "description": "Sync API contract — wire types, validation, merge (SSOT shared client/server).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "//build": "The `&& node -e …` is not an affectation: it refuses a 'green' build that produced nothing. sync-api loads this package through ./dist/index.js at runtime — without this check, a missing dist only shows up when the server crashes. It lives HERE (and not in Turbo) because the Dockerfiles call `pnpm --filter … build` directly, without Turbo.",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').existsSync('dist/index.js')||(console.error('build @kenelafia/api-contract: tsc succeeded but dist/index.js is missing'),process.exit(1))\"",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@kenelafia/config": "workspace:*",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "hash-wasm": "4.13.0"
+  }
+}

@@ -1,0 +1,3 @@
+ACTION: pgbackrest --stanza=kenelafia --type=full backup
+ACTION: pgbackrest --stanza=kenelafia expire
+ACTION: write_db_heartbeat /status/last-db-backup.json

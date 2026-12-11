@@ -1,0 +1,4 @@
+ACTION: /usr/local/bin/attachments-backup.sh /backups
+ACTION: mkdir -p /backups/erasure-ledger
+ACTION: cp -R /var/lib/kenelafia/erasure-ledger/. /backups/erasure-ledger/
+ACTION: write_heartbeat /status/last-backup.json

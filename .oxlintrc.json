@@ -1,0 +1,453 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "vitest"],
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/dev-dist/**",
+    "**/coverage/**",
+    "**/worktrees/**",
+    "playwright-report/**",
+    "test-results/**",
+    "infra/**",
+    "docs/**",
+    "scripts/**",
+    "tooling/**",
+    "**/*.config.{js,cjs,mjs,ts}",
+    "**/*.{mjs,cjs,js}",
+    "**/vitest.setup.ts",
+    "**/playwright.config.ts"
+  ],
+  "categories": {
+    // `correctness` is Oxlint's own "code that is outright wrong or useless" tier, and the only one
+    // it enables by DEFAULT. It was off here from the git baseline while justified turning
+    // off only style / pedantic / nursery ("so Prettier remains the sole formatting authority") —
+    // four categories were disabled with three reasons recorded. Measured when it was switched back
+    // on: 284 diagnostics nobody had ever seen, including 43 refusal assertions that passed on any
+    // exception and nine lists recomputed in an effect.
+    //
+    // Every category below is off on purpose; keep its reason beside it.
+    "correctness": "error",
+    // Dominated by `react/react-in-jsx-scope` (4930 hits — React 19 needs no import) and
+    // `typescript/no-unsafe-type-assertion` (1012). Neither is a defect here; the tier's signal is
+    // buried under them, and a tier nobody can read is a tier nobody runs.
+    "suspicious": "off",
+    // Prettier is the sole formatting authority. `pedantic` also carries
+    // `prefer-readonly-parameter-types` (5889 hits) and `max-lines-per-function` (748), which are
+    // house-style preferences this repository has not adopted.
+    "pedantic": "off",
+    // formatting belongs to Prettier.
+    "style": "off",
+    // Bans language features wholesale (`no-undefined`, `no-ternary`…). Nothing here is a defect;
+    // adopting any of it would be a team convention decision, not a lint default.
+    "restriction": "off",
+    // 405 of its 433 hits are `no-await-in-loop`, and this code awaits in loops deliberately: the
+    // sync walks, the rekey batches and the seeds are sequential SO THAT a failure stops at a known
+    // row. Enabling the tier would mean 405 suppressions asserting the opposite of the design.
+    "perf": "off",
+    // rules still under development. A gate that changes meaning between patch releases
+    // cannot be evidence.
+    "nursery": "off"
+  },
+  "rules": {
+    // `apps/web/scripts/**` are CLI tools (content signing, SNOMED candidates, sync
+    // simulation). Their stdout IS their output; the shared-workstation PHI hazard that
+    // `no-console` guards in the app (`diagnostics/consoleSafe.ts`) does not exist here.
+    "no-console": "error",
+    // Replaced by `typescript/no-unused-vars` just below, which understands type-only
+    // imports and the `^_` deliberately-unused convention. Both on would double-report.
+    "no-unused-vars": "off",
+    "typescript/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    // `${n}` on a number or boolean is idiomatic and safe; the rule wants an explicit
+    // `String(n)` at ~660 sites. `typescript/no-base-to-string` stays on and catches the
+    // case that actually loses information — an object interpolated as "[object Object]".
+    "typescript/restrict-template-expressions": "off",
+    // An empty function is the honest shape of a no-op default (a `() => {}` callback prop,
+    // an abstract hook). The rule cannot tell one from a body somebody forgot to write.
+    "typescript/no-empty-function": "off",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    // Test fixtures build deliberately malformed payloads to prove the code REFUSES them —
+    // which means handing `unknown`/`any` to a typed boundary on purpose.
+    "typescript/no-unsafe-assignment": "error",
+    // Same reason as `typescript/no-unsafe-assignment` above: probing a response body that
+    // the test is asserting the shape of.
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-argument": "error",
+    // Fires 1012 times, overwhelmingly on `as` casts at boundaries this repo validates
+    // explicitly instead (`@kenelafia/api-contract` parsers, the sealed-envelope readers).
+    // The `no-unsafe-*` family that catches an UNVALIDATED `any` flowing inward stays on.
+    "typescript/no-unsafe-type-assertion": "off",
+    // Same reason: an `any` cast is how a suite constructs the invalid input it exists to
+    // prove is rejected.
+    "typescript/no-explicit-any": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/no-duplicate-type-constituents": "error",
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    // -- correctness rules this repository deliberately does not follow. --
+    // Asks for explicit generics on every `vi.fn()`. An ergonomics rule, not a correctness one: it
+    // fires 174 times and none of them is a defect. Test files already opt out of the `no-unsafe-*`
+    // family (see the overrides below), which is what would make an untyped mock dangerous.
+    "vitest/require-mock-type-parameters": "off",
+    // Cannot tell derived state from the synchronous reset that PRECEDES an async load. The derived
+    // cases were removed (see `usePatientQuickSearch`); what is left is `setLoadFailed(false)` before
+    // a fetch, and that reset is load-bearing — it is what stops a stale "no records" from reading as
+    // evidence of absence, a bug `AuditPanel` already paid for and records in its own comment.
+    "react/set-state-in-effect": "off",
+    // Flags the "latest value" ref written during render. Deliberate and documented at each of its
+    // three sites: reading callbacks through a ref is what keeps `useInactivityLock`'s effect
+    // depending only on `enabled` and the delays, so a parent re-render cannot restart the lock
+    // timer of an unattended workstation.
+    "react/refs": "off",
+    // Every site spreads a STRING (`[...text]`, which yields code points — the intended semantics for
+    // a Code 39 payload and for LOINC check digits) or a stubbed global inside a test double. The
+    // class-prototype hazard the rule names does not occur in this tree.
+    "typescript/no-misused-spread": "off",
+    // Sorting an array of strings without a comparator IS lexicographic order, which is what all
+    // seven sites want. `ignoreStringArrays` restores the typescript-eslint default; a numeric sort
+    // with no comparator — the real bug this rule exists for — still fails.
+    "typescript/require-array-sort-compare": ["error", { "ignoreStringArrays": true }],
+    // React 19 with the automatic JSX runtime: importing React to use JSX is obsolete.
+    "react/react-in-jsx-scope": "off",
+    // A Fast Refresh constraint. This project does not rely on component-level HMR state
+    // preservation, and the rule would forbid co-locating a component with its helpers.
+    "react/only-export-components": "off",
+    // Off HERE and re-enabled for the UI trees in the first override below — the only
+    // places React components live. Elsewhere (`repo/`, `sync/`, `clinical/`) there are no
+    // hooks, and the rule's heuristics fire on ordinary functions named `useX`.
+    "react/rules-of-hooks": "off",
+    // Same scoping as `react/rules-of-hooks` above: re-enabled for the UI trees below.
+    "react/exhaustive-deps": "off",
+    // Same scoping as the rules above; see the reasoned entry in the UI override below.
+    "jsx-a11y/no-autofocus": "off",
+    // The whole `vitest/*` family is off here and re-enabled, configured, on the test-file
+    // override at the bottom. On non-test sources these rules have nothing to say; leaving
+    // them on globally only produced noise about ordinary functions.
+    "vitest/expect-expect": "off",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/no-conditional-expect": "off",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/valid-expect": "off",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/no-identical-title": "off",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/no-disabled-tests": "off",
+    // A focused test (`.only`) silently drops every other test of its file.
+    "vitest/no-focused-tests": "error",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/no-commented-out-tests": "off",
+    // See the note on `vitest/expect-expect` above — scoped to test files.
+    "vitest/valid-describe-callback": "off",
+    "vitest/require-mock-type-parameters": "off",
+    // Scoped to test files below, where it is now an ERROR. It was off outright until
+    // 43 assertions read `.toThrow()` with no argument, which passes on ANY
+    // exception — including a `TypeError` from a refactor that deleted the refusal they
+    // were meant to prove. All 43 were measured and pinned; the rule keeps them pinned.
+    "vitest/require-to-throw-message": "off",
+    // Scoped to test files below, where it stays off with its reason.
+    "vitest/no-standalone-expect": "off",
+    // Scoped to test files below, where it stays off with its reason.
+    "vitest/no-conditional-tests": "off"
+  },
+  "overrides": [
+    {
+      "files": ["apps/web/src/**/*.{ts,tsx}", "packages/i18n/src/**/*.ts"],
+      "env": {
+        "browser": true
+      },
+      "rules": {
+        "jsx-a11y/alt-text": "error",
+        "jsx-a11y/anchor-has-content": "error",
+        "jsx-a11y/anchor-is-valid": "error",
+        "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+        "jsx-a11y/aria-props": "error",
+        "jsx-a11y/aria-proptypes": "error",
+        "jsx-a11y/aria-role": "error",
+        "jsx-a11y/aria-unsupported-elements": "error",
+        "jsx-a11y/click-events-have-key-events": "error",
+        "jsx-a11y/heading-has-content": "error",
+        "jsx-a11y/html-has-lang": "error",
+        "jsx-a11y/iframe-has-title": "error",
+        "jsx-a11y/img-redundant-alt": "error",
+        "jsx-a11y/interactive-supports-focus": "error",
+        "jsx-a11y/label-has-associated-control": "error",
+        "jsx-a11y/media-has-caption": "error",
+        "jsx-a11y/mouse-events-have-key-events": "error",
+        "jsx-a11y/no-access-key": "error",
+        "jsx-a11y/no-distracting-elements": "error",
+        "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+        "jsx-a11y/no-noninteractive-element-interactions": "error",
+        // React Aria Components legitimately give a `<li>` an `option` role (listbox items) and
+        // a `<div>` a `dialog` role. The library owns those mappings and gets them right.
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+        "jsx-a11y/no-noninteractive-tabindex": "error",
+        "jsx-a11y/no-redundant-roles": "error",
+        "jsx-a11y/no-static-element-interactions": "error",
+        "jsx-a11y/role-has-required-aria-props": "error",
+        "jsx-a11y/role-supports-aria-props": "error",
+        "jsx-a11y/scope": "error",
+        "jsx-a11y/tabindex-no-positive": "error",
+        // Same scoping as the rules above; see the reasoned entry in the UI override below.
+        "jsx-a11y/no-autofocus": "off",
+        // Same reason: React Aria renders the element it needs for focus management and adds the
+        // role; rewriting to the semantic tag would break the library's behaviour.
+        "jsx-a11y/prefer-tag-over-role": "off",
+        // React Aria Components legitimately give a `<li>` an `option` role (listbox items) and
+        // a `<div>` a `dialog` role. The library owns those mappings and gets them right.
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+        // Off HERE and re-enabled for the UI trees in the first override below — the only
+        // places React components live. Elsewhere (`repo/`, `sync/`, `clinical/`) there are no
+        // hooks, and the rule's heuristics fire on ordinary functions named `useX`.
+        "react/rules-of-hooks": "error",
+        // Same scoping as `react/rules-of-hooks` above: re-enabled for the UI trees below.
+        "react/exhaustive-deps": "warn"
+      }
+    },
+    {
+      "files": ["apps/sync-api/src/**/*.ts", "packages/*/src/**/*.ts", "apps/web/scripts/**/*.ts"],
+      "env": {
+        "node": true
+      }
+    },
+    {
+      "files": ["apps/web/src/clinical/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "@/ui",
+                  "@/ui/**",
+                  "@/repo",
+                  "@/repo/**",
+                  "@/sync",
+                  "@/sync/**",
+                  "@/app",
+                  "@/app/**",
+                  "@/auth",
+                  "@/auth/**",
+                  "@/api",
+                  "@/api/**",
+                  "@/reports",
+                  "@/reports/**",
+                  "@/demo",
+                  "@/demo/**",
+                  "@/telemetry",
+                  "@/telemetry/**",
+                  "@/backup",
+                  "@/backup/**",
+                  "@/omop",
+                  "@/omop/**",
+                  "@/fhir",
+                  "@/fhir/**",
+                  "@/booking",
+                  "@/booking/**",
+                  "@/ecosystem",
+                  "@/ecosystem/**"
+                ],
+                "message": "clinical/ is signed catalog + programme content: it may use @kenelafia/domain, @/forms, @/core, @/i18n — never storage, UI or app shell."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/repo/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "@/ui",
+                  "@/ui/**",
+                  "@/app",
+                  "@/app/**"
+                ],
+                "message": "repo/ is the storage layer: the app shell and the UI depend on it, never the reverse. An \"application service\" that needs AppRuntime belongs in auth/ or app/, not here."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/sync/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts", "apps/web/src/sync/useSyncEngine.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react", "react/**", "react-dom", "react-dom/**", "@/ui", "@/ui/**"],
+                "message": "sync/ is engine code — headless. React adaptation lives in useSyncEngine.ts only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@kenelafia/web",
+                  "@kenelafia/web/**",
+                  "@kenelafia/sync-api",
+                  "@kenelafia/sync-api/**",
+                  "@/*",
+                  "@/**"
+                ],
+                "message": "packages/* sit below the apps: importing app code (or an app-local @/ alias) inverts the workspace graph."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/domain/src/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "@kenelafia/web",
+                  "@kenelafia/web/**",
+                  "@kenelafia/sync-api",
+                  "@kenelafia/sync-api/**",
+                  "@kenelafia/i18n",
+                  "@kenelafia/i18n/**",
+                  "@/*",
+                  "@/**"
+                ],
+                "message": "@kenelafia/domain is the pure layer — entities and rules, no React, no app shell, no i18n (labels live in apps/web). Allowed: @kenelafia/core, @kenelafia/api-contract, and package-local modules."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/**/*.test.{ts,tsx}",
+        "apps/web/src/test/**/*.{ts,tsx}",
+        "apps/sync-api/src/**/*.test.ts",
+        "packages/*/src/**/*.test.ts"
+      ],
+      "rules": {
+        // -- correctness rules that guard PRODUCTION code but misfire on a test fixture. --
+        // These three fire only inside suites, and each site is deliberate. They stay ERRORS
+        // everywhere else, which is where the defect they name would actually hurt.
+        //
+        // Seven sites sort an array of `string | undefined` and compare it to a literal array. The
+        // default lexicographic order is exactly the intent, and a changed order fails the assertion
+        // loudly on the next line. The bug this rule exists for — a numeric `.sort()` ordering
+        // 10 before 9 — is still an error in production code, where nothing would catch it.
+        "typescript/require-array-sort-compare": "off",
+        // `String(no)` over a table of rejected inputs that deliberately includes `{}`: the
+        // "[object Object]" the rule warns about IS the label the failure message should carry.
+        "typescript/no-base-to-string": "off",
+        // Destructuring `join` off a dynamically imported `node:path`. The rule cannot see that the
+        // function does not use `this`.
+        "typescript/unbound-method": "off",
+        // Test fixtures: `db.patients.get(id)!` after the line that created the row. In a suite,
+        // a wrong `!` fails the test immediately and visibly, which is the point of the suite.
+        "typescript/no-non-null-assertion": "off",
+        // Test fixtures build deliberately malformed payloads to prove the code REFUSES them —
+        // which means handing `unknown`/`any` to a typed boundary on purpose.
+        "typescript/no-unsafe-assignment": "off",
+        // Same reason as `typescript/no-unsafe-assignment` above: probing a response body that
+        // the test is asserting the shape of.
+        "typescript/no-unsafe-member-access": "off",
+        // Same reason: an `any` cast is how a suite constructs the invalid input it exists to
+        // prove is rejected.
+        "typescript/no-explicit-any": "off",
+        // The whole `vitest/*` family is off here and re-enabled, configured, on the test-file
+        // override at the bottom. On non-test sources these rules have nothing to say; leaving
+        // them on globally only produced noise about ordinary functions.
+        "vitest/expect-expect": [
+          "error",
+          {
+            "assertFunctionNames": ["expect", "expect*", "*.expect", "assert*", "expectReject"]
+          }
+        ],
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        // Now an ERROR, and the reason it can be: pinned all 43 bare `.toThrow()` calls to
+        // the refusal each one is meant to prove. A bare `.toThrow()` passes on ANY exception, so on
+        // an RBAC denial, an AEAD tamper check or an RLS refusal it proves only that SOMETHING went
+        // wrong. This keeps the next one from being written.
+        "vitest/require-to-throw-message": "error",
+        "vitest/no-conditional-expect": "error",
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        "vitest/no-identical-title": "error",
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        "vitest/no-disabled-tests": "error",
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        "vitest/no-commented-out-tests": "error",
+        // See the note on `vitest/expect-expect` above — scoped to test files.
+        "vitest/valid-describe-callback": "error"
+      }
+    },
+    {
+      "files": ["apps/web/scripts/**/*.ts"],
+      "rules": {
+        // `apps/web/scripts/**` are CLI tools (content signing, SNOMED candidates, sync
+        // simulation). Their stdout IS their output; the shared-workstation PHI hazard that
+        // `no-console` guards in the app (`diagnostics/consoleSafe.ts`) does not exist here.
+        "no-console": "off"
+      }
+    }
+  ]
+}

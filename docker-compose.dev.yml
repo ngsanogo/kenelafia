@@ -1,0 +1,73 @@
+# Dev infra only (Postgres + RustFS). API and PWA run via `pnpm dev`; full stack: `pnpm demo`.
+# Local credentials only — not production secrets.
+
+name: kenelafia
+
+networks:
+  # Plain bridge (not internal): loopback ports for native API/PWA; internal networks cannot publish.
+  internal:
+    name: kenelafia_internal
+
+volumes:
+  pgdata:
+  rustfs_data:
+
+# RustFS: dev publishes 9000/9001 on loopback (native API/browser); prod uses Traefik only.
+# Image tag+digest pinned with production; bump both together on migration.
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    # Same postgresql.conf as prod (infra/postgres/postgresql.conf).
+    command: ['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf']
+    environment:
+      POSTGRES_USER: kenelafia
+      POSTGRES_PASSWORD: kenelafia
+      POSTGRES_DB: kenelafia
+    ports:
+      # 127.0.0.1 only — dev password is in-repo; 0.0.0.0 would expose Postgres on the LAN.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - ./infra/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      # PG 18: mount parent /var/lib/postgresql so PGDATA stays inside the named volume.
+      - pgdata:/var/lib/postgresql
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kenelafia -d kenelafia']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+  rustfs:
+    image: rustfs/rustfs:1.0.4-glibc@sha256:a9b705b9256be756802a60f3498abdc543918b5b5a4437a57a541e89e733c74d
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CORS_ALLOWED_ORIGINS: '*'
+      RUSTFS_ACCESS_KEY: kenelafia-dev
+      RUSTFS_SECRET_KEY: kenelafia-dev-secret-min16
+      # SSE key so attachment integration tests hit the same AES256 path as production (public dev value).
+      RUSTFS_SSE_S3_MASTER_KEY: ZGVtby1zc2Uta2V5LW5vdC1hLXNlY3JldC0zMmJ5dEU=
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: 'true'
+    ports:
+      # Loopback only — credentials are in-repo.
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - rustfs_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://127.0.0.1:9000/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 25s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

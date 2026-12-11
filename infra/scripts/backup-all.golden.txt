@@ -1,0 +1,2 @@
+ACTION: /usr/local/bin/pgbackrest-backup.sh full
+ACTION: /usr/local/bin/backup-files.sh /backups

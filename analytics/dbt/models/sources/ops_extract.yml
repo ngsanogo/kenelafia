@@ -1,0 +1,18 @@
+version: 2
+sources:
+  - name: ops_extract
+    schema: ops_extract
+    description: >-
+      The landing zone the extract fills (apps/sync-api/src/analytics/opsExtract.ts): allow-listed
+      fields of the patients who permitted research, dates shifted per patient, the patient named
+      by a keyed pseudonym (person_key).
+    tables:
+      - name: entities
+  - name: vocabulary
+    # The facility database's own vocabulary tables (created by the sync-api schema).
+    schema: public
+    tables:
+      - name: concept
+      - name: vocabulary
+      - name: concept_mapping
+      - name: source_to_concept_map

@@ -1,0 +1,5 @@
+# hadolint (run in CI over every Dockerfile). Suppress a finding inline, with its reason.
+failure-threshold: style
+
+trustedRegistries:
+  - docker.io

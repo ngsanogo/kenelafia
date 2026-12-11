@@ -1,0 +1,223 @@
+# Dependabot — dependency updates.
+#
+# - rustfs/rustfs is never auto-bumped: it holds the patient attachments, so a bump is a reviewed
+#   migration.
+# - Node moves by hand, everywhere at once (`.nvmrc`, `mise.toml`, `engines`, every `FROM node:`),
+#   so no entry here proposes a Node version.
+# - Every tracked manifest is covered: Dockerfiles, compose files that pull an image, pip
+#   requirements. A base image two Dockerfiles share is one entry with `directories:` and one group.
+# - Not moved by any updater: the scanner and Playwright images in the workflows, mise's tools
+#   (mise.toml), and pnpm. Bump those by hand.
+#
+# One schedule for every block: weekly, Monday, 05:00 UTC, minor and patch grouped per block.
+# A major stays a pull request of its own.
+#
+# Each block waits seven days (cooldown) before opening a version bump. A release
+# that is yanked in its first week never becomes a pull request. Security updates
+# are not delayed. Subjects are Conventional Commits, `chore(deps):` — a chore
+# does not cut a release.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      production-npm:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development-npm:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Node moves by hand (header): engines.node is `>=` the `.nvmrc` patch.
+      - dependency-name: node
+      # Types must match the Node 26 runtime we deploy (node:26.* images).
+      - dependency-name: '@types/node'
+        versions: ['>=27']
+
+  # Workflows and the composite action in one entry. `directory: /` only covers
+  # `.github/workflows/`; list `/.github/actions/setup-node-pnpm` too or its `uses:` stay untracked.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup-node-pnpm
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  # Compose image pins: root compose files. Analytics compose builds local Dockerfiles (docker
+  # entries below). RustFS stays ignored; PostgreSQL majors are ignored here too — the
+  # docker-postgres group moves the shared tag, and compose stays in step by hand.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      compose-root:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # RustFS on the PHI attachment path: bump only after a reviewed migration, never auto.
+      - dependency-name: rustfs/rustfs
+      - dependency-name: postgres
+
+  # Dockerfile base images are pinned `name:tag@sha256:…`. Dependabot bumps tag and digest together
+  # so a pin does not freeze CVEs. Node VERSION moves by hand (header); digests under the same tag
+  # and nginx still update.
+  - package-ecosystem: docker
+    directories:
+      - /apps/sync-api
+      - /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      docker-apps:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+
+  # Server, backup sidecar (same PostgreSQL as the server it backs up), and OMOP DDL image in one PR.
+  - package-ecosystem: docker
+    directories:
+      - /infra/postgres
+      - /infra/backup
+      - /analytics/omop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      docker-postgres:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # A PostgreSQL major changes on-disk format: dump/restore every facility DB, never an auto-PR.
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
+
+  # dbt image: Python base via `docker`, hashed packages via `pip` on the same directory.
+  - package-ecosystem: docker
+    directory: /analytics/dbt
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      docker-dbt:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pip
+    directory: /analytics/dbt
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      pip-dbt:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch

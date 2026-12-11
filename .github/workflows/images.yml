@@ -1,0 +1,183 @@
+# Images — prove the product stack, then publish its four images to GHCR.
+#
+#   plan                    which commit is built; refuses a publish asked from anywhere but main
+#   smoke + restore-drill   build, boot, Playwright, then back up / lose / restore a record
+#   publish                 multi-arch by digest, Trivy per platform, tags (vX.Y.Z + sha-<commit>
+#                           for a release tag, else sha-<commit> + edge), keyless cosign. Never `latest`.
+#
+# Called by release.yml for the tag it cut, or dispatched by hand: no push, merge or tag starts it.
+# A dispatch proves the stack and pushes nothing unless `publish` is ticked, and a publish runs from
+# main only: an image pushed from a public repository is public at once.
+name: Images
+
+on:
+  workflow_call:
+    inputs:
+      version_tag:
+        description: 'vX.Y.Z of the release: the commit this tag names is built'
+        required: true
+        type: string
+      publish:
+        description: 'Push the images to GHCR'
+        required: true
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Push the images to GHCR (main only). Unticked: smoke and restore drill, nothing pushed'
+        type: boolean
+        default: false
+      version_tag:
+        description: 'Existing release tag (vX.Y.Z) to build. Empty: this commit, published as sha-<commit> and edge'
+        type: string
+        default: ''
+
+concurrency:
+  group: images-${{ inputs.version_tag || github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Decided once, before an hour of suites: the commit to build, and that a publish is from main.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+          VERSION_TAG: ${{ inputs.version_tag }}
+        run: |
+          if [[ "$PUBLISH" == true && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Images are published from main only: run the workflow on main"
+            exit 1
+          fi
+          sha="$GITHUB_SHA"
+          if [[ -n "$VERSION_TAG" ]]; then
+            if [[ ! "$VERSION_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::version_tag must be a release tag such as v1.2.3"
+              exit 1
+            fi
+            # `refs/tags/` resolves an annotated tag to its commit as well as a lightweight one.
+            if ! sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)"; then
+              echo "::error::No tag $VERSION_TAG in this repository"
+              exit 1
+            fi
+            # A release is a commit of main: a tag placed anywhere else is not built under its name.
+            status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq .status)"
+            if [[ "$status" != ahead && "$status" != identical ]]; then
+              echo "::error::$VERSION_TAG names $sha, which is not on main"
+              exit 1
+            fi
+          fi
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+  smoke:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [demo, enrollment]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kenelafia/web exec playwright install --with-deps chromium
+      - env:
+          SUITE: ${{ matrix.suite }}
+        run: bash scripts/smoke.sh "$SUITE"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-${{ matrix.suite }}-results
+          path: apps/web/test-results/
+          retention-days: 7
+
+  restore-drill:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - run: bash scripts/restore-drill.sh
+
+  publish:
+    needs: [plan, smoke, restore-drill]
+    # The job that holds the registry token starts only for a run on main that asked to publish.
+    if: ${{ github.ref == 'refs/heads/main' && inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write # push the images and their signatures to GHCR
+      id-token: write # keyless cosign signature
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      VERSION_TAG: ${{ inputs.version_tag }}
+      TRIVY_IMAGE: aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.34.0@sha256:b059f8d7226d0b326bc871af489a5dddf65e36af4d20d14251b072974d9ee87c
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        env:
+          APP_VERSION: ${{ inputs.version_tag || format('sha-{0}', needs.plan.outputs.sha) }}
+        run: |
+          docker buildx bake --metadata-file "$RUNNER_TEMP/meta.json"
+          jq -r 'to_entries[] | "\(.key)=\(.value["containerimage.digest"])"' "$RUNNER_TEMP/meta.json" \
+            | tee "$RUNNER_TEMP/digests.txt"
+
+      - name: Scan every platform (Trivy, HIGH and CRITICAL)
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while IFS='=' read -r app digest; do
+            for platform in linux/amd64 linux/arm64; do
+              docker run --rm -e TRIVY_NO_PROGRESS=true -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" \
+                image --image-src remote --platform "$platform" --severity HIGH,CRITICAL \
+                --ignore-unfixed --exit-code 1 "$REGISTRY/kenelafia/$app@$digest" </dev/null
+            done
+          done <"$RUNNER_TEMP/digests.txt"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Tag and sign the scanned digests
+        env:
+          SHA_TAG: sha-${{ needs.plan.outputs.sha }}
+        run: |
+          if [[ -n "$VERSION_TAG" ]]; then tags=("$VERSION_TAG" "$SHA_TAG"); else tags=("$SHA_TAG" edge); fi
+          while IFS='=' read -r app digest; do
+            repo="$REGISTRY/kenelafia/$app"
+            args=()
+            for tag in "${tags[@]}"; do args+=(-t "$repo:$tag"); done
+            docker buildx imagetools create "${args[@]}" "$repo@$digest" </dev/null
+            cosign sign --yes "$repo@$digest" </dev/null
+          done <"$RUNNER_TEMP/digests.txt"
+          echo "Published ${tags[*]}. Deploy with IMAGE_TAG=${tags[0]}."

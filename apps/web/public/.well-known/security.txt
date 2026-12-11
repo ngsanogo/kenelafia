@@ -1,0 +1,12 @@
+# Vulnerability disclosure for the Kenelafia product (RFC 9116).
+# Report privately through the address below — do not open a public issue with exploitable
+# detail or health data. Policy: https://github.com/ngsanogo/kenelafia/blob/main/SECURITY.md
+#
+# Served from each installation's own origin at /.well-known/security.txt. It names the project,
+# which answers for the software; the operator of an installation answers for that installation.
+# No Canonical field: the project cannot know the origin an operator serves it from.
+
+Contact: https://github.com/ngsanogo/kenelafia/security/advisories/new
+Policy: https://github.com/ngsanogo/kenelafia/blob/main/SECURITY.md
+Preferred-Languages: en, fr
+Expires: 2027-10-10T00:00:00.000Z

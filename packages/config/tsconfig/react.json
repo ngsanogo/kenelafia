@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // BROWSER target (React 19 + Vite PWA) — used by apps/web.
+  // We add ONLY what is specific to the web; the strictness comes from base.json.
+  // This file deliberately does NOT contain: paths, types (vite/client…), composite,
+  // tsBuildInfoFile, include — those are settings SPECIFIC TO apps/web (in its tsconfig.app.json),
+  // not shareable settings.
+  "display": "@kenelafia/config — react (browser/Vite)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    // Libraries available on the browser side (including Web Worker for the PWA service worker / Dexie).
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    // Modern JSX transform of React 19 (no need to import React in every file).
+    "jsx": "react-jsx",
+    // Class fields compliant with the ECMAScript spec (behaviour expected by React/Vite).
+    "useDefineForClassFields": true,
+    // allowImportingTsExtensions: allows `import './x.ts'`. Requires noEmit (Vite does the
+    // bundling, not tsc) → the two go together.
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}

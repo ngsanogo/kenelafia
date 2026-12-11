@@ -1,0 +1,51 @@
+{
+  "name": "@kenelafia/sync-api",
+  "version": "0.1.0",
+  "description": "Kenelafia sync API — central PostgreSQL (formerly @kenelafia/server).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter \"@kenelafia/sync-api^...\" build && tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.build.json",
+    "migrate": "tsx src/db/migrate.ts",
+    "vocabulary:fetch": "tsx src/vocabulary/fetchCli.ts",
+    "vocabulary:load": "tsx src/vocabulary/loadCli.ts",
+    "rekey": "tsx src/crypto/rekeyCli.ts",
+    "erasure-ledger:reapply": "tsx src/sites/erasureLedgerReapplyCli.ts",
+    "audit:verify": "tsx src/audit/auditVerifyCli.ts",
+    "site:export": "tsx src/sites/siteExportCli.ts",
+    "site:purge": "tsx src/sites/sitePurgeCli.ts",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "analytics:extract": "tsx src/analytics/loadOpsExtractCli.ts",
+    "analytics:seed-synthetic": "tsx src/analytics/seedSyntheticCli.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1180.0",
+    "@aws-sdk/s3-request-presigner": "3.1180.0",
+    "@hono/node-server": "2.1.11",
+    "@kenelafia/api-contract": "workspace:*",
+    "@kenelafia/config": "workspace:*",
+    "@kenelafia/core": "workspace:*",
+    "@kenelafia/domain": "workspace:*",
+    "@kenelafia/omop-cdm": "workspace:*",
+    "@simplewebauthn/server": "14.1.0",
+    "hono": "4.13.23",
+    "jose": "6.2.18",
+    "pg": "8.23.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pg": "8.23.1",
+    "@vitest/coverage-v8": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "26.13.0"
+  }
+}

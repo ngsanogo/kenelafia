@@ -1,0 +1,5 @@
+# Direct dependencies of the dbt image, exact. requirements.txt is compiled from this file with
+# hashes for every platform (`uv pip compile requirements.in --universal --generate-hashes
+# --python-version 3.14 -o requirements.txt`) and installed with pip --require-hashes.
+dbt-core==1.12.6
+dbt-postgres==1.11.0

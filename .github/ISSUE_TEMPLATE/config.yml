@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security weakness
+    url: https://github.com/ngsanogo/kenelafia/blob/main/SECURITY.md
+    about: Report it privately, as SECURITY.md says, never in an issue.
+  - name: A question, or help running the product
+    url: https://github.com/ngsanogo/kenelafia/blob/main/SUPPORT.md
+    about: Where to ask, and what this project does not answer.

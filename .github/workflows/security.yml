@@ -1,0 +1,93 @@
+# Security — secrets, SAST, dependency/config scan, advisories.
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Per commit on main, as in ci.yml: a run queued behind another is never cancelled there.
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: gitleaks git . --config .gitleaks.toml --no-banner --redact --exit-code 1
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          semgrep/semgrep:1.179.0@sha256:93963d9295a366f59e4850127b1550400ee7b388f04fe144e4a1f6325d96e01b
+          semgrep scan --config=p/security-audit --config=p/typescript --config=p/react
+          --oss-only --metrics=off --error apps packages
+
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependencies (HIGH, CRITICAL)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src -e TRIVY_NO_PROGRESS=true "$TRIVY_IMAGE"
+          fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --include-dev-deps
+          --skip-dirs '**/node_modules' --exit-code 1 .
+      - name: Misconfiguration (HIGH, CRITICAL)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src -e TRIVY_NO_PROGRESS=true "$TRIVY_IMAGE"
+          config --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml
+          --skip-dirs '**/node_modules' --exit-code 1 .
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          store-cache: 'false'
+      - run: pnpm audit --audit-level high
+
+  # Fail the PR if it adds a dependency with a known high-severity vulnerability.
+  dependency-review:
+    # It compares a pull request's dependencies with its base, so a push gives it nothing to read.
+    # GitHub serves the review from the dependency graph: on a public repository once the graph
+    # is on, on a private one only with Advanced Security. A private copy without it skips the job
+    # rather than fail every pull request; `pnpm audit --audit-level high` (the audit job) reads
+    # the same advisories.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

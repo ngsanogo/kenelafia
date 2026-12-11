@@ -1,0 +1,12 @@
+// Package Configuration — extends root turbo.json (`//`).
+// Sync-api tests talk to a shared, persistent PostgreSQL. File+env hashes cannot
+// see DB residue, so a warm cache would replay a green while the same suite run
+// alone would fail. Non-DB packages keep the root `test` cache.
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "cache": false
+    }
+  }
+}

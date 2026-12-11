@@ -1,0 +1,122 @@
+# NOTICE — third-party material
+
+The code and documentation of this project are released under the MIT License: see
+[`LICENSE`](LICENSE). That licence covers the project's own work. It does not cover the third-party
+material below, which keeps its own terms. This is an engineering statement, not legal advice, and
+no counsel has reviewed it: whoever deploys the product has it reviewed before production use.
+
+## npm dependencies and container images
+
+Production npm licences: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), generated from
+`pnpm licenses list --prod`. Operating-system packages inside the images: the SBOM attached to each
+published image. Every image built from this repository carries `LICENSE`, this file,
+`THIRD_PARTY_NOTICES.md` and the licence texts of [`LICENSES/`](LICENSES/) under
+`/usr/share/licenses/kenelafia/`.
+
+## Terminologies, code sets and reference content
+
+A public repository redistributes everything reachable from its history, so this table says what
+the tree holds and is updated with any catalogue change.
+
+| Corpus | What this repository holds | Terms |
+| --- | --- | --- |
+| **ICD-10 / CIM-10** | **Not shipped.** No ICD-10 code, chapter, block or title. The diagnosis lists (`apps/web/src/clinical/diagnosisCatalogGeneral.ts`, `diagnosisContent.ts`) hold the project's own local codes, French labels and groups. An operator who holds the right to use ICD-10 adds codes in `apps/web/src/clinical/coding-pack.json`, which ships empty ([ADR 0012](docs/adr/0012-third-party-terminologies.md)). Tests and examples use placeholder codes in `U90`–`U99` | ICD-10 belongs to WHO. This repository holds no permission to redistribute it and distributes none of it; an operator's codes come under the operator's own licence |
+| **ICD-10-CM, ICD-10-PCS** | Not in git. `pnpm vocabulary:fetch` downloads them on the operator's machine, from CDC/NCHS (ICD-10-CM, which NCHS develops under WHO's authorization) and CMS (ICD-10-PCS), into `var/vocabulary/`, and they are loaded into the OMOP `concept` table. Tests hold made-up rows only | Those publishers' terms, accepted by the operator who downloads them |
+| **HCPCS Level II, NDC** | Not in git. `pnpm vocabulary:fetch` downloads them from CMS and the FDA on the operator's machine; numeric CPT rows are skipped, so CPT (AMA) is never loaded. Tests hold made-up rows only | Those agencies' terms, accepted by the operator who downloads them |
+| **CVX** | The CVX codes of the vaccine catalogue (`packages/domain/src/reference/vaccineCatalog.ts`), seeded into the OMOP vocabulary with the project's own vaccine names. The full CDC table only through `pnpm vocabulary:fetch`, never in git; its test rows are made up | Material of the Centers for Disease Control and Prevention, which states that most of its material is in the public domain; used with the attribution the CDC asks for ([below](#cdc-cvx)) |
+| **LOINC** | The LOINC codes the clinical packs and the exam catalogue carry, each beside its LOINC long common name, unchanged (`packages/domain/src/reference/loincNames.ts`); the French labels are the project's own, not translations. The full table only through an operator-supplied Athena CSV, never in git | The LOINC licence, under which portions of LOINC may be built into software with the notice [below](#loinc) |
+| **UCUM** | A few UCUM unit codes, unmodified, used as unit identifiers (`packages/domain/src/reference/omopVocabulary.ts` and the clinical packs). The curly-brace annotations and the English unit names are the project's own. Not the specification or its tables | The UCUM Copyright Notice and License, Version 1.2. Its attribution clause covers copies of the whole work, which this is not; the notice [below](#ucum) is given anyway |
+| **HL7 terminology, FHIR R4** | HL7 code system URIs and a few HL7 codes with their HL7 display names (encounter class, participant type, `RelatedPerson` role, FHIR status and category codes). No part of the specification text | CC0 1.0, as HL7 publishes both ([trademarks below](#trademarks)) |
+| **OMOP Common Data Model 5.4 (OHDSI)** | Table and field names, their order, required flags, types, lengths and primary keys, copied into `packages/omop-cdm/src/spec.ts`; a few OMOP standard concept ids used as identifiers. The official PostgreSQL DDL is not in git: the OMOP DDL image downloads it at build, pinned by commit (`analytics/omop/`) | Apache License 2.0 ([below](#ohdsi-omop-cdm)); its text is [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) and travels in every image built from this repository, the OMOP DDL image included |
+| **WHO electronic Essential Medicines List** | Which medicines the prescription catalogue offers, their form and usual strength draw on the eEML (`packages/domain/src/prescriptionCatalog.ts`). The selection, the French names, the local codes, the display groups and the entries the list does not hold are the project's own | CC BY 3.0 IGO, with the attribution and the statements [below](#who-eeml) |
+| **Drug families, interactions, allergies, pregnancy rules** | The project's own families and warnings (`packages/domain/src/reference/`), recorded in `docs/medical-logic-registry.md`. No ATC code and no licensed drug database (Vidal, Thériaque and the like) | The project's own, MIT. Incomplete by design: silence does not mean safe |
+| **SNOMED CT** | **Not shipped.** Local route and diagnosis codes only: no SCTID, no fully specified name, no RF2. An Athena bundle that includes SNOMED is refused at load | Using SNOMED CT needs a SNOMED International affiliate licence, which this repository does not hold |
+| **WHO Child Growth Standards** | **Not shipped.** `packages/domain/src/growth.ts` keeps the LMS formula with empty tables; every z-score is null | The published tables are copyrighted and not redistributed |
+
+## Required notices
+
+### LOINC
+
+This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief
+Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is
+available at no cost under the license at http://loinc.org/license. LOINC® is a registered United
+States trademark of Regenstrief Institute, Inc.
+
+An operator that offers the product as an online service makes this notice available in its
+licence or terms of use, as the LOINC licence asks of an online resource.
+
+### UCUM
+
+The Unified Code for Units of Measure (UCUM) is Copyright © Regenstrief Institute, Inc. All rights
+reserved. It is used under the UCUM Copyright Notice and License (https://ucum.org/license), which
+provides it "AS IS", without warranties of any kind.
+
+### CDC (CVX)
+
+Source: CDC. The CVX code set (vaccines administered) is developed by the Centers for Disease Control
+and Prevention and is otherwise available on the agency website for no charge
+(https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx). Its use in this project
+does not imply endorsement by CDC, ATSDR, HHS or the United States Government.
+
+### OHDSI OMOP CDM
+
+Portions of `packages/omop-cdm/src/spec.ts` are copied from the OHDSI Common Data Model, version 5.4
+(https://github.com/OHDSI/CommonDataModel), licensed under the Apache License, Version 2.0; changes:
+only the tables the export writes are kept, rewritten as TypeScript. The OMOP DDL image carries the
+unmodified OHDSI PostgreSQL DDL. A copy of the licence is [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt).
+
+### WHO eEML
+
+WHO electronic Essential Medicines List (eEML), World Health Organization, 2020.
+https://list.essentialmeds.org/ (beta version 1.0). Licence: CC BY 3.0 IGO
+(https://creativecommons.org/licenses/by/3.0/igo/).
+
+Changes were made: a short selection for primary care, French names, the project's own local codes
+and display groups, and entries the list does not hold. This is an adaptation of an original work
+by World Health Organization (WHO). Views and opinions expressed in the adaptation are the sole
+responsibility of the author or authors of the adaptation and are not endorsed by World Health
+Organization (WHO). This translation was not created by the World Health Organization (WHO). WHO is
+not responsible for the content or accuracy of this translation. The original English edition shall
+be the binding and authentic edition.
+
+## Code of conduct
+
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) is the Contributor Covenant, version 2.1
+(https://www.contributor-covenant.org/version/2/1/code_of_conduct.html), released by its authors
+under the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/), not under MIT. The way to report, under
+Enforcement, is the only change.
+
+## Map
+
+No map tile or geographic data is in git. When the operator turns the relay on
+(`MAP_TILE_USER_AGENT`), the directory map shows OpenStreetMap tiles with the attribution
+"© OpenStreetMap" linked to https://www.openstreetmap.org/copyright, and the OpenStreetMap
+Foundation's tile usage policy applies to that installation.
+
+## Trademarks
+
+HL7, FHIR and the FHIR [FLAME DESIGN] are the registered trademarks of Health Level Seven
+International and their use does not constitute endorsement by HL7. LOINC® is a registered United
+States trademark of Regenstrief Institute, Inc. SNOMED CT® is a registered trademark of SNOMED
+International. QR Code is a registered trademark of DENSO WAVE INCORPORATED. OMOP and OHDSI,
+DHIS2, PostgreSQL, OpenStreetMap, and the other names of standards, products, services and
+organisations in this repository belong to their owners. They are used only to name what the
+software works with. This project is not affiliated with or endorsed by any of them, nor by the
+World Health Organization (WHO).
+
+## Never committed
+
+- SNOMED CT RF2 or national-edition archives.
+- ATC (WHO Collaborating Centre for Drug Statistics Methodology) codes.
+- Copyrighted questionnaires, scales or score sheets.
+- ICD-10 codes, chapters, blocks or titles (WHO), in any language edition.
+- Extracts of licensed drug databases (Vidal, Thériaque and the like).
+- Clinical data dumps from GPL projects.
+- Any real patient data.
+
+## Design references
+
+The design studied the public documentation and behaviour of other open-source health records and
+of OHDSI. No source code, text or data of theirs is included in this repository, except what the
+sections above list with its own terms (such as the OMOP Common Data Model table and column names).

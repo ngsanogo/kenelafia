@@ -1,0 +1,51 @@
+{
+  "name": "@kenelafia/config",
+  "version": "0.1.0",
+  "description": "Shared configuration of the monorepo: TypeScript bases, Tailwind tokens, Vitest presets, root .env loader.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/react.json": "./tsconfig/react.json",
+    "./tsconfig/node.json": "./tsconfig/node.json",
+    "./tailwind/theme.css": "./tailwind/theme.css",
+    "./vitest": "./vitest/index.js",
+    "./vitest/node": "./vitest/node.js",
+    "./vitest/guards": "./vitest/guards.js",
+    "./vitest/sources": {
+      "types": "./vitest/sources.d.ts",
+      "import": "./vitest/sources.js",
+      "default": "./vitest/sources.js"
+    },
+    "./env": {
+      "types": "./env/loadRootEnv.d.ts",
+      "import": "./env/loadRootEnv.js",
+      "default": "./env/loadRootEnv.js"
+    },
+    "./env/load": {
+      "types": "./env/load.d.ts",
+      "import": "./env/load.js",
+      "default": "./env/load.js"
+    }
+  },
+  "files": [
+    "tsconfig",
+    "tailwind",
+    "vitest",
+    "env"
+  ],
+  "scripts": {
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "vitest": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

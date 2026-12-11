@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kéné Lafia">
+  <rect width="64" height="64" rx="14" fill="#0C7A68"/>
+  <path d="M32 47c-1 0-2-.4-2.7-1.1l-9.5-9.2c-3.6-3.5-3.6-9.2 0-12.6a9 9 0 0 1 12.2 0l0 0a9 9 0 0 1 12.2 0c3.6 3.4 3.6 9.1 0 12.6l-9.5 9.2A3.9 3.9 0 0 1 32 47Z" fill="#FFFFFF"/>
+  <path d="M32 26.5v10M27 31.5h10" stroke="#0C7A68" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,24 @@
+name: kenelafia_omop
+version: 1.0.0
+config-version: 2
+profile: kenelafia_analytics
+vars:
+  # Always set by scripts/analytics-compose.mjs (site + schema from
+  # scripts/lib/omop-schema-name.mjs). Placeholders below never reach a database.
+  site_id: ''
+  omop_schema: omop_unset
+  etl_version: 0.2.0
+  cdm_version: 5.4.0
+model-paths: [models]
+macro-paths: [macros]
+models:
+  kenelafia_omop:
+    # Ephemeral: no landing-row view exists anywhere, so no grant can expose one.
+    staging: { +materialized: ephemeral }
+    omop:
+      +materialized: table
+      +schema: "{{ var('omop_schema') }}"
+      # Re-grant on every build (rebuild drops prior grants). Role exists after
+      # `pnpm analytics:ddl` for the site (analytics/omop/reader-role.sql).
+      +grants:
+        select: ["{{ var('omop_schema') ~ '_reader' }}"]

@@ -1,0 +1,118 @@
+/*
+ * Design tokens — the single source of every colour, size, space, radius, shadow and motion the
+ * web app may use (Tailwind CSS v4 @theme, imported by apps/web/src/app/index.css).
+ *
+ * Direction "Register": the page is the paper, hierarchy comes from type
+ * and space, selection and status are written in ink, and the one accent (lafia teal) is kept for
+ * the primary action of a screen. The name Kéné Lafia means health and peace (Bambara kɛnɛ —
+ * wellbeing and open light — and lafia — peace, comfort); luminous green wells and a teal accent
+ * express that calm. The accent is teal, status "ok" stays forest green, so action and done never
+ * share a hue. Tailwind's default palette, sizes, weights, radii and shadows are reset, so a class
+ * outside these tokens produces no style; the design-token sweep
+ * (apps/web/src/test/sweeps/designTokens.test.ts) refuses it before it ships.
+ *
+ * Light values live in @theme; dark rebinds the same names at the end of this file.
+ */
+@theme {
+  --color-*: initial;
+  /* Surfaces. `page` is behind everything; `surface` lifts what floats (menus, dialogs, toasts). */
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  /* Wells: hover, selected rows, filled fields — open light (kɛnɛ), soft green paper. */
+  --color-fill: #f2f8f6;
+  --color-fill-strong: #e5f0ec;
+  /* A rule only where it carries information (hour lines, a table head). */
+  --color-line: #d5e3de;
+  /* The edge of a field or a checkbox: ≥ 3:1 against page and fill (WCAG 2.2 SC 1.4.11). */
+  --color-edge: #667a73;
+  /* Text. Deep green-ink; `muted` stays ≥ 4.5:1 on page and fill. */
+  --color-ink: #0b1f1a;
+  --color-muted: #4a5c56;
+  /* The one accent: primary action and brand (lafia teal — health, not status green). */
+  --color-accent: #0c7a68;
+  --color-accent-hover: #0a6355;
+  --color-on-accent: #ffffff;
+  /* Status: always with a word or an icon, never alone. Forest "ok", distinct from teal accent. */
+  --color-alert: #b42318;
+  --color-alert-soft: #fdeceb;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fdf3e1;
+  --color-ok: #1e7044;
+  --color-ok-soft: #e8f4ec;
+  /* Behind a dialog. */
+  --color-scrim: rgb(11 31 26 / 0.45);
+
+  /*
+   * The device's own UI face first (no download, tabular figures). Inter Variable
+   * (@fontsource-variable/inter, OFL-1.1, loaded by apps/web) when the device names none.
+   */
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Inter Variable', Inter, Arial,
+    sans-serif;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* Six sizes: caption, interface, body, title, page title, the one big figure. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.125rem;
+  --text-2xl: 2.75rem;
+  --text-2xl--line-height: 3rem;
+
+  /* Every space is a multiple of 4 px; the design-token sweep refuses half steps. */
+  --spacing: 0.25rem;
+
+  /* Small marks, controls, overlays. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.75rem;
+
+  /* One level of depth, for what floats above the page. */
+  --shadow-*: initial;
+  --shadow-overlay: 0 1px 2px rgb(11 31 26 / 0.08), 0 12px 32px -8px rgb(11 31 26 / 0.18);
+
+  /* Brief and useful; prefers-reduced-motion stills it (apps/web/src/app/index.css). */
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-index-banner: 40;
+  --z-index-overlay: 50;
+  --z-index-toast: 60;
+}
+
+@layer base {
+  html.dark {
+    color-scheme: dark;
+    --color-page: #0f1412;
+    --color-surface: #171c1a;
+    --color-fill: #1c2320;
+    --color-fill-strong: #262e2a;
+    --color-line: #2f3834;
+    --color-edge: #879990;
+    --color-ink: #e8f0ed;
+    --color-muted: #a7b5af;
+    /* Teal accent (cyan lean) vs forest mint "ok" — same rule as light. */
+    --color-accent: #4ec4b0;
+    --color-accent-hover: #6fd0c0;
+    --color-on-accent: #0f1412;
+    --color-alert: #f2958c;
+    --color-alert-soft: #3a1f1d;
+    --color-warn: #e8b661;
+    --color-warn-soft: #3a2f17;
+    --color-ok: #7fcb9c;
+    --color-ok-soft: #1b3326;
+    --color-scrim: rgb(0 0 0 / 0.6);
+    --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  }
+}

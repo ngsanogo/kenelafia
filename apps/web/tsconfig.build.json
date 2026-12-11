@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Production / Docker build graph: the PWA and its Vite config only.
+  // Playwright lives in tsconfig.e2e.json and is type-checked by `pnpm typecheck`
+  // (`tsc -b` on tsconfig.json). The image build must not require e2e sources —
+  // .dockerignore excludes **/e2e and **/playwright.config.ts on purpose.
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

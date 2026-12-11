@@ -1,0 +1,48 @@
+{
+  "name": "@kenelafia/core",
+  "version": "0.1.0",
+  "description": "Shared core utilities — crypto, HLC, IDs, phonetics (browser + Node).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    "./hlc": "./src/hlc.ts",
+    "./identifier": {
+      "types": "./src/identifier.ts",
+      "development": "./src/identifier.ts",
+      "production": "./src/identifier.ts",
+      "default": "./dist/identifier.js"
+    },
+    "./keyvault": "./src/keyvault.ts",
+    "./phonetics": "./src/phonetics.ts",
+    "./valueType": {
+      "types": "./src/valueType.ts",
+      "development": "./src/valueType.ts",
+      "production": "./src/valueType.ts",
+      "default": "./dist/valueType.js"
+    },
+    "./csv": {
+      "types": "./src/csv.ts",
+      "development": "./src/csv.ts",
+      "production": "./src/csv.ts",
+      "default": "./dist/csv.js"
+    },
+    "./clearableField": "./src/clearableField.ts"
+  },
+  "//exports": "Exports with a `default` under dist/ are the modules the server imports for a value. TypeScript reads `types`, Vite (PWA dev server, PWA build, every Vitest run) matches `development` or `production`, so all of them read the source; Node matches none of those three and loads the compiled file, because it refuses to strip types under node_modules (sync-api image). `pnpm build` (scripts/build-node.mjs) emits them and imports each one with Node.",
+  "scripts": {
+    "build": "node scripts/build-node.mjs",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@kenelafia/api-contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@kenelafia/config": "workspace:*",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,77 @@
+// Turborepo: orders build/typecheck/test across the workspace and caches them locally
+// (.turbo/cache — no remote cache). Lint and format run at the root, outside Turbo.
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  // turbo would otherwise append its own guidance block to AGENTS.md.
+  "agentGuidance": false,
+  "ui": "tui",
+
+  // Only files the cached tasks actually consume: a change here invalidates every task.
+  "globalDependencies": [
+    "packages/config/tsconfig/base.json",
+    "packages/config/tsconfig/react.json",
+    "packages/config/tsconfig/node.json",
+    "pnpm-workspace.yaml"
+  ],
+  "globalEnv": ["NODE_ENV", "CI"],
+
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+
+    // Tests and docs do not feed the build output, so they stay out of its cache key.
+    "build": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_*"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.*", "!**/*.md"],
+      "outputs": ["dist/**"]
+    },
+
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+
+    // Every variable the code under test reads must be in `env`, or a replay can hide a change.
+    // sync-api opts out of caching (apps/sync-api/turbo.json): its suites depend on database state.
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["test-results/**", "coverage/**"],
+      "env": [
+        "DATABASE_URL",
+        "TEST_DATABASE_URL",
+        "PG_*",
+        "S3_*",
+        "SYNC_*",
+        "PLATFORM_OPERATOR_*",
+        "METRICS_*",
+        "BACKUP_*",
+        "DISK_*",
+        "CORS_ORIGIN",
+        "VITEST_JUNIT_FILE"
+      ]
+    },
+
+    // apps/web's crypto-heavy demo suites, run without coverage instrumentation.
+    // After `test` so the two Vitest pools never oversubscribe the machine together.
+    "test:demo": {
+      "dependsOn": ["^build", "test"],
+      "outputs": ["test-results/**"],
+      "env": [
+        "DATABASE_URL",
+        "TEST_DATABASE_URL",
+        "PG_*",
+        "S3_*",
+        "SYNC_*",
+        "PLATFORM_OPERATOR_*",
+        "METRICS_*",
+        "BACKUP_*",
+        "DISK_*",
+        "CORS_ORIGIN",
+        "VITEST_JUNIT_FILE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@kenelafia/config/tsconfig/react.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "types": ["vite/client", "vite-plugin-pwa/client", "vite-plugin-pwa/react", "node"],
+    "paths": {
+      "@/core/*": ["../../packages/core/src/*"],
+      "@/i18n": ["../../packages/i18n/src/index.ts"],
+      "@/i18n/*": ["../../packages/i18n/src/*"],
+      "@/*": ["./src/*"],
+      "@kenelafia/api-contract": ["../../packages/api-contract/src/index.ts"]
+    }
+  },
+  "include": [
+    "src",
+    "../../packages/api-contract/src",
+    "../../packages/core/src",
+    "../../packages/i18n/src",
+    "scripts"
+  ],
+  // Package suites are typechecked in their own projects. Listing them here
+  // pulls files this composite project does not include (core's CSV test
+  // reaches into omop-cdm) and tsc rejects that.
+  "exclude": ["../../packages/**/*.test.ts", "../../packages/**/*.test.tsx"]
+}

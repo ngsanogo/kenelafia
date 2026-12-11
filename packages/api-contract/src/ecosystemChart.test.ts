@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { grantIsActive, projectChartFacts, shareableFacts } from './ecosystemChart.js'
+
+const PATIENT = '11111111-1111-4111-8111-111111111111'
+const OTHER = '22222222-2222-4222-8222-222222222222'
+
+describe('grantIsActive', () => {
+  const grants = [{ patientPersonId: 'patient', granteePersonId: 'doctor', sourceSiteId: 'cabinet' }]
+
+  it('opens only that clinician and that establishment', () => {
+    expect(grantIsActive(grants, 'patient', 'doctor', 'cabinet')).toBe(true)
+    expect(grantIsActive(grants, 'patient', 'colleague', 'cabinet')).toBe(false)
+    expect(grantIsActive(grants, 'patient', 'doctor', 'centre')).toBe(false)
+  })
+})
+
+describe('projectChartFacts', () => {
+  const rows = [
+    {
+      id: 'enc-1',
+      kind: 'Encounter',
+      patientId: PATIENT,
+      status: 'finished',
+      periodStart: '2026-03-01T09:00:00.000Z',
+      type: { text: 'Consultation' },
+    },
+    {
+      id: 'enc-secret',
+      kind: 'Encounter',
+      patientId: PATIENT,
+      status: 'finished',
+      sensitive: true,
+      periodStart: '2026-04-01T09:00:00.000Z',
+      type: { text: 'Entretien' },
+    },
+    {
+      id: 'cond-1',
+      kind: 'Condition',
+      patientId: PATIENT,
+      clinicalStatus: 'active',
+      recordedAt: '2026-03-01T09:10:00.000Z',
+      label: 'Paludisme',
+      encounterId: 'enc-1',
+    },
+    {
+      id: 'cond-secret',
+      kind: 'Condition',
+      patientId: PATIENT,
+      clinicalStatus: 'active',
+      recordedAt: '2026-04-01T09:10:00.000Z',
+      label: 'Suivi confidentiel',
+      encounterId: 'enc-secret',
+    },
+    {
+      id: 'rx',
+      kind: 'Prescription',
+      patientId: PATIENT,
+      prescribedAt: '2026-03-01T09:20:00.000Z',
+      status: 'active',
+      lines: [{ label: 'Artéméther', dosage: '1 comprimé matin et soir' }],
+      encounterId: 'enc-1',
+    },
+    {
+      id: OTHER,
+      kind: 'Condition',
+      patientId: OTHER,
+      clinicalStatus: 'active',
+      recordedAt: '2026-05-01T09:00:00.000Z',
+      label: 'Quelqu’un d’autre',
+    },
+  ]
+
+  it('keeps this patient, drops another person, and marks the sensitive visit', () => {
+    const facts = projectChartFacts(rows, PATIENT)
+    expect(facts.map((fact) => fact.entityId)).toEqual([
+      'cond-secret',
+      'enc-secret',
+      'rx',
+      'cond-1',
+      'enc-1',
+    ])
+    expect(facts.find((fact) => fact.entityId === 'enc-secret')?.sensitive).toBe(true)
+    expect(facts.find((fact) => fact.entityId === 'cond-secret')?.sensitive).toBe(true)
+    expect(facts.find((fact) => fact.entityId === 'cond-1')?.sensitive).toBe(false)
+  })
+
+  it('a grant carries the ordinary visit and leaves the sensitive one behind', () => {
+    const shared = shareableFacts(projectChartFacts(rows, PATIENT))
+    expect(shared.map((fact) => fact.entityId)).toEqual(['rx', 'cond-1', 'enc-1'])
+  })
+})
+
+describe('projectChartFacts — a revised prescription', () => {
+  const rx = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    kind: 'Prescription',
+    patientId: PATIENT,
+    prescribedAt: '2026-03-01T09:20:00.000Z',
+    status: 'active',
+    lines: [{ label: 'Paracétamol', dosage: '1 cp x3/j' }],
+    ...over,
+  })
+
+  it('names the replaced prescription as replaced, and keeps the revision running', () => {
+    const facts = projectChartFacts([rx('rx-old'), rx('rx-new', { supersedes: 'rx-old' })], PATIENT)
+    const status = (id: string) => facts.find((fact) => fact.entityId === id)?.status
+    expect(status('rx-old')).toBe('superseded')
+    expect(status('rx-new')).toBe('active')
+  })
+
+  it('keeps a cancelled replaced prescription cancelled, and ignores a deleted revision', () => {
+    const cancelled = projectChartFacts(
+      [rx('rx-old', { status: 'cancelled' }), rx('rx-new', { supersedes: 'rx-old' })],
+      PATIENT,
+    )
+    expect(cancelled.find((fact) => fact.entityId === 'rx-old')?.status).toBe('cancelled')
+    const deleted = projectChartFacts(
+      [rx('rx-old'), rx('rx-new', { supersedes: 'rx-old', del: 1 })],
+      PATIENT,
+    )
+    expect(deleted.find((fact) => fact.entityId === 'rx-old')?.status).toBe('active')
+  })
+})

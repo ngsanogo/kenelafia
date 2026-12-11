@@ -1,0 +1,13 @@
+# ShellCheck (run in CI over every tracked *.sh).
+external-sources=true
+disable=SC1091
+
+enable=add-default-case
+enable=avoid-negated-conditions
+enable=avoid-nullary-conditions
+enable=check-unassigned-uppercase
+enable=deprecate-which
+enable=quote-safe-variables
+enable=require-double-brackets
+enable=useless-use-of-cat
+enable=check-set-e-suppressed

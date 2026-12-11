@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { S } from '@/i18n'
+import { COVERAGE_TYPES } from '@kenelafia/domain/coverage'
+import { formatXof } from '@kenelafia/domain/billing'
+import { coverageShortLabel, coverageTypeLabel, describeCoverage } from './coverageLabels'
+
+describe('coverage labels (moved from @kenelafia/domain)', () => {
+  it('every catalog type resolves to real text, never the raw code', () => {
+    // Parity oracle: adding a CoverageType without a label is a compile error (Record is
+    // exhaustive), and a blank/echoed label goes red here.
+    for (const type of COVERAGE_TYPES) {
+      expect(coverageTypeLabel(type).trim()).not.toBe('')
+      expect(coverageTypeLabel(type)).not.toBe(type)
+    }
+  })
+
+  it('coverageShortLabel: type + insurer when payer is set, type alone otherwise (never "· undefined")', () => {
+    expect(coverageShortLabel({ type: 'amo', payer: 'CANAM' })).toContain('CANAM')
+    expect(coverageShortLabel({ type: 'amo' })).not.toContain('·') // insurer type WITHOUT a payer → no separator
+    expect(coverageShortLabel({ type: 'indigent' })).not.toContain('·')
+  })
+
+  it('describeCoverage: aggregates type, member no., rate, direct billing, and the verification status', () => {
+    const s = describeCoverage({
+      type: 'amo',
+      payer: 'CANAM',
+      memberId: 'AMO-1',
+      ratePercent: 70,
+      directBilling: true,
+    })
+    expect(s).toContain('CANAM')
+    expect(s).toContain('AMO-1')
+    expect(s).toContain('70 %')
+    expect(s).toContain(S.coverage.directBillingShort) // direct billing actually shown
+    expect(s).toContain(S.coverage.declaredBadge) // not verified → « Déclaré (à vérifier) »
+  })
+
+  it('describeCoverage: formats the ceiling with the product money formatter', () => {
+    expect(describeCoverage({ type: 'amo', ceilingXof: 150000 })).toContain(formatXof(150000))
+  })
+
+  it('describeCoverage: « Vérifié » once the entitlements are confirmed', () => {
+    expect(describeCoverage({ type: 'amo', payer: 'CANAM', verified: true })).toContain(
+      S.coverage.verifiedBadge,
+    )
+  })
+})

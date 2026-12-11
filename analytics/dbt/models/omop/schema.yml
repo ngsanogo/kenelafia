@@ -1,0 +1,39 @@
+version: 2
+# Keys a CDM consumer joins on: `pnpm analytics:pipeline` runs these with every build.
+models:
+  - name: person
+    columns:
+      - name: person_id
+        data_tests: [unique, not_null]
+      - name: person_source_value
+        data_tests: [unique, not_null]
+  - name: observation_period
+    columns:
+      - name: observation_period_id
+        data_tests: [unique, not_null]
+  - name: visit_occurrence
+    columns:
+      - name: visit_occurrence_id
+        data_tests: [unique, not_null]
+      - name: person_id
+        data_tests: [not_null]
+  - name: condition_occurrence
+    columns:
+      - name: condition_occurrence_id
+        data_tests: [unique, not_null]
+  - name: measurement
+    columns:
+      - name: measurement_id
+        data_tests: [unique, not_null]
+  - name: observation
+    columns:
+      - name: observation_id
+        data_tests: [unique, not_null]
+  - name: drug_exposure
+    columns:
+      - name: drug_exposure_id
+        data_tests: [unique, not_null]
+  - name: procedure_occurrence
+    columns:
+      - name: procedure_occurrence_id
+        data_tests: [unique, not_null]

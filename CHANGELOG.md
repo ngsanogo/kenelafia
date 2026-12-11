@@ -1,0 +1,35 @@
+# Changelog
+
+Notable changes to Kéné Lafia, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version's full notes are in its
+[GitHub Release](https://github.com/ngsanogo/kenelafia/releases).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+The first public version, under the [MIT License](LICENSE). It is published for development and
+evaluation on synthetic data only: not a medical device, not for real patients (see the
+[README](README.md)).
+
+### Added
+
+- The electronic health record for ambulatory consultation: the chart, the agenda and online
+  booking, the patient account, prescription, reports, billing, pharmacy, imaging, analytics and
+  research, each a module the platform operator turns on per facility.
+- The workstation app (PWA) that keeps working through network cuts and keeps what it saved
+  through a power cut, and the sync API it talks to, with PostgreSQL row-level security per
+  facility.
+- Exports: FHIR R4 read and export, a pseudonymised OMOP CDM export, and the analytics project.
+- Container images, the stack that runs them, backup and restore scripts with a restore drill.
+
+### Known limits
+
+- Diagnoses carry the project's own codes. No ICD-10 code ships; an operator who holds the right to
+  use ICD-10 adds codes through the coding pack ([ADR 0012](docs/adr/0012-third-party-terminologies.md)).
+- The clinical content and medical logic are drafts that no clinician has signed off
+  ([docs/medical-logic-registry.md](docs/medical-logic-registry.md)).
+
+[Unreleased]: https://github.com/ngsanogo/kenelafia/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ngsanogo/kenelafia/releases/tag/v0.1.0

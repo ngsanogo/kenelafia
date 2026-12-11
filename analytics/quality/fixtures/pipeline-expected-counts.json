@@ -1,0 +1,18 @@
+{
+  "description": "Row counts the OMOP schema must hold after the pipeline check builds care_synthetic.json. Three of five patients permitted research; the ICD-10 code is withheld by the disclosure barrier; free text and cancelled visits never leave.",
+  "tables": {
+    "person": 3,
+    "observation_period": 3,
+    "visit_occurrence": 2,
+    "condition_occurrence": 0,
+    "measurement": 1,
+    "observation": 4,
+    "drug_exposure": 2,
+    "procedure_occurrence": 2,
+    "cdm_source": 1
+  },
+  "resolvedConcepts": {
+    "measurement": 1,
+    "drug_exposure": 2
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "maxNodeModuleJsDepth": 0
+  },
+  "include": ["env/*.js", "env/*.d.ts", "env/*.ts", "vitest/*.js", "vitest/*.d.ts"]
+}

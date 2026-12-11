@@ -1,0 +1,473 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, Pencil, Stethoscope, IdCard } from 'lucide-react'
+import { Button, TabPanel, TabStrip } from '@/ui/common/primitives'
+import { PatientIdentityBanner } from './PatientIdentityBanner'
+import { S, fmt } from '@/i18n'
+import type { AppRuntime } from '@/app/runtime'
+import { sessionActor, sessionCan, type Session } from '@/auth/session'
+import type { SiteSingleton } from '@kenelafia/domain/identity'
+import { resolveModuleFlags } from '@kenelafia/api-contract'
+import type { ModuleNav } from '@/ui/modules/contract'
+import { logAccessBestEffort } from '@/repo/accessLog'
+import type { Appointment, Patient } from '@kenelafia/domain/entities'
+import { listPregnancies } from '@/repo/pregnancy'
+import { listPatientDeliveries } from '@/repo/deliveries'
+import { MergePatientPanel } from './MergePatientPanel'
+import { PatientExportButton } from './PatientExportButton'
+import { ConsentSection } from './ConsentSection'
+import type { ProgramId } from '@kenelafia/domain/programs'
+import type { ClinicalTimelineEntry } from '@/repo/clinicalTimeline'
+import type { UnifiedTimelineTarget } from '@/repo/unifiedClinicalTimeline'
+import { PatientBillingPanel } from './PatientBillingPanel'
+import { PatientPrescriptionsPanel } from './PatientPrescriptionsPanel'
+import { PatientDocumentsPanel } from './PatientDocumentsPanel'
+import { chartTabSpecs, showDeliveryTab, type ChartTabId, type ObstetricKnowledge } from './chartTabs'
+import { PatientFamilyPanel } from './PatientFamilyPanel'
+import { PatientHouseholdPanel } from './PatientHouseholdPanel'
+import { PatientImagingPanel } from './PatientImagingPanel'
+import { PatientDeliveriesPanel } from './PatientDeliveriesPanel'
+import { PrintPatientCard } from '@/reports/PrintPatientCard'
+import { clinicalTimeline } from '@/repo/clinicalTimeline'
+import { encounterListAccessForSession } from '@/repo/clinical'
+import { quietCatch } from '@/ui/shell/quietCatch'
+import { ChartSkeleton } from '@/ui/common/ListSkeleton'
+import { useLoadable } from '@/ui/common/useLoadable'
+import { countActivePatientAllergies } from '@/repo/allergies'
+import { patientBillingTabBadgeCount, patientCashQueueSummary } from '@/repo/cashQueue'
+import { linkPatientAccount, loadSharedRecord, requestSharedRecordAccess } from '@/api/facility'
+import { EcosystemPatientLink } from '@/ecosystem/EcosystemPatientLink'
+import { PatientClinicalContextLine, usePatientClinicalContext } from './PatientClinicalContextLine'
+import { OpenVisitBanner } from './OpenVisitBanner'
+import { useMediaQuery } from '@/ui/common/useMediaQuery'
+import { listPatientAppointments } from '@/repo/appointments'
+import { IdentityPanel } from './PatientDetail/IdentityPanel'
+import { AppointmentsPanel } from './PatientDetail/AppointmentsPanel'
+import { scrollToVisitLauncher } from './PatientDetail/scrollToVisitLauncher'
+import { PatientDetailResumeTab } from './PatientDetail/ResumeTab'
+import { PatientDetailClinicalTab } from './PatientDetail/ClinicalTab'
+
+type PatientTab = ChartTabId
+
+/** Sections inside a tab are grouped by their headings and the space between them, never a box. */
+const PANEL_CLASS = 'flex flex-col gap-8 pt-6'
+
+/**
+ * Tabbed patient chart — summary, full identity, clinical journey, appointments.
+ */
+export function PatientDetail({
+  rt,
+  session,
+  site,
+  nav,
+  patientId,
+  onEdit,
+  onBack,
+  onOpenPatient,
+  clinical,
+  pregnancyDossier,
+  onStartAppointment,
+  onOpenEncounter,
+  initialTab,
+}: {
+  rt: AppRuntime
+  session: Session
+  site: SiteSingleton
+  nav?: ModuleNav
+  patientId: string
+  onEdit: (p: Patient) => void
+  onBack: () => void
+  onOpenPatient: (id: string) => void
+  /** Visit launcher + slim pregnancy strip for the Résumé tab. */
+  clinical?: (p: Patient) => React.ReactNode
+  /** Full pregnancy panel (calendar, carnet, visits, history) for the Dossier tab. */
+  pregnancyDossier?: (p: Patient) => React.ReactNode
+  onStartAppointment: (appointment: Appointment, patient: Patient, programId: ProgramId) => void
+  onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
+  /** The tab to open on; by default Résumé for a clinical reader, Identité for anyone else. */
+  initialTab?: PatientTab
+}) {
+  const clinicalReader = sessionCan(session, 'clinical:read')
+  // Résumé holds only clinical panels: the desk and the till open on who the person is, not on a
+  // wall of "your role does not allow this action".
+  const [tab, setTab] = useState<PatientTab>(initialTab ?? (clinicalReader ? 'resume' : 'identity'))
+  const [hasOngoingPregnancy, setHasOngoingPregnancy] = useState(false)
+  const [obstetric, setObstetric] = useState<ObstetricKnowledge>('pending')
+  const [activeAllergyCount, setActiveAllergyCount] = useState(0)
+  const [billingBadge, setBillingBadge] = useState(0)
+  const [cardOpen, setCardOpen] = useState(false)
+  const clinicalContext = usePatientClinicalContext(rt, patientId)
+  const chartWide = useMediaQuery('(min-width: 40rem)', true)
+
+  const loadPatient = useCallback(
+    async () => ({ patient: (await rt.repos.patients.get(patientId)) ?? null }),
+    [rt, patientId],
+  )
+  const patientRead = useLoadable(loadPatient, { fallbackMessage: S.patient.loadError })
+  const loadedPatient = patientRead.data?.patient
+  const reloadPatient = patientRead.reload
+
+  const loadAppointments = useCallback(
+    () => listPatientAppointments(rt.db, rt.repos, patientId),
+    [rt, patientId],
+  )
+  const appointmentsRead = useLoadable(loadAppointments, { fallbackMessage: S.appointment.loadError })
+  const appointments = appointmentsRead.data
+  const reloadAppointments = appointmentsRead.reload
+
+  const refreshBillingBadge = useCallback(() => {
+    if (!resolveModuleFlags(site).billing || !sessionCan(session, 'billing:read')) {
+      setBillingBadge(0)
+      return
+    }
+    void patientCashQueueSummary(rt.db, rt.repos, patientId, {
+      dispensing: sessionCan(session, 'pharmacy:write'),
+    })
+      .then((summary) => setBillingBadge(patientBillingTabBadgeCount(summary)))
+      .catch(quietCatch('patient.billingBadge'))
+  }, [rt, site, session, patientId])
+
+  const refreshSoftReads = useCallback(() => {
+    refreshBillingBadge()
+    // The pregnancy and allergy flags are clinical: a reader without the record has none to show.
+    if (!clinicalReader) return
+    // Pregnancy badge is soft-fail (a missing badge is not a missing chart). The Delivery tab
+    // is the opposite: a failed read must not hide a labour, so `unreadable` keeps the tab.
+    // `pending` is reset when the patient changes (below), not on every reload — an appointment
+    // refresh must not blink the tab off a chart that already has a birth.
+    void Promise.all([
+      listPregnancies(rt.db, rt.repos, patientId).then(
+        (rows) => ({ ok: true as const, rows }),
+        () => ({ ok: false as const }),
+      ),
+      listPatientDeliveries(rt.db, rt.repos, patientId).then(
+        (rows) => ({ ok: true as const, rows }),
+        () => ({ ok: false as const }),
+      ),
+    ]).then(([pregnancies, deliveries]) => {
+      if (pregnancies.ok) {
+        setHasOngoingPregnancy(pregnancies.rows.some((pr) => pr.status === 'ongoing'))
+      }
+      if (!pregnancies.ok || !deliveries.ok) {
+        setObstetric('unreadable')
+        return
+      }
+      setObstetric(pregnancies.rows.length > 0 || deliveries.rows.length > 0 ? 'present' : 'absent')
+    })
+    void countActivePatientAllergies(rt.db, rt.repos, patientId)
+      .then(setActiveAllergyCount)
+      .catch(quietCatch('patient.allergyBadge'))
+  }, [rt, patientId, refreshBillingBadge, clinicalReader])
+
+  const reload = useCallback(() => {
+    void reloadPatient()
+    void reloadAppointments()
+    refreshSoftReads()
+  }, [reloadPatient, reloadAppointments, refreshSoftReads])
+
+  useEffect(() => {
+    setObstetric('pending')
+    refreshSoftReads()
+  }, [patientId, refreshSoftReads])
+
+  useEffect(() => {
+    if (tab === 'billing') refreshBillingBadge()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  // Access log (§7.2): records chart open (read). Never blocks display.
+  useEffect(() => {
+    void logAccessBestEffort(
+      rt.db,
+      {
+        actor: sessionActor(session),
+        action: 'view-record',
+        targetType: 'Patient',
+        targetId: patientId,
+      },
+      rt.keyProvider,
+    )
+  }, [rt, patientId, session])
+
+  const loadShared = useCallback(
+    () => loadSharedRecord(site.siteId, patientId),
+    [site.siteId, patientId],
+  )
+  const askShared = useCallback(
+    (reason: string) => requestSharedRecordAccess(site.siteId, patientId, reason),
+    [site.siteId, patientId],
+  )
+
+  if (patientRead.data === null) return <ChartSkeleton />
+  if (patientRead.loadError || loadedPatient === null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Button variant="quiet" onPress={onBack} className="-ml-4 self-start">
+          <ArrowLeft size={16} aria-hidden /> {S.common.back}
+        </Button>
+        <p
+          className={`text-sm ${patientRead.loadError ? 'text-alert' : 'text-muted'}`}
+          role={patientRead.loadError ? 'alert' : undefined}
+        >
+          {patientRead.loadError ?? S.patient.empty}
+        </p>
+      </div>
+    )
+  }
+  if (!loadedPatient) return <ChartSkeleton />
+  const patient = loadedPatient
+
+  const moduleFlags = resolveModuleFlags(site)
+  const billingTabVisible = moduleFlags.billing && sessionCan(session, 'billing:read')
+  // Same rule as billing: the module must be enabled for this site AND the reader must hold the
+  // permission that governs the entity everywhere else (ENTITY_READ_PERMISSION → clinical:read).
+  const imagingTabVisible = moduleFlags.imaging && clinicalReader
+  const prescriptionsTabVisible = moduleFlags.prescription && clinicalReader
+
+  const deliveryTabVisible = showDeliveryTab({
+    clinicalReader,
+    gender: patient.gender,
+    obstetric,
+    pinned: initialTab === 'delivery' || tab === 'delivery',
+  })
+  const tabLabel: Record<ChartTabId, string> = {
+    resume: S.patient.tabSummary,
+    clinical: S.patient.tabClinical,
+    prescriptions: S.patient.tabPrescriptions,
+    imaging: S.patient.tabImaging,
+    delivery: S.patient.tabDelivery,
+    identity: S.patient.tabIdentity,
+    appointments: S.patient.tabAppointments,
+    documents: S.patient.tabDocuments,
+    billing: S.patient.tabBilling,
+  }
+  const tabs = chartTabSpecs({
+    summary: clinicalReader,
+    clinical: clinicalReader,
+    prescriptions: prescriptionsTabVisible,
+    imaging: imagingTabVisible,
+    delivery: deliveryTabVisible,
+    documents: clinicalReader,
+    billing: billingTabVisible,
+  }).map((spec) => ({
+    ...spec,
+    label: tabLabel[spec.id],
+    badge:
+      spec.id === 'billing' && billingBadge > 0
+        ? billingBadge > 99
+          ? '99+'
+          : String(billingBadge)
+        : undefined,
+    ariaLabel:
+      spec.id === 'billing' && billingBadge > 0
+        ? fmt(S.patient.tabBillingBadgeAria, { label: S.patient.tabBilling, n: billingBadge })
+        : undefined,
+  }))
+  // A tab this reader cannot see — a deep link to one — opens the first one they can.
+  const shownTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
+
+  function navigateTimelineTarget(target: UnifiedTimelineTarget) {
+    switch (target.type) {
+      case 'prescription':
+        if (prescriptionsTabVisible) setTab('prescriptions')
+        else setTab('clinical')
+        break
+      case 'report':
+        setTab('documents')
+        break
+      case 'imaging':
+        if (imagingTabVisible) setTab('imaging')
+        else setTab('clinical')
+        break
+      case 'allergy':
+      case 'immunization':
+      case 'condition':
+      case 'encounter':
+        setTab('clinical')
+        break
+    }
+  }
+
+  const chartClinicalLine = clinicalReader ? (
+    <PatientClinicalContextLine patient={patient} state={clinicalContext} embeddedInBand={chartWide} />
+  ) : null
+  const chartIdentityBand = (
+    <PatientIdentityBanner
+      patient={patient}
+      hasOngoingPregnancy={hasOngoingPregnancy}
+      activeAllergyCount={activeAllergyCount}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          {clinical && sessionCan(session, 'clinical:write') && !patient.mergedInto ? (
+            <Button
+              variant="primary"
+              onPress={() => {
+                setTab('resume')
+                queueMicrotask(scrollToVisitLauncher)
+              }}
+            >
+              <Stethoscope size={16} aria-hidden /> {S.encounter.start}
+            </Button>
+          ) : null}
+          <Button onPress={() => onEdit(patient)}>
+            <Pencil size={16} aria-hidden /> {S.common.edit}
+          </Button>
+          <Button variant="quiet" onPress={() => setCardOpen(true)}>
+            <IdCard size={16} aria-hidden /> {S.patient.cardPrint}
+          </Button>
+          <PatientExportButton rt={rt} session={session} patient={patient} />
+        </div>
+      }
+    >
+      {chartWide ? chartClinicalLine : null}
+    </PatientIdentityBanner>
+  )
+
+  return (
+    <div className="flex flex-col">
+      {/* Way back to the register: quiet, the chart is what this screen is for. */}
+      <Button variant="quiet" onPress={onBack} className="-ml-4 self-start">
+        <ArrowLeft size={16} aria-hidden /> {S.patient.listTitle}
+      </Button>
+
+      {/* Persistent identity band — same clinical line as the visit strip. */}
+      {chartWide ? (
+        chartIdentityBand
+      ) : (
+        <>
+          {chartIdentityBand}
+          {chartClinicalLine}
+        </>
+      )}
+
+      {clinicalReader ? (
+        <OpenVisitBanner
+          rt={rt}
+          session={session}
+          patient={patient}
+          onResume={(entry) => onOpenEncounter(entry, patient)}
+        />
+      ) : null}
+
+      <TabStrip
+        aria-label={S.patient.tabsNav}
+        tabs={tabs}
+        selected={shownTab}
+        onSelect={setTab}
+        className="mt-4"
+      />
+
+      <TabPanel tabId="resume" selected={shownTab} className={PANEL_CLASS}>
+        <PatientDetailResumeTab
+          rt={rt}
+          session={session}
+          site={site}
+          patient={patient}
+          clinical={clinical}
+          onAllergyCountChange={setActiveAllergyCount}
+          onOpenEncounter={onOpenEncounter}
+          onNavigateTarget={navigateTimelineTarget}
+        />
+      </TabPanel>
+      <TabPanel tabId="clinical" selected={shownTab} className={PANEL_CLASS}>
+        <PatientDetailClinicalTab
+          rt={rt}
+          session={session}
+          site={site}
+          patient={patient}
+          pregnancyDossier={pregnancyDossier}
+          loadShared={loadShared}
+          askShared={askShared}
+          onOpenEncounter={onOpenEncounter}
+          onNavigateTarget={navigateTimelineTarget}
+        />
+      </TabPanel>
+      <TabPanel tabId="identity" selected={shownTab} className={PANEL_CLASS}>
+        <IdentityPanel patient={patient} />
+        {moduleFlags.portal && sessionCan(session, 'patient:write') ? (
+          <EcosystemPatientLink onLink={(login) => linkPatientAccount(site.siteId, patient.id, login)} />
+        ) : null}
+        <PatientFamilyPanel rt={rt} session={session} patient={patient} onOpenPatient={onOpenPatient} />
+        <PatientHouseholdPanel
+          rt={rt}
+          session={session}
+          patient={patient}
+          onOpenPatient={onOpenPatient}
+        />
+        <ConsentSection rt={rt} session={session} patient={patient} />
+      </TabPanel>
+      <TabPanel tabId="delivery" selected={shownTab} className={PANEL_CLASS}>
+        <PatientDeliveriesPanel
+          rt={rt}
+          session={session}
+          patient={patient}
+          onOpenPatient={onOpenPatient}
+        />
+      </TabPanel>
+      <TabPanel tabId="documents" selected={shownTab} className={PANEL_CLASS}>
+        <PatientDocumentsPanel
+          rt={rt}
+          site={site}
+          session={session}
+          patient={patient}
+          onOpenEncounter={(encounterId) => {
+            void clinicalTimeline(
+              rt.db,
+              rt.repos,
+              patient.id,
+              encounterListAccessForSession(session),
+            ).then((entries) => {
+              const entry = entries.find((e) => e.encounter.id === encounterId)
+              if (entry) onOpenEncounter(entry, patient)
+            })
+          }}
+        />
+      </TabPanel>
+      <TabPanel tabId="prescriptions" selected={shownTab} className={PANEL_CLASS}>
+        <PatientPrescriptionsPanel
+          rt={rt}
+          patientId={patient.id}
+          onRenew={
+            nav && sessionCan(session, 'prescription:write')
+              ? (rx) => nav.dispatch({ kind: 'new-prescription', patientId: patient.id, renewOf: rx.id })
+              : undefined
+          }
+        />
+      </TabPanel>
+      <TabPanel tabId="imaging" selected={shownTab} className={PANEL_CLASS}>
+        <PatientImagingPanel rt={rt} session={session} patientId={patient.id} />
+      </TabPanel>
+      <TabPanel tabId="billing" selected={shownTab} className={PANEL_CLASS}>
+        <PatientBillingPanel
+          rt={rt}
+          patientId={patient.id}
+          onOpenInvoice={
+            nav ? (invoiceId) => nav.dispatch({ kind: 'open-invoice', invoiceId }) : undefined
+          }
+        />
+      </TabPanel>
+      <TabPanel tabId="appointments" selected={shownTab} className={PANEL_CLASS}>
+        <AppointmentsPanel
+          rt={rt}
+          session={session}
+          patient={patient}
+          appointments={appointments}
+          appointmentsLoadError={appointmentsRead.loadError}
+          onReload={reload}
+          onStart={onStartAppointment}
+        />
+      </TabPanel>
+
+      <MergePatientPanel
+        rt={rt}
+        session={session}
+        patient={patient}
+        onMerged={reload}
+        className="mt-12"
+      />
+
+      {cardOpen ? (
+        <PrintPatientCard patient={patient} site={site} onClose={() => setCardOpen(false)} />
+      ) : null}
+    </div>
+  )
+}

@@ -1,0 +1,33 @@
+name: Bug
+description: Something in the product does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Synthetic data only: no real patient, name, phone number or identifier, in the text or a
+        screenshot.
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: What you did, what you expected, what happened instead.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Where
+      description: How the product ran and on what.
+      placeholder: |
+        pnpm dev | pnpm demo | a published image (tag)
+        Commit or version:
+        Browser and device:
+        Online, offline, or a weak network:
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs or screenshots

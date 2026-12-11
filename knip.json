@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{js,mjs,ts,sh}", ".releaserc.json"],
+      "project": ["scripts/**/*.{js,mjs,ts}"]
+    },
+    "apps/web": {
+      "entry": [
+        "index.html",
+        "src/patient/entry.ts",
+        "src/**/*.test.{ts,tsx}",
+        "e2e/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,mjs}"
+      ],
+      "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.{ts,mjs}", "e2e/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["@kenelafia/core"],
+      "paths": {
+        "@/core/*": ["../../packages/core/src/*"],
+        "@/i18n": ["../../packages/i18n/src/index.ts"],
+        "@/i18n/*": ["../../packages/i18n/src/*"],
+        "@/*": ["./src/*"]
+      }
+    },
+    "apps/sync-api": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/api-contract": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/core": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/domain": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/omop-cdm": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/i18n": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/config": {
+      "entry": ["env/**/*.test.ts"],
+      "project": ["env/**/*.{js,ts}", "vitest/**/*.{js,ts}"]
+    }
+  },
+  "ignoreDependencies": ["@semantic-release/github"],
+  "exclude": ["nsExports", "nsTypes", "enumMembers", "duplicates", "unresolved"]
+}

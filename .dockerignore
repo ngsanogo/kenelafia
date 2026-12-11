@@ -1,0 +1,86 @@
+# =============================================================================
+# .dockerignore — ROOT of the Kéné Lafia monorepo
+# =============================================================================
+# The build context is the ROOT (both Dockerfiles live under apps/* but are
+# built with `context: .`). This file keeps the context MINIMAL and SAFE:
+# nothing sensitive, nothing useless, every artifact rebuilt inside the image.
+#
+# NB: we do NOT list `infra/` (the web build needs infra/nginx/web.prod.conf)
+#     nor `apps/**/migrations` (shipped inside the API image).
+#
+# ⚠ PATTERN SEMANTICS — the rule not to forget here:
+# Docker is NOT git. A pattern WITHOUT `**/` only targets the root of the
+# context. `.secrets` therefore excluded only `/.secrets`, not
+# `apps/web/.secrets` — the clinical content signing private key really did end
+# up in the `build` stage of the web image (observed on 2026-07-16 by inspecting
+# the image). Any pattern that must apply at ALL levels carries `**/`.
+
+# --- Dependencies & artifacts (reinstalled / recompiled inside the image) ---
+node_modules
+**/node_modules
+dist
+**/dist
+**/*.tsbuildinfo
+dev-dist
+**/dev-dist
+.turbo
+**/.turbo
+.pnpm-store
+
+# --- Secrets & local config (injected at RUNTIME only) ---
+# `**/` MANDATORY: there are TWO key directories (root and apps/web/.secrets,
+# see content-signing.ts). Without the prefix, the second one entered the image.
+**/.env
+**/.env.*
+**/.secrets
+
+# --- Git & repository metadata ---
+.git
+.gitignore
+.gitattributes
+.github
+.husky
+.gitleaks.toml
+
+# --- IDE / editors ---
+.idea
+.editorconfig
+*.local
+
+# --- Second checkouts ---
+# A worktree under a `worktrees/<name>` folder is a COMPLETE second checkout of this
+# repository. `**/node_modules` and `**/dist` below strip its heavy parts, but its
+# whole source tree would still be shipped into the build context of every image.
+**/worktrees
+
+# --- Tests, e2e, reports (kept out of the production image) ---
+# These patterns targeted the root while EVERYTHING lives in apps/web/: without
+# `**/`, the specs and reports still went into the context.
+**/*.test.ts
+**/*.test.tsx
+**/e2e
+**/playwright.config.ts
+**/playwright-report
+**/test-results
+**/coverage
+.nyc_output
+
+# --- Documentation & markdown files (not needed by the build) ---
+docs
+example
+*.md
+# Shipped in every image, beside LICENSE and NOTICE.
+!THIRD_PARTY_NOTICES.md
+
+# --- Docker & orchestration (not needed in the build context) ---
+docker-compose*.yml
+Dockerfile
+**/Dockerfile
+.dockerignore
+
+# --- Release / miscellaneous ---
+.releaserc*
+.DS_Store
+*.log
+tmp
+temp

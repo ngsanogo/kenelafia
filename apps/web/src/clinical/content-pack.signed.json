@@ -1,0 +1,15 @@
+{
+  "manifest": {
+    "format": "kenelafia-content-manifest",
+    "v": 1,
+    "algorithm": "ECDSA-P256-SHA256",
+    "keyId": "a244ffb7c0daae1bd8d00bc202daecbbc058b26dda74204a4721f5b3ef631ba2",
+    "contentVersion": "0.4.0-draft",
+    "contentHash": "cbed506f39c23d2424835dfdbf34f6d9b12c200129efa2afab84450764365205",
+    "approval": {
+      "status": "draft"
+    },
+    "signedAt": "2026-12-11T21:14:30.678Z"
+  },
+  "signature": "UcL2wcBtdWmNRNfUF7VBs2H4v0nz4pV74aN8DQ8I4F++Mma2Is/RLLzhCyu3cyCv/H5/Q3i5HhQ4XAYiM0t8Sw=="
+}

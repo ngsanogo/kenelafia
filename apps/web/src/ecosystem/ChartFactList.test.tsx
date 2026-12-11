@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+/**
+ * Chart facts: formatted day (not raw ISO); timed grant end includes time (not day-only).
+ */
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import type { EstablishmentRecord } from '@kenelafia/api-contract'
+import { S, fmt } from '@/i18n'
+import { formatRecordedDate, formatTime } from '@/ui/agenda/agendaFormat'
+import { ChartFactList } from './ChartFactList'
+
+const at = new Date(2026, 9, 3, 0, 30, 0).toISOString()
+const expiresAt = new Date(2026, 9, 4, 9, 15, 0).toISOString()
+
+function place(over: Partial<EstablishmentRecord> = {}): EstablishmentRecord {
+  return {
+    siteId: 'site-1',
+    siteName: 'Cabinet Nord',
+    patientId: 'p1',
+    facts: [
+      {
+        kind: 'prescription',
+        entityId: 'rx-old',
+        at,
+        title: 'Paracétamol',
+        detail: '',
+        sensitive: false,
+        status: 'superseded',
+      },
+    ],
+    ...over,
+  }
+}
+
+afterEach(() => cleanup())
+
+describe('ChartFactList', () => {
+  it('shows the day of a fact in words, on the workstation day, never as an ISO cut', () => {
+    render(<ChartFactList establishments={[place()]} showSensitive />)
+    expect(screen.getByText(new RegExp(formatRecordedDate(at)))).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(at.slice(0, 10)))).toBeNull()
+  })
+
+  it('names a replaced prescription as replaced', () => {
+    render(<ChartFactList establishments={[place()]} showSensitive />)
+    expect(screen.getByText(new RegExp(S.ecosystem.status.superseded))).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(S.ecosystem.status.active))).toBeNull()
+  })
+
+  it('gives the end of a timed grant with its time', () => {
+    render(
+      <ChartFactList establishments={[place({ grantExpiresAt: expiresAt })]} showSensitive={false} />,
+    )
+    expect(
+      screen.getByText(
+        fmt(S.ecosystem.sharedGrantedUntil, {
+          date: formatRecordedDate(expiresAt),
+          time: formatTime(expiresAt),
+        }),
+      ),
+    ).toBeInTheDocument()
+  })
+})

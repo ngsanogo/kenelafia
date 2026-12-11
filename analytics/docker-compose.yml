@@ -1,0 +1,54 @@
+# Analytic OMOP tooling: official CDM DDL into one site's schema, then dbt models against the
+# facility database the operator names.
+#
+# Always via scripts/analytics-compose.mjs (this file, project dir, env file). No defaults: a
+# missing value refuses to start.
+#
+# Containers reach PostgreSQL on an existing Docker network (ANALYTICS_NETWORK) by that network's
+# host name — for the development stack, `kenelafia_internal` and `postgres:5432`
+# (analytics/.env.example). No host gateway, no published port.
+name: kenelafia-analytics
+
+services:
+  omop-ddl:
+    build:
+      context: ./omop
+      # The image carries the OHDSI DDL, so it carries the licence that DDL comes under.
+      additional_contexts:
+        licenses: ../LICENSES
+    environment:
+      PGHOST: ${ANALYTICS_DB_HOST:?set ANALYTICS_DB_HOST in the analytics env file}
+      PGPORT: ${ANALYTICS_DB_PORT:?set ANALYTICS_DB_PORT in the analytics env file}
+      PGDATABASE: ${ANALYTICS_DB_NAME:?set ANALYTICS_DB_NAME in the analytics env file}
+      PGUSER: ${ANALYTICS_DB_USER:?set ANALYTICS_DB_USER in the analytics env file}
+      PGPASSWORD: ${ANALYTICS_DB_PASSWORD:?set ANALYTICS_DB_PASSWORD in the analytics env file}
+      SITE_ID: ${SITE_ID:?set SITE_ID}
+      OMOP_SCHEMA: ${OMOP_SCHEMA:?set by scripts/analytics-compose.mjs}
+    networks:
+      - database
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+
+  dbt:
+    build:
+      context: ./dbt
+    environment:
+      ANALYTICS_DB_HOST: ${ANALYTICS_DB_HOST:?set ANALYTICS_DB_HOST in the analytics env file}
+      ANALYTICS_DB_PORT: ${ANALYTICS_DB_PORT:?set ANALYTICS_DB_PORT in the analytics env file}
+      ANALYTICS_DB_NAME: ${ANALYTICS_DB_NAME:?set ANALYTICS_DB_NAME in the analytics env file}
+      ANALYTICS_DB_USER: ${ANALYTICS_DB_USER:?set ANALYTICS_DB_USER in the analytics env file}
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?set ANALYTICS_DB_PASSWORD in the analytics env file}
+    networks:
+      - database
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+
+networks:
+  database:
+    name: ${ANALYTICS_NETWORK:?set ANALYTICS_NETWORK in the analytics env file}
+    external: true

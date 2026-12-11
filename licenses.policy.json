@@ -1,0 +1,128 @@
+{
+  "$comment": [
+    "Dependency licence policy: every licence family a dependency may carry.",
+    "Enforced by `pnpm licenses:check` (scripts/check-licenses.mjs), which reads it as data.",
+    "Every list here was MEASURED against the installed tree, never guessed: a family appears",
+    "because a package already carries it and a human accepted it. Adding a family is a decision",
+    "— make it deliberately, and say why in `rationale`.",
+    "Scopes: `production` is what ships inside the product images (`pnpm licenses list --prod`);",
+    "`development` is everything else an engineer installs by running `pnpm install`. Tools people are ASKED TO INSTALL",
+    "must be free for commercial use too, so the dev tree is in scope too — with a",
+    "wider allowlist, because a build-time tool is not redistributed."
+  ],
+  "production": {
+    "allow": [
+      "0BSD",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "BlueOak-1.0.0",
+      "CC0-1.0",
+      "ISC",
+      "MIT",
+      "MIT-0",
+      "MPL-2.0",
+      "OFL-1.1"
+    ],
+    "rationale": {
+      "MPL-2.0": "Weak copyleft, file-level. We ship lightningcss unmodified, so no obligation is triggered. Modifying an MPL file would trigger one — that is a code-review question, not something this gate can see.",
+      "CC0-1.0": "Public-domain dedication. No obligation.",
+      "BlueOak-1.0.0": "Permissive, drafted as a plain-language replacement for MIT/BSD.",
+      "MIT-0": "MIT with the attribution requirement removed.",
+      "OFL-1.1": "SIL Open Font License. We self-host @fontsource-variable/inter unmodified as the system-font fallback; embedding an unmodified OFL face does not trigger a copyleft duty."
+    },
+    "exceptions": []
+  },
+  "development": {
+    "allow": [
+      "0BSD",
+      "Apache-2.0",
+      "Artistic-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "BlueOak-1.0.0",
+      "CC-BY-3.0",
+      "CC-BY-4.0",
+      "CC0-1.0",
+      "ISC",
+      "MIT",
+      "MIT-0",
+      "MPL-2.0",
+      "Python-2.0",
+      "WTFPL"
+    ],
+    "rationale": {
+      "CC-BY-3.0": "Attribution-only content licences carried by DATA packages (spdx-exceptions, caniuse-lite). Build-time only; nothing is redistributed, so the attribution duty is not engaged.",
+      "CC-BY-4.0": "Same as CC-BY-3.0.",
+      "Artistic-2.0": "OSI-approved permissive licence; no commercial restriction.",
+      "Python-2.0": "PSF licence (argparse). Permissive, no commercial restriction.",
+      "WTFPL": "Public-domain equivalent (@azu/style-format)."
+    },
+    "exceptions": [
+      {
+        "packages": "@img/sharp-libvips-*",
+        "license": "LGPL-3.0-or-later",
+        "reason": "sharp is a devDependency that generates PWA icons at build time. Its libvips binary is imported by no product source and is present in no image, so the LGPL relinking duty is never engaged. LGPL stays OFF both allowlists so a SHIPPED LGPL dependency still fails.",
+        "record": "apps/web/scripts/gen-icons.mjs (build-time only)"
+      }
+    ]
+  },
+  "denied": [
+    {
+      "pattern": "AGPL-*",
+      "reason": "Network copyleft. The product is released under MIT and served over HTTP: an AGPL dependency would put the whole service under AGPL terms, which the MIT grant cannot promise."
+    },
+    {
+      "pattern": "SSPL-*",
+      "reason": "Server Side Public License — not OSI-approved; offering the software as a service triggers a service-source obligation."
+    },
+    {
+      "pattern": "BUSL-*",
+      "reason": "Business Source License — production use is restricted until the change date. Not free for commercial use today."
+    },
+    {
+      "pattern": "Elastic-2.0",
+      "reason": "Source-available, not open source: forbids providing the software as a managed service."
+    },
+    {
+      "pattern": "*Commons-Clause*",
+      "reason": "Rider that strips the right to sell. A licence carrying it is not free for commercial use."
+    },
+    {
+      "pattern": "PolyForm-Noncommercial*",
+      "reason": "Non-commercial use only. MIT lets anyone use the product commercially, so a non-commercial dependency cannot ship with it."
+    },
+    {
+      "pattern": "PolyForm-Free-Trial*",
+      "reason": "Trial licence — commercial use is time-limited."
+    },
+    {
+      "pattern": "CC-BY-NC*",
+      "reason": "Non-commercial Creative Commons variant."
+    },
+    {
+      "pattern": "*-NC",
+      "reason": "Any SPDX id ending in the non-commercial marker."
+    },
+    {
+      "pattern": "JSON",
+      "reason": "The JSON licence adds \"The Software shall be used for Good, not Evil\", a field-of-use restriction that is not free and that several legal teams refuse outright."
+    },
+    {
+      "pattern": "UNLICENSED",
+      "reason": "npm's marker for \"no licence granted\". Absence of a grant is not permission."
+    },
+    {
+      "pattern": "Unknown",
+      "reason": "pnpm reports this when a package declares no licence at all. Unknown is not a family we can accept — it must be identified before it is used."
+    },
+    {
+      "pattern": "SEE LICENSE IN *",
+      "reason": "A custom licence text that no automatic check can classify. Read it, then record the outcome as an explicit exception."
+    },
+    {
+      "pattern": "SEE LICENCE IN *",
+      "reason": "British spelling of the same npm marker."
+    }
+  ]
+}

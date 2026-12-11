@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import '@kenelafia/config/tailwind/theme.css';
+
+/* Tokens and their dark values: packages/config/tailwind/theme.css. */
+
+/* React Aria Components state attributes, as variants (`pressed:bg-…`, `selected:…`). */
+@custom-variant pressed (&[data-pressed]);
+@custom-variant selected (&[data-selected]);
+@custom-variant pending (&[data-pending]);
+@custom-variant entering (&[data-entering]);
+@custom-variant exiting (&[data-exiting]);
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-size: 16px;
+  }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Focus is written in ink, like selection: visible on every surface, never the accent. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  /* A shortcut key reads in the interface face, not the browser's monospace default. */
+  kbd {
+    font-family: inherit;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, box-shadow;
+    transition-duration: var(--default-transition-duration);
+    transition-timing-function: var(--default-transition-timing-function);
+  }
+}
+
+/* Respect the OS "reduce motion" setting — no skeleton pulse, no slide/fade
+   transitions for users who ask for stillness (vestibular safety). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@page landscape-page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+/* Till receipt: half-letter thermal / A5 paper, tighter margins than clinical A4. */
+@page a5-page {
+  size: A5;
+  margin: 8mm;
+}
+@media print {
+  :root {
+    background: #fff;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .printable,
+  .printable * {
+    visibility: visible;
+  }
+  .printable {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+}

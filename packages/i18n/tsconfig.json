@@ -1,0 +1,4 @@
+{
+  "extends": "@kenelafia/config/tsconfig/react.json",
+  "include": ["src/**/*.ts"]
+}

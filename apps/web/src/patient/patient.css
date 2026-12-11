@@ -1,0 +1,128 @@
+/*
+ * The patient pages' stylesheet. Tailwind scans only `src/patient/` (and the shared
+ * ThemeMenu below), so the page ships the few utilities it uses, not the clinical app's; the
+ * tokens are the same theme as the app's.
+ */
+@import 'tailwindcss' source(none);
+@source './';
+/* Shared with the clinical doors — without this, its classes never land and the SVG blows up. */
+@source '../app/ThemeMenu.tsx';
+@source '../app/LanguageMenu.tsx';
+@source '../app/ChromeUtilities.tsx';
+@import '@kenelafia/config/tailwind/theme.css';
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-size: 16px;
+  }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* Glow sits under copy; axe would otherwise sample it as the text background. */
+  .public-hero-glow {
+    display: none !important;
+  }
+}
+
+/* Public home: soft teal well + light radial lift — brand atmosphere without stock photos. */
+.public-hero-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  background:
+    radial-gradient(
+      ellipse 55% 50% at 50% 0%,
+      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 15% 40%,
+      color-mix(in srgb, var(--color-ok) 10%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 35% 30% at 85% 35%,
+      color-mix(in srgb, var(--color-accent) 8%, transparent),
+      transparent 60%
+    );
+}
+
+@keyframes public-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.public-fade-up {
+  animation: public-fade-up 420ms var(--default-transition-timing-function) both;
+}
+.public-fade-up-delay {
+  animation-delay: 80ms;
+}
+.public-fade-up-delay-2 {
+  animation-delay: 160ms;
+}
+
+.pro-preview-frame {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+}
+
+/* Directory map pins: DivIcon, no Leaflet default CDN images. */
+.directory-map-pin {
+  background: transparent;
+  border: 0;
+}
+.directory-map-pin-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 2px auto 0;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-accent);
+  border: 2px solid var(--color-page);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transform: rotate(-45deg);
+}
+.directory-map .leaflet-popup-content {
+  margin: 0.75rem 1rem;
+  line-height: 1.4;
+  font-size: 0.875rem;
+}
+.directory-map .leaflet-popup-content a {
+  color: var(--color-accent);
+  font-weight: 600;
+}

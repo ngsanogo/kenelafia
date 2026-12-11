@@ -1,0 +1,5 @@
+{
+  "*.{ts,tsx}": ["oxlint --fix --deny-warnings --no-error-on-unmatched-pattern", "prettier --write"],
+  "*.{mjs,js}": ["prettier --write"],
+  "*.{json,yml,yaml,css,html}": ["prettier --write"]
+}

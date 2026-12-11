@@ -1,0 +1,14 @@
+{
+  // Never incremental: the whole package compiles in a fraction of a second, and an incremental
+  // build writes nothing when git gives the sources a new date with the same content, which
+  // check-package-dist-fresh.mjs then reads as a stale dist/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "exclude": ["src/**/*.test.ts"]
+}

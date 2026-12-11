@@ -1,0 +1,120 @@
+{
+  "name": "@kenelafia/domain",
+  "version": "0.1.0",
+  "description": "Pure domain types and rules shared across apps (no React, no Dexie, no i18n).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    "./appointmentActs": "./src/appointmentActs.ts",
+    "./appointmentRecurrence": "./src/appointmentRecurrence.ts",
+    "./appointmentSlot": "./src/appointmentSlot.ts",
+    "./appointmentType": "./src/appointmentType.ts",
+    "./attachmentSanitize": "./src/attachmentSanitize.ts",
+    "./backupRisk": "./src/backupRisk.ts",
+    "./billing": "./src/billing.ts",
+    "./billingCatalog": "./src/billingCatalog.ts",
+    "./birthDate": "./src/birthDate.ts",
+    "./bloodGroup": "./src/bloodGroup.ts",
+    "./changelog": "./src/changelog.ts",
+    "./coding": "./src/coding.ts",
+    "./consent": {
+      "types": "./src/consent.ts",
+      "development": "./src/consent.ts",
+      "production": "./src/consent.ts",
+      "default": "./dist/consent.js"
+    },
+    "./coverage": "./src/coverage.ts",
+    "./delivery": "./src/delivery.ts",
+    "./demoData": "./src/demoData.ts",
+    "./encounterBilling": "./src/encounterBilling.ts",
+    "./encounterPerformer": "./src/encounterPerformer.ts",
+    "./entitlementReview": {
+      "types": "./src/entitlementReview.ts",
+      "development": "./src/entitlementReview.ts",
+      "production": "./src/entitlementReview.ts",
+      "default": "./dist/entitlementReview.js"
+    },
+    "./entities": "./src/entities.ts",
+    "./errors": "./src/errors.ts",
+    "./fhir/namespace": {
+      "types": "./src/fhir/namespace.ts",
+      "development": "./src/fhir/namespace.ts",
+      "production": "./src/fhir/namespace.ts",
+      "default": "./dist/fhir/namespace.js"
+    },
+    "./fhir/patientProjection": {
+      "types": "./src/fhir/patientProjection.ts",
+      "development": "./src/fhir/patientProjection.ts",
+      "production": "./src/fhir/patientProjection.ts",
+      "default": "./dist/fhir/patientProjection.js"
+    },
+    "./forms": "./src/forms.ts",
+    "./growth": "./src/growth.ts",
+    "./identity": "./src/identity.ts",
+    "./imaging": "./src/imaging.ts",
+    "./immunization": "./src/immunization.ts",
+    "./motherLink": "./src/motherLink.ts",
+    "./normalize": "./src/normalize.ts",
+    "./patientDisplay": "./src/patientDisplay.ts",
+    "./patientImport": "./src/patientImport.ts",
+    "./patientMatch": "./src/patientMatch.ts",
+    "./patientPartition": {
+      "types": "./src/patientPartition.ts",
+      "development": "./src/patientPartition.ts",
+      "production": "./src/patientPartition.ts",
+      "default": "./dist/patientPartition.js"
+    },
+    "./pharmacy": "./src/pharmacy.ts",
+    "./smallCounts": "./src/smallCounts.ts",
+    "./prescription": "./src/prescription.ts",
+    "./prescriptionBilling": "./src/prescriptionBilling.ts",
+    "./prescriptionCatalog": "./src/prescriptionCatalog.ts",
+    "./prescriptionSafety": "./src/prescriptionSafety.ts",
+    "./medicationReconciliation": "./src/medicationReconciliation.ts",
+    "./programPathway": "./src/programPathway.ts",
+    "./programs": "./src/programs.ts",
+    "./reference/allergyCatalog": "./src/reference/allergyCatalog.ts",
+    "./reference/drugClasses": "./src/reference/drugClasses.ts",
+    "./reference/drugInteractions": "./src/reference/drugInteractions.ts",
+    "./reference/examCatalog": "./src/reference/examCatalog.ts",
+    "./reference/loincNames": "./src/reference/loincNames.ts",
+    "./reference/omopVocabulary": {
+      "types": "./src/reference/omopVocabulary.ts",
+      "development": "./src/reference/omopVocabulary.ts",
+      "production": "./src/reference/omopVocabulary.ts",
+      "default": "./dist/reference/omopVocabulary.js"
+    },
+    "./reference/posologyCatalog": "./src/reference/posologyCatalog.ts",
+    "./reference/pregnancyContraindications": "./src/reference/pregnancyContraindications.ts",
+    "./reference/vaccineCatalog": "./src/reference/vaccineCatalog.ts",
+    "./researchWarehouse": "./src/researchWarehouse.ts",
+    "./sensitiveEncounter": {
+      "types": "./src/sensitiveEncounter.ts",
+      "development": "./src/sensitiveEncounter.ts",
+      "production": "./src/sensitiveEncounter.ts",
+      "default": "./dist/sensitiveEncounter.js"
+    },
+    "./syncMeta": "./src/syncMeta.ts",
+    "./tariffGrid": "./src/tariffGrid.ts",
+    "./userPolicyAdmin": "./src/userPolicyAdmin.ts",
+    "./vitalsSummary": "./src/vitalsSummary.ts"
+  },
+  "//exports": "Exports with a `default` under dist/ are the modules the server imports for a value. TypeScript reads `types`, Vite (PWA dev server, PWA build, every Vitest run) matches `development` or `production`, so all of them read the source; Node matches none of those three and loads the compiled file, because it refuses to strip types under node_modules (sync-api image). `pnpm build` (scripts/build-node.mjs) emits them and imports each one with Node.",
+  "scripts": {
+    "build": "node scripts/build-node.mjs",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@kenelafia/api-contract": "workspace:*",
+    "@kenelafia/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@kenelafia/config": "workspace:*",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

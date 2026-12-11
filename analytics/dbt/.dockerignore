@@ -1,0 +1,5 @@
+# Build outputs dbt writes next to the project; the image needs only the project itself.
+target
+logs
+dbt_packages
+requirements.in

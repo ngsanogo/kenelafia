@@ -1,0 +1,27 @@
+# Path-scoped, justified exemptions for `trivy config` — which is BLOCKING in CI
+# (security:trivy). Rules for this file:
+#   - every entry names its paths (never a bare id: that would switch the check
+#     off repo-wide), and
+#   - every entry states WHY, so a reviewer can re-litigate it with context.
+misconfigurations:
+  - id: AVD-DS-0002 # "no USER in Dockerfile"
+    paths:
+      - infra/backup/Dockerfile
+    statement: >-
+      The user is set where the image runs, not in the image: the `backup`
+      service of docker-compose.yml runs it as `user: '70:70'` (postgres), the
+      owner pgBackRest's archive-push in the server requires. Compensations at
+      runtime (same service): read_only root fs, cap_drop ALL,
+      no-new-privileges, internal network only, no inbound traffic.
+  - id: AVD-DS-0002 # "no USER in Dockerfile"
+    paths:
+      - infra/postgres/Dockerfile
+    statement: >-
+      The official postgres entrypoint MUST start as root to chown PGDATA, then
+      drops to the postgres user via su-exec (a C drop-in the Dockerfile symlinks
+      over the base image's Go `gosu`) — the server process itself runs as
+      postgres, so a Dockerfile USER would break init. Compensations
+      at runtime (the `postgres` service of docker-compose.yml):
+      no-new-privileges, cap_drop ALL keeping only CHOWN/DAC_OVERRIDE/FOWNER/
+      SETGID/SETUID for that privilege-drop, internal network only, no inbound
+      traffic.

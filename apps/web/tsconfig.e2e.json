@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // The Playwright specs, their helpers and the Playwright config. They run in Node and drive a
+  // browser, so they take the node base, not react.json. Type-checked by `pnpm typecheck`
+  // (`tsc -b` on tsconfig.json), not by `pnpm build` (tsconfig.build.json): the Docker context
+  // excludes e2e on purpose. Helpers build selectors from `fr.*` keys, and a renamed key must
+  // fail typecheck rather than become `undefined` inside a locator.
+  "extends": "@kenelafia/config/tsconfig/node.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "noEmit": true,
+    // The specs evaluate callbacks inside the page (`page.evaluate`), which reference DOM globals.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["e2e", "playwright.config.ts"]
+}

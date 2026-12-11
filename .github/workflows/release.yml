@@ -1,0 +1,80 @@
+# Release — semantic-release reads the Conventional Commits on main since the last tag, tags
+# vX.Y.Z and publishes its GitHub Release, then images of that tag are tested and published. It
+# commits nothing: the version is set in package.json by a pull request first, and the release
+# refuses a version package.json does not name (scripts/release-version-guard.mjs). Started by hand
+# only, on main, and a dry run unless `dry_run` is unticked: no push, merge or tag starts it. Tags
+# pushed with GITHUB_TOKEN start no workflow, so this one calls images.yml itself.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no tag, no GitHub Release, no images)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cut:
+    # A release is cut from main: on any other ref the job, and its write token, never start.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the tag and the GitHub Release; nothing else is written
+    outputs:
+      tag: ${{ steps.released.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true # semantic-release pushes the release tag
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      # semantic-release numbers a first release 1.0.0 whatever the commits say. The first version
+      # is tagged by hand (docs/runbooks/release.md); this workflow cuts the ones after it.
+      - name: Refuse to cut a first release
+        run: |
+          git tag --merged HEAD | sort >"$RUNNER_TEMP/tags-before"
+          if ! grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' "$RUNNER_TEMP/tags-before"; then
+            echo "::error::No vX.Y.Z tag on main yet: tag the first version by hand (docs/runbooks/release.md)"
+            exit 1
+          fi
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HUSKY: '0'
+          DRY_RUN: ${{ inputs.dry_run }}
+        # Anything but an explicit `false` is a dry run.
+        run: |
+          if [[ "$DRY_RUN" == false ]]; then
+            pnpm exec semantic-release
+          else
+            pnpm exec semantic-release --dry-run
+          fi
+      - id: released
+        if: ${{ !inputs.dry_run }}
+        run: |
+          # The tag this run made, if it made one: with nothing to release there is none, and the
+          # images job is skipped.
+          tag="$(git tag --merged HEAD | sort | comm -13 "$RUNNER_TEMP/tags-before" - | tail -1)"
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+
+  images:
+    needs: cut
+    if: ${{ needs.cut.outputs.tag != '' }}
+    permissions:
+      contents: read
+      packages: write # the called workflow pushes the images to GHCR
+      id-token: write # and signs them, keyless
+    uses: ./.github/workflows/images.yml
+    with:
+      version_tag: ${{ needs.cut.outputs.tag }}
+      publish: true

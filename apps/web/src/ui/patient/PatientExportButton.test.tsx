@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { PatientExportButton } from './PatientExportButton'
+import { S } from '@/i18n'
+import type { AppRuntime } from '@/app/runtime'
+import type { Session } from '@/auth/session'
+import type { Patient } from '@kenelafia/domain/entities'
+
+/**
+ * UI gate for FHIR export (`data:export`) and the withheld-diagnosis suffix when
+ * `diagnosisCodesWithheld > 0`. Service guard is tested in `repo/fhirExport.test.ts`.
+ */
+
+const { mockExport } = vi.hoisted(() => ({
+  mockExport: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+}))
+vi.mock('@/repo/fhirExport', () => ({ exportPatientFhir: (...args: unknown[]) => mockExport(...args) }))
+vi.mock('@/ui/common/download', () => ({ downloadTextFile: vi.fn() }))
+
+const rt = {} as unknown as AppRuntime
+const patient = {
+  id: 'p1',
+  readableId: 'CSK-1',
+  family: 'Traoré',
+  given: ['Awa'],
+} as unknown as Patient
+
+function session(role: 'Physician' | 'ItAdmin', overrides?: Session['permissionOverrides']): Session {
+  return {
+    user: { role },
+    permissionOverrides: overrides,
+    ctx: { siteId: 's', deviceId: 'd', userId: 'u', role, permissionOverrides: overrides },
+  } as unknown as Session
+}
+
+describe('PatientExportButton — RBAC gate (UI)', () => {
+  afterEach(cleanup)
+
+  it('shows the export button for the administrator (data:export)', () => {
+    render(<PatientExportButton rt={rt} session={session('ItAdmin')} patient={patient} />)
+    expect(screen.getByRole('button', { name: /Exporter \(FHIR\)/ })).toBeInTheDocument()
+  })
+
+  it('HIDES the button from the physician (no data:export)', () => {
+    const { container } = render(
+      <PatientExportButton rt={rt} session={session('Physician')} patient={patient} />,
+    )
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('shows the button when data:export is granted through UserPolicy', () => {
+    render(
+      <PatientExportButton
+        rt={rt}
+        session={session('Physician', { grant: ['data:export'], revoke: [] })}
+        patient={patient}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Exporter \(FHIR\)/ })).toBeInTheDocument()
+  })
+})
+
+describe('PatientExportButton — 1.9 barrier (UI)', () => {
+  afterEach(() => {
+    cleanup()
+    mockExport.mockReset()
+  })
+
+  it('reports the withholding when candidate diagnoses were held back (withheld > 0)', async () => {
+    mockExport.mockResolvedValue({
+      patient,
+      bundle: {},
+      observationCount: 2,
+      reportCount: 0,
+      documentCount: 0,
+      diagnosisCodesWithheld: 1,
+    })
+    render(<PatientExportButton rt={rt} session={session('ItAdmin')} patient={patient} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+
+    const expected = `${S.patient.exportFhirDone.replace('{n}', '2')} ${S.patient.exportFhirDxWithheld}`
+    expect(await screen.findByText(expected)).toBeInTheDocument()
+  })
+
+  it('does NOT add the suffix when nothing was held back (withheld = 0)', async () => {
+    mockExport.mockResolvedValue({
+      patient,
+      bundle: {},
+      observationCount: 2,
+      reportCount: 0,
+      documentCount: 0,
+      diagnosisCodesWithheld: 0,
+    })
+    render(<PatientExportButton rt={rt} session={session('ItAdmin')} patient={patient} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+
+    // Exact match — success text alone, no withheld suffix.
+    expect(await screen.findByText(S.patient.exportFhirDone.replace('{n}', '2'))).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp('non inclus'))).toBeNull()
+  })
+
+  it('reports the included documents (reports + attachments) when there are any', async () => {
+    mockExport.mockResolvedValue({
+      patient,
+      bundle: {},
+      observationCount: 1,
+      reportCount: 2,
+      documentCount: 3,
+      diagnosisCodesWithheld: 0,
+    })
+    render(<PatientExportButton rt={rt} session={session('ItAdmin')} patient={patient} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+
+    const expected = `${S.patient.exportFhirDone.replace('{n}', '1')} ${S.patient.exportFhirDocuments
+      .replace('{r}', '2')
+      .replace('{d}', '3')}`
+    expect(await screen.findByText(expected)).toBeInTheDocument()
+  })
+})

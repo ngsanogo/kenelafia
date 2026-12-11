@@ -1,0 +1,9 @@
+# Semgrep scan scope — shared by the CI `sast` job and `pnpm sast`.
+# Keep in sync with what those two run; the point is that a local run and CI agree.
+node_modules/
+dist/
+coverage/
+# Tests exercise the code that the rules already scan; a rule firing inside a test
+# fixture is noise, not a shipped vulnerability.
+*.test.ts
+*.test.tsx

@@ -1,0 +1,535 @@
+# Production stack (`pnpm demo` uses `--profile local`). Dev DB/object store: docker-compose.dev.yml.
+# Host Traefik routes web, sync-api, rustfs via labels. Before real patient data: security + legal review.
+#
+# Hardening enforced by scripts/check-compose-hardening.mjs: non-root Node/nginx/backup, read-only root,
+# cap_drop ALL, tmpfs /tmp; postgres/rustfs write data dirs as root entrypoint then drop. No docker.sock
+# except local-profile Traefik. Host-side mTLS, edge geo, volume encryption: SECURITY.md.
+name: kenelafia
+
+networks:
+  # External edge network (host Traefik). Demo creates ${EDGE_NETWORK} first.
+  edge:
+    name: ${EDGE_NETWORK:?set EDGE_NETWORK}
+    external: true
+  # Postgres + storage; no outbound Internet. Name from env avoids demo reusing prod network.
+  internal:
+    name: ${INTERNAL_NETWORK:?set INTERNAL_NETWORK}
+    internal: true
+
+volumes:
+  pgdata:
+  # DB backup half: pgBackRest repo (WAL + base backups), encrypted; shared by archive-push and sidecar.
+  pgbackrest_repo:
+  # Unix socket dir for pgBackRest sidecar (no TCP control path).
+  pg_run:
+  rustfs_data:
+  # Attachments half: encrypted mirror, erasure-ledger snapshot, optional logical dumps.
+  backups:
+  # Last complete backup JSON only — sync-api reads it; no access to backup payloads.
+  backup_status:
+  # Art. 17 ledger outside pgdata so PITR cannot drop erasure history; re-applied after restore.
+  erasure_ledger:
+
+# Off-site copy must include every volume listed here (both encrypted). backup-contract.test.mjs derives the list.
+x-off-site-volumes:
+  - pgbackrest_repo
+  - backups
+
+# Self-hosted RustFS (sovereign hosting). Pinned tag+digest. Browser uses pre-signed URLs via storage.${PUBLIC_DOMAIN}.
+# On edge + internal networks.
+
+services:
+  postgres:
+    labels:
+      org.opencontainers.image.title: 'kenelafia/postgres'
+      org.opencontainers.image.description: 'Kéné Lafia facility database — PostgreSQL 18 + pgBackRest continuous WAL archiving (PITR)'
+    # kenelafia/postgres: pgBackRest in-image for archive_command. Prod pulls; demo may build.
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env.prod}/kenelafia/postgres:${IMAGE_TAG:?set IMAGE_TAG (vX.Y.Z) in .env.prod}
+    build:
+      context: .
+      dockerfile: infra/postgres/Dockerfile
+      target: prod
+    pull_policy: ${COMPOSE_PULL_POLICY:-missing}
+    # postgresql.conf SSOT; memory tuned for 2G limit below. archive_* on command line — dev has no pgBackRest repo.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=kenelafia archive-push %p
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required in .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      # Same secret as attachment backups (pgbackrest.conf).
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_ENCRYPT_PASSPHRASE:?BACKUP_ENCRYPT_PASSPHRASE required}
+      PGBACKREST_PG1_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+    volumes:
+      # PG 18: parent mount keeps PGDATA on the named volume.
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      # pgBackRest config (SSOT, shared byte-for-byte with the backup sidecar).
+      - ./infra/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      - pgbackrest_repo:/var/lib/pgbackrest
+      - pg_run:/var/run/postgresql
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    security_opt:
+      - 'no-new-privileges:true'
+    # Root entrypoint needs these caps before gosu to postgres; postgres writes pgdata volume.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+  rustfs:
+    image: rustfs/rustfs:1.0.4-glibc@sha256:a9b705b9256be756802a60f3498abdc543918b5b5a4437a57a541e89e733c74d
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      # Console off in prod (attack surface).
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+      # At-rest encryption for attachments. Losing this key makes objects unrecoverable — keep off-server.
+      RUSTFS_SSE_S3_MASTER_KEY: ${S3_SSE_MASTER_KEY:?S3_SSE_MASTER_KEY required (openssl rand -base64 32)}
+      # CORS for browser uploads to storage origin; access control is URL signature. No silent `*`.
+      RUSTFS_CORS_ALLOWED_ORIGINS: ${S3_CORS_ORIGINS:?S3_CORS_ORIGINS required (no silent *)}
+    volumes:
+      - rustfs_data:/data
+    networks:
+      - edge
+      - internal
+    labels:
+      # High priority so storage.* never falls through to PWA/API.
+      traefik.enable: 'true'
+      traefik.docker.network: ${EDGE_NETWORK:?set EDGE_NETWORK}
+      traefik.http.services.rustfs.loadbalancer.server.port: '9000'
+      traefik.http.routers.rustfs.rule: 'Host(`storage.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}`)'
+      traefik.http.routers.rustfs.priority: '200'
+      traefik.http.routers.rustfs.entrypoints: ${EDGE_ENTRYPOINT:?set EDGE_ENTRYPOINT}
+      traefik.http.routers.rustfs.tls: ${EDGE_TLS:?set EDGE_TLS}
+      traefik.http.routers.rustfs.tls.certresolver: ${EDGE_CERT_RESOLVER-letsencrypt}
+      traefik.http.routers.rustfs.service: rustfs
+      traefik.http.routers.rustfs.middlewares: kenelafia-security-headers
+      # Same middleware block on web, sync-api, rustfs — check-compose-routing.mjs keeps them identical.
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsSeconds: '63072000'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsIncludeSubdomains: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsPreload: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.contentTypeNosniff: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.frameDeny: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.referrerPolicy: strict-origin-when-cross-origin
+      traefik.http.middlewares.kenelafia-security-headers.headers.permissionsPolicy: camera=(), microphone=(), geolocation=()
+
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://127.0.0.1:9000/health || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    security_opt:
+      - 'no-new-privileges:true'
+    # RustFS binds :9000 and writes /data only — cap_drop ALL.
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+  backup:
+    labels:
+      org.opencontainers.image.title: 'kenelafia/backup'
+      org.opencontainers.image.description: 'Kéné Lafia backup sidecar — pgBackRest base backups + encrypted object-store mirror'
+    # Versioned image; prod pulls only.
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env.prod}/kenelafia/backup:${IMAGE_TAG:?set IMAGE_TAG (vX.Y.Z) in .env.prod}
+    build:
+      context: .
+      dockerfile: infra/backup/Dockerfile
+      target: prod
+    pull_policy: ${COMPOSE_PULL_POLICY:-missing}
+    restart: unless-stopped
+    # uid 70 (postgres): pgBackRest repo must match archive-push ownership.
+    user: '70:70'
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+      BACKUP_DB_FULL_CRON: ${BACKUP_DB_FULL_CRON:-0 1 * * 0}
+      BACKUP_DB_DIFF_CRON: ${BACKUP_DB_DIFF_CRON:-0 1 * * 1-6}
+      BACKUP_FILES_CRON: ${BACKUP_FILES_CRON:-*/15 * * * *}
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_ENCRYPT_PASSPHRASE:?BACKUP_ENCRYPT_PASSPHRASE required}
+      PGBACKREST_PG1_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      BACKUP_STATUS_DIR: /status
+      BACKUP_ENCRYPT_PASSPHRASE: ${BACKUP_ENCRYPT_PASSPHRASE:?BACKUP_ENCRYPT_PASSPHRASE required}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      # Mirror via S3 API, not rustfs_data volume (format/version coupling).
+      S3_ENDPOINT: http://rustfs:9000
+      S3_BUCKET: ${S3_BUCKET:-kenelafia}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+      S3_REGION: ${S3_REGION:-us-east-1}
+
+    volumes:
+      - backups:/backups
+      - backup_status:/status
+      - erasure_ledger:/var/lib/kenelafia/erasure-ledger:ro
+      - ./infra/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      - pgbackrest_repo:/var/lib/pgbackrest
+      # pgdata ro: sidecar reads for backup only; restore is a one-shot on postgres with server stopped.
+      - pgdata:/var/lib/postgresql:ro
+      - pg_run:/var/run/postgresql
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ['CMD', 'pgrep', 'crond']
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  web:
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env.prod}/kenelafia/web:${IMAGE_TAG:?set IMAGE_TAG (vX.Y.Z) in .env.prod}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: prod
+      args:
+        VITE_SYNC_API_URL: /api
+        VITE_DEMO_BOOTSTRAP: ${VITE_DEMO_BOOTSTRAP:-false}
+        VITE_DEMO_FACILITY_ID: ${DEMO_FACILITY_ID:-}
+        VITE_ALLOW_DRAFT_CONTENT: ${VITE_ALLOW_DRAFT_CONTENT:-false}
+        VITE_E2E_ENROLLMENT: ${VITE_E2E_ENROLLMENT:-false}
+        VITE_OBJECT_STORAGE: ${VITE_OBJECT_STORAGE:-true}
+    pull_policy: ${COMPOSE_PULL_POLICY:-missing}
+    restart: unless-stopped
+    environment:
+      # DEFAULT_LOCALE → /config.js at start (no rebuild per deployment).
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-fr}
+      # Public imprint on /legal/mentions (optional; empty fields are omitted from the page).
+      LEGAL_PUBLISHER_NAME: ${LEGAL_PUBLISHER_NAME:-}
+      LEGAL_PUBLISHER_ADDRESS: ${LEGAL_PUBLISHER_ADDRESS:-}
+      LEGAL_PUBLISHER_CONTACT: ${LEGAL_PUBLISHER_CONTACT:-}
+      LEGAL_HOSTING_PROVIDER: ${LEGAL_HOSTING_PROVIDER:-}
+      LEGAL_DPO_CONTACT: ${LEGAL_DPO_CONTACT:-}
+      # How a facility reaches the operator's support (Help screen, professional page; optional).
+      SUPPORT_PHONE: ${SUPPORT_PHONE:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      SUPPORT_WHATSAPP: ${SUPPORT_WHATSAPP:-}
+      SUPPORT_HOURS: ${SUPPORT_HOURS:-}
+      # Names the installation and a contact to OpenStreetMap's tile servers; unset, no tile is
+      # relayed (apps/web/docker-entrypoint.d/45-map-tiles.sh).
+      MAP_TILE_USER_AGENT: ${MAP_TILE_USER_AGENT:-}
+      # Must match sync-api S3_PUBLIC_ENDPOINT (SigV4 Host) or uploads fail CSP.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-https://storage.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}}
+    networks:
+      - edge
+    user: '101:101'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /var/cache/nginx
+      - /var/run
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    labels:
+      org.opencontainers.image.title: 'kenelafia/web'
+      org.opencontainers.image.description: 'Kéné Lafia PWA — React static build served by nginx'
+      # Root domain + demo host; facility is RLS/token, not Host. check-compose-routing.mjs pairs with sync-api.
+      traefik.enable: 'true'
+      traefik.docker.network: ${EDGE_NETWORK:?set EDGE_NETWORK}
+      traefik.http.services.web.loadbalancer.server.port: '8080'
+      # PWA catch-all (low priority). Host() not wildcards — ACME TLS-ALPN needs explicit names.
+      traefik.http.routers.web.rule: 'Host(`${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}`) || Host(`demo.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}`)'
+      traefik.http.routers.web.priority: '1'
+      traefik.http.routers.web.entrypoints: ${EDGE_ENTRYPOINT:?set EDGE_ENTRYPOINT}
+      traefik.http.routers.web.tls: ${EDGE_TLS:?set EDGE_TLS}
+      traefik.http.routers.web.tls.certresolver: ${EDGE_CERT_RESOLVER-letsencrypt}
+      traefik.http.routers.web.service: web
+      traefik.http.routers.web.middlewares: kenelafia-compress,kenelafia-security-headers
+      traefik.http.middlewares.kenelafia-compress.compress: 'true'
+      # Same middleware block on web, sync-api, rustfs — check-compose-routing.mjs keeps them identical.
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsSeconds: '63072000'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsIncludeSubdomains: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsPreload: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.contentTypeNosniff: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.frameDeny: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.referrerPolicy: strict-origin-when-cross-origin
+      traefik.http.middlewares.kenelafia-security-headers.headers.permissionsPolicy: camera=(), microphone=(), geolocation=()
+  # One-shot migrate before sync-api serves traffic.
+  sync-api-migrate:
+    labels:
+      org.opencontainers.image.title: 'kenelafia/sync-api-migrate'
+      org.opencontainers.image.description: 'Kéné Lafia one-shot SQL migration job (same image as sync-api)'
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env.prod}/kenelafia/sync-api:${IMAGE_TAG:?set IMAGE_TAG (vX.Y.Z) in .env.prod}
+    build:
+      context: .
+      dockerfile: apps/sync-api/Dockerfile
+      target: prod
+    pull_policy: ${COMPOSE_PULL_POLICY:-missing}
+    restart: 'no'
+    command: ['node', 'dist/db/migrate.js']
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+    user: '1000:1000'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid,nodev
+
+  sync-api:
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env.prod}/kenelafia/sync-api:${IMAGE_TAG:?set IMAGE_TAG (vX.Y.Z) in .env.prod}
+    build:
+      context: .
+      dockerfile: apps/sync-api/Dockerfile
+      target: prod
+    pull_policy: ${COMPOSE_PULL_POLICY:-missing}
+    restart: unless-stopped
+    # Default 10s SIGKILL is too short for drain + statement_timeout (30s in postgresql.conf).
+    stop_grace_period: 40s
+    environment:
+      # API must use this stack's postgres — backups cover this cluster only.
+      DATABASE_URL: postgres://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+      SKIP_MIGRATIONS: 'true'
+      PORT: '3000'
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      # CORS + public endpoints: derived from the EXPLICIT domain — never a built-in product domain silently.
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN required (e.g. https://your-domain)}
+      # Required: scale multiplies per-process rate limits unless RATE_LIMIT_SCOPE=edge.
+      RATE_LIMIT_INSTANCES: ${RATE_LIMIT_INSTANCES:?set RATE_LIMIT_INSTANCES}
+      RATE_LIMIT_SCOPE: ${RATE_LIMIT_SCOPE:?set RATE_LIMIT_SCOPE}
+      SYNC_PAYLOAD_SECRET: ${SYNC_PAYLOAD_SECRET:?SYNC_PAYLOAD_SECRET required}
+      # Key rotation: unset generation = 1; PREVIOUS lists readable generations.
+      SYNC_PAYLOAD_KEY_GENERATION: ${SYNC_PAYLOAD_KEY_GENERATION:-}
+      SYNC_PAYLOAD_SECRET_PREVIOUS: ${SYNC_PAYLOAD_SECRET_PREVIOUS:-}
+      # Identity vault keyring — MUST differ from SYNC_PAYLOAD_SECRET.
+      SYNC_IDENTITY_SECRET: ${SYNC_IDENTITY_SECRET:?SYNC_IDENTITY_SECRET required}
+      SYNC_IDENTITY_KEY_GENERATION: ${SYNC_IDENTITY_KEY_GENERATION:-}
+      SYNC_IDENTITY_SECRET_PREVIOUS: ${SYNC_IDENTITY_SECRET_PREVIOUS:-}
+      SYNC_TOKEN_PEPPER: ${SYNC_TOKEN_PEPPER:?SYNC_TOKEN_PEPPER required}
+      PERSON_SESSION_SECRET: ${PERSON_SESSION_SECRET:?PERSON_SESSION_SECRET required}
+      # Both blank disables passkey routes until real HTTPS origin is configured.
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-}
+      # Unset → OMOP archive and analytic extract return 503.
+      OMOP_PSEUDONYM_SECRET: ${OMOP_PSEUDONYM_SECRET:-}
+      PLATFORM_OPERATOR_USERNAME: ${PLATFORM_OPERATOR_USERNAME:?PLATFORM_OPERATOR_USERNAME required}
+      PLATFORM_OPERATOR_PASSWORD: ${PLATFORM_OPERATOR_PASSWORD:?PLATFORM_OPERATOR_PASSWORD required}
+      # SELF-HOSTED object storage (the `rustfs` service of this same stack).
+      S3_ENDPOINT: http://rustfs:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-https://storage.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}}
+      S3_BUCKET: ${S3_BUCKET:-kenelafia}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_FORCE_PATH_STYLE: 'true'
+      # Presign TTL 60–900s enforced at startup (storage/config.ts).
+      S3_PRESIGN_TTL_SECONDS: ${S3_PRESIGN_TTL_SECONDS:-}
+      # Server-side encryption algorithm asked of the object store. RustFS speaks AES256; a
+      # facility that swapped in a KMS-backed store names its algorithm here.
+      S3_SSE_ALGORITHM: ${S3_SSE_ALGORITHM:-}
+
+      # Retention sweeps need RETENTION_LEGAL_BASIS; blank windows refuse destructive deletes.
+      RETENTION_LEGAL_BASIS: ${RETENTION_LEGAL_BASIS:-}
+      # Days a deleted record's PHI survives before the tombstone sweep strips it.
+      # Blank ⇒ the sweep REFUSES; there is no longer a 30-day default.
+      TOMBSTONE_RETENTION_DAYS: ${TOMBSTONE_RETENTION_DAYS:-}
+      SITE_OFFBOARDING_RETENTION_DAYS: ${SITE_OFFBOARDING_RETENTION_DAYS:-}
+      # Access journal floor 90 days (schema-enforced minimum).
+      ACCESS_AUDIT_RETENTION_DAYS: ${ACCESS_AUDIT_RETENTION_DAYS:-}
+
+      PG_POOL_MAX: ${PG_POOL_MAX:-}
+      PG_IDLE_TIMEOUT_MS: ${PG_IDLE_TIMEOUT_MS:-}
+      PG_CONNECT_TIMEOUT_MS: ${PG_CONNECT_TIMEOUT_MS:-}
+      PG_STATEMENT_TIMEOUT_MS: ${PG_STATEMENT_TIMEOUT_MS:-}
+      PG_LOCK_TIMEOUT_MS: ${PG_LOCK_TIMEOUT_MS:-}
+      PG_IDLE_IN_TX_TIMEOUT_MS: ${PG_IDLE_IN_TX_TIMEOUT_MS:-}
+
+      BACKUP_STATUS_PATH: ${BACKUP_STATUS_PATH:-/status/last-backup.json}
+      BACKUP_MAX_AGE_SECONDS: ${BACKUP_MAX_AGE_SECONDS:-}
+      ERASURE_LEDGER_PATH: ${ERASURE_LEDGER_PATH:-/var/lib/kenelafia/erasure-ledger/ledger.jsonl}
+      DISK_MONITOR_PATH: ${DISK_MONITOR_PATH:-/}
+      DISK_MIN_FREE_RATIO: ${DISK_MIN_FREE_RATIO:-}
+      # Text messages: `none` unless the operator configures a gateway; `.env.demo` sets
+      # `log`, which keeps them for the demo's own phone panel instead of sending them.
+      SMS_DRIVER: ${SMS_DRIVER:-none}
+      SMS_HTTP_URL: ${SMS_HTTP_URL:-}
+      SMS_HTTP_TOKEN: ${SMS_HTTP_TOKEN:-}
+      SMS_HTTP_TOKEN_FILE: ${SMS_HTTP_TOKEN_FILE:-}
+      SMS_SENDER: ${SMS_SENDER:-}
+      SMS_RECEIPT_SECRET: ${SMS_RECEIPT_SECRET:-}
+      SMS_RECEIPT_SECRET_FILE: ${SMS_RECEIPT_SECRET_FILE:-}
+      METRICS_ENABLED: ${METRICS_ENABLED:-false}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # `.env.demo` only (loopback CORS + SYNC_ACCEPT_DEMO_SECRETS).
+      SYNC_ACCEPT_DEMO_SECRETS: ${SYNC_ACCEPT_DEMO_SECRETS:-}
+      DEMO_FACILITY_ID: ${DEMO_FACILITY_ID:-}
+      DEMO_FACILITY_NAME: ${DEMO_FACILITY_NAME:-}
+      DEMO_FACILITY_CODE_PREFIX: ${DEMO_FACILITY_CODE_PREFIX:-}
+      DEMO_FACILITY_TIME_ZONE: ${DEMO_FACILITY_TIME_ZONE:-}
+      DEMO_FACILITY_CITY: ${DEMO_FACILITY_CITY:-}
+      DEMO_FACILITY_ADDRESS: ${DEMO_FACILITY_ADDRESS:-}
+      DEMO_FACILITY_PHONE: ${DEMO_FACILITY_PHONE:-}
+      DEMO_FACILITY_ADMIN_NAME: ${DEMO_FACILITY_ADMIN_NAME:-}
+      DEMO_FACILITY_ADMIN_USERNAME: ${DEMO_FACILITY_ADMIN_USERNAME:-}
+      DEMO_FACILITY_ADMIN_PASSWORD: ${DEMO_FACILITY_ADMIN_PASSWORD:-}
+      # Hosted demo only: seed fictional public-directory facilities + plans. Leave unset/false on real prod.
+      PUBLIC_DIRECTORY_SHOWCASE: ${PUBLIC_DIRECTORY_SHOWCASE:-}
+    depends_on:
+      sync-api-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    networks:
+      - edge
+      - internal
+    labels:
+      org.opencontainers.image.title: 'kenelafia/sync-api'
+      org.opencontainers.image.description: 'Kéné Lafia sync API — Hono + PostgreSQL, the source of truth for every facility'
+      # /api on same host as PWA (same-origin CORS).
+      traefik.enable: 'true'
+      traefik.docker.network: ${EDGE_NETWORK:?set EDGE_NETWORK}
+      traefik.http.services.sync-api.loadbalancer.server.port: '3000'
+      traefik.http.routers.sync-api.rule: '(Host(`${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}`) || Host(`demo.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN required}`)) && PathPrefix(`/api`)'
+      traefik.http.routers.sync-api.priority: '100'
+      traefik.http.routers.sync-api.entrypoints: ${EDGE_ENTRYPOINT:?set EDGE_ENTRYPOINT}
+      traefik.http.routers.sync-api.tls: ${EDGE_TLS:?set EDGE_TLS}
+      traefik.http.routers.sync-api.tls.certresolver: ${EDGE_CERT_RESOLVER-letsencrypt}
+      traefik.http.routers.sync-api.service: sync-api
+      traefik.http.routers.sync-api.middlewares: kenelafia-compress,kenelafia-api-ratelimit,kenelafia-security-headers
+      traefik.http.middlewares.kenelafia-compress.compress: 'true'
+      # Traefik edge rate limit; in-process limits in rateLimit.ts.
+      traefik.http.middlewares.kenelafia-api-ratelimit.ratelimit.average: '100'
+      traefik.http.middlewares.kenelafia-api-ratelimit.ratelimit.period: 1s
+      traefik.http.middlewares.kenelafia-api-ratelimit.ratelimit.burst: '50'
+      # Same middleware block on web, sync-api, rustfs — check-compose-routing.mjs keeps them identical.
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsSeconds: '63072000'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsIncludeSubdomains: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.stsPreload: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.contentTypeNosniff: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.frameDeny: 'true'
+      traefik.http.middlewares.kenelafia-security-headers.headers.referrerPolicy: strict-origin-when-cross-origin
+      traefik.http.middlewares.kenelafia-security-headers.headers.permissionsPolicy: camera=(), microphone=(), geolocation=()
+
+    volumes:
+      - backup_status:/status:ro
+      - erasure_ledger:/var/lib/kenelafia/erasure-ledger
+    user: '1000:1000'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid,nodev
+    deploy:
+      resources:
+        limits:
+          # Concurrent pulls + 8 MiB attachment buffers need headroom above 512M.
+          memory: 1G
+    healthcheck:
+      # GET /api/v1/ready (DB), not /live alone.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # `pnpm demo` / CI only — prod uses host Traefik.
+  traefik:
+    profiles: [local]
+    image: traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
+    restart: unless-stopped
+    command:
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+      - --log.level=INFO
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=${EDGE_NETWORK:?set EDGE_NETWORK}
+      # Scope Docker provider to this compose project (avoids cross-stack routing on shared hosts).
+      - '--providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME:?Compose names the project}`)'
+      - --entrypoints.web.address=:80
+      - --ping=true
+    ports:
+      - '127.0.0.1:${LOCAL_EDGE_PORT:-80}:80'
+    volumes:
+      # Local demo only — docker.sock is host root.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - edge
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ['CMD', 'traefik', 'healthcheck', '--ping']
+      interval: 10s
+      timeout: 5s
+      retries: 6

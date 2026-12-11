@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": false,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": [
+    "src/consent.ts",
+    "src/entitlementReview.ts",
+    "src/fhir/namespace.ts",
+    "src/fhir/patientProjection.ts",
+    "src/patientPartition.ts",
+    "src/reference/omopVocabulary.ts",
+    "src/sensitiveEncounter.ts"
+  ],
+  "exclude": ["src/**/*.test.ts"]
+}

@@ -1,0 +1,159 @@
+# CI — lint, types, unit/database/e2e/visual tests, and the production web build.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update_visual_baselines:
+        description: 'Re-render the visual baselines and upload them as an artifact'
+        type: boolean
+        default: false
+
+# A pull request's newer push replaces its older run. On main the group is the commit, not the
+# branch: a group keeps one run waiting, so a third merge during a run would cancel the second
+# commit's run and leave it with no result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # mise.toml pins shellcheck, hadolint, actionlint and zizmor.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm deadcode
+      - run: pnpm licenses:check
+      - run: git ls-files -z '*.sh' | xargs -0 shellcheck
+      - run: git ls-files -z '*Dockerfile' | xargs -0 hadolint
+      - run: actionlint
+      - run: zizmor --offline --min-severity medium .github
+
+  test:
+    runs-on: ubuntu-latest
+    # Demo seed suites are crypto-heavy; cold cache must still fit.
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # Node (sync-api) loads api-contract/omop-cdm from dist/; Vite/Vitest alias src. Stale dist
+      # would green unit tests while shipping an outdated server contract — refuse that split.
+      - run: pnpm check:dist
+      - run: pnpm test
+      - run: pnpm test:demo
+      - run: pnpm test:scripts
+      - name: Production web build and its weight budget
+        run: |
+          rm -rf apps/web/dist
+          VITE_SYNC_API_URL=/api pnpm exec turbo run build --filter=@kenelafia/web
+          node scripts/check-bundle-size.mjs
+
+  # sync-api integration; starts PostgreSQL and the object store. No Turbo cache: results
+  # depend on database state no hash can see.
+  test-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:server
+
+  # Playwright against `vite preview` (playwright.config.ts builds and serves each bundle).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        bundle: [demo, enrollment]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kenelafia/web exec playwright install --with-deps chromium
+      - run: pnpm e2e e2e/${{ matrix.bundle }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ matrix.bundle }}-results
+          path: apps/web/test-results/
+          retention-days: 7
+
+  # Visual baselines (light/dark). Same pinned Playwright image that rendered the committed
+  # baselines, so a pixel diff is the screen, not the browser.
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
+      options: --ipc=host
+    env:
+      E2E_VISUAL: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      # Image has no Latin UI face; use Inter (product fallback).
+      - name: Install the Inter font
+        run: |
+          mkdir -p /usr/share/fonts/inter
+          cp apps/web/node_modules/@fontsource-variable/inter/files/* /usr/share/fonts/inter/
+          cp tooling/visual/fonts.conf /etc/fonts/local.conf
+          fc-cache -f
+      - run: pnpm e2e e2e/demo --grep 'visual regression' ${{ inputs.update_visual_baselines && '--update-snapshots' || '' }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual
+          path: |
+            apps/web/test-results/
+            apps/web/e2e/demo/*-snapshots/
+          retention-days: 7
+
+  # One result for the whole workflow: it passes only when every job above passed, so a reader (or
+  # a future required check) watches one line, and a new job joins it here.
+  ci-ok:
+    if: always()
+    needs: [lint, test, test-server, e2e, visual]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "lint test test-server e2e visual: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "::error::a job ended $result"; exit 1; }
+          done

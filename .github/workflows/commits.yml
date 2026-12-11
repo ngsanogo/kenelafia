@@ -1,0 +1,46 @@
+# Commits — the pull request's title and every commit it brings follow Conventional Commits.
+# The local commit-msg hook can be skipped; this check cannot. Apart from ci.yml so that editing a
+# title checks the title again without running every suite.
+name: Commits
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      # A squash merge makes the title the header on main and appends " (#<n>)", seven more
+      # characters: 93 here keeps main's header within commitlint's 100.
+      - name: Pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" | pnpm exec commitlint --strict
+          if [ "${#TITLE}" -gt 93 ]; then
+            echo "::error::The title is ${#TITLE} characters; keep it to 93 (the merge adds ' (#<n>)')"
+            exit 1
+          fi
+      # Dependabot writes its own messages, long URLs in the body included.
+      - name: Every commit of the pull request
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --strict --from "$BASE" --to "$HEAD"

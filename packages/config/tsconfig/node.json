@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // NODE target (Hono + pg sync server, CLI scripts, purely Node packages).
+  // Used by apps/sync-api, the scripts, and the shared Node packages.
+  // We add ONLY what Node requires; the strictness comes from base.json.
+  // This file does NOT set outDir / rootDir / noEmit: emission is specific to each project
+  // (apps/sync-api/tsconfig.build.json emits to dist; tsconfig.json type-checks with noEmit).
+  "display": "@kenelafia/config — node (server/scripts)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    // Types of the Node environment (process, Buffer, fs…), without polluting browser code.
+    "types": ["node"],
+    // esModuleInterop: clean interop with CommonJS dependencies (pg, etc.).
+    "esModuleInterop": true
+  }
+}

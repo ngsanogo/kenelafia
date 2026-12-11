@@ -1,0 +1,5 @@
+# shellcheck shell=sh
+# ^ husky runs every hook as `sh -e <hook>`; the directive gives ShellCheck that dialect.
+set -e
+
+pnpm commitlint --edit "$1"
