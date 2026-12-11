@@ -14,6 +14,23 @@ export async function dismissInstallBanner(page: Page): Promise<void> {
 }
 
 /**
+ * Render in `scheme`, as a user who chose it would see it. The app keeps its own light / dark /
+ * system choice and starts in light, so emulating the system's scheme alone changes nothing on
+ * screen: the choice is stored before the first script runs, and the system's scheme is emulated
+ * to match.
+ */
+export async function useColorScheme(page: Page, scheme: 'light' | 'dark'): Promise<void> {
+  await page.addInitScript((value) => {
+    try {
+      localStorage.setItem('kenelafia:color-scheme', value)
+    } catch {
+      /* storage unavailable: the app then renders its default, and the baseline shows it */
+    }
+  }, scheme)
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+}
+
+/**
  * Workspace ready when Patients is a bar link or the phone menu that replaces it when the row
  * folds (by measurement, not breakpoint).
  */
