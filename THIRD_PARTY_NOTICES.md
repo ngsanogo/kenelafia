@@ -13,7 +13,7 @@ OS-level packages are inventoried in the per-image CycloneDX SBOMs (sbom/).
 ## Apache-2.0
 
 - @aws-sdk/checksums 3.1002.8 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/checksums
-- @aws-sdk/client-s3 3.1180.0 — https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-s3
+- @aws-sdk/client-s3 3.1185.0 — https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-s3
 - @aws-sdk/core 3.981.3 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core
 - @aws-sdk/credential-provider-env 3.972.87 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env
 - @aws-sdk/credential-provider-http 3.972.90 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http
@@ -25,16 +25,16 @@ OS-level packages are inventoried in the per-image CycloneDX SBOMs (sbom/).
 - @aws-sdk/credential-provider-web-identity 3.972.93 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity
 - @aws-sdk/middleware-sdk-s3 3.972.93 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-sdk-s3
 - @aws-sdk/nested-clients 3.998.6 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients
-- @aws-sdk/s3-request-presigner 3.1180.0 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages/s3-request-presigner
+- @aws-sdk/s3-request-presigner 3.1185.0 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages/s3-request-presigner
 - @aws-sdk/signature-v4-multi-region 3.996.53 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region
 - @aws-sdk/token-providers 3.1185.0 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers
 - @aws-sdk/types 3.975.2 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types
 - @aws-sdk/xml-builder 3.972.44 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder
 - @aws/lambda-invoke-store 0.3.0 — https://github.com/awslabs/aws-lambda-invoke-store
 - @internationalized/date 3.12.4 — https://github.com/adobe/react-spectrum/tree/main#readme
-- @internationalized/number 3.6.9 — https://github.com/adobe/react-spectrum#readme
+- @internationalized/number 3.6.10 — https://github.com/adobe/react-spectrum#readme
 - @internationalized/string 3.2.10 — https://github.com/adobe/react-spectrum#readme
-- @react-types/shared 3.37.0 — https://github.com/adobe/react-spectrum#readme
+- @react-types/shared 3.37.1 — https://github.com/adobe/react-spectrum#readme
 - @smithy/core 3.42.0 — https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core
 - @smithy/credential-provider-imds 4.6.0 — https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds
 - @smithy/fetch-http-handler 5.8.1 — https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler
@@ -43,9 +43,9 @@ OS-level packages are inventoried in the per-image CycloneDX SBOMs (sbom/).
 - @smithy/types 4.21.0 — https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types
 - @swc/helpers 0.5.23 — https://swc.rs
 - dexie 4.4.7 — https://dexie.org
-- react-aria 3.53.1 — https://github.com/adobe/react-spectrum#readme
-- react-aria-components 1.22.1 — https://github.com/adobe/react-spectrum#readme
-- react-stately 3.51.0 — https://github.com/adobe/react-spectrum#readme
+- react-aria 3.54.0 — https://github.com/adobe/react-spectrum#readme
+- react-aria-components 1.23.0 — https://github.com/adobe/react-spectrum#readme
+- react-stately 3.52.0 — https://github.com/adobe/react-spectrum#readme
 - reflect-metadata 0.2.2 — http://rbuckton.github.io/reflect-metadata
 
 ## BSD-2-Clause
@@ -58,7 +58,7 @@ OS-level packages are inventoried in the per-image CycloneDX SBOMs (sbom/).
 
 ## ISC
 
-- lucide-react 1.66.0 — https://lucide.dev
+- lucide-react 1.87.0 — https://lucide.dev
 - pg-int8 1.0.1 — https://github.com/charmander/pg-int8#readme
 - split2 4.2.0 — https://github.com/mcollina/split2#readme
 
@@ -91,7 +91,7 @@ OS-level packages are inventoried in the per-image CycloneDX SBOMs (sbom/).
 - fflate 0.8.3 — https://101arrowz.github.io/fflate
 - hash-wasm 4.13.0 — https://github.com/Daninet/hash-wasm#readme
 - hono 4.13.23 — https://hono.dev
-- jose 6.2.18 — https://github.com/panva/jose
+- jose 6.2.19 — https://github.com/panva/jose
 - jsep 1.6.0 — https://ericsmekens.github.io/jsep/
 - pg 8.23.1 — https://github.com/brianc/node-postgres
 - pg-cloudflare 1.4.1 — https://github.com/brianc/node-postgres#readme
