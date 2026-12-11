@@ -50,8 +50,18 @@ describe('renderNoticesMarkdown', () => {
     )
     assert.match(md, /## ISC/)
     assert.match(md, /## MIT/)
-    assert.match(md, /- left-pad 1\.0\.0 — https:\/\/example\.test/)
+    assert.match(md, /^- left-pad — https:\/\/example\.test$/m)
+    assert.match(md, /^- once$/m)
     assert.match(md, /Total: 2 packages\./)
+  })
+
+  /** A version bump that keeps the licence must not ask for a new notices commit. */
+  it('names no version: a bump that keeps the licence leaves the document unchanged', () => {
+    const before = JSON.stringify({ MIT: [{ name: 'left-pad', versions: ['1.0.0'] }] })
+    const after = JSON.stringify({ MIT: [{ name: 'left-pad', versions: ['1.0.1', '2.0.0'] }] })
+    assert.equal(renderNoticesMarkdown(after), renderNoticesMarkdown(before))
+    const relicensed = JSON.stringify({ ISC: [{ name: 'left-pad', versions: ['1.0.1'] }] })
+    assert.notEqual(renderNoticesMarkdown(relicensed), renderNoticesMarkdown(before))
   })
 
   /** Renderer output must not depend on wall clock (committed artefact). */
