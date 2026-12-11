@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
-import { dismissInstallBanner, openDemoFacility, openWorkspaceNav } from '../helpers'
+import { dismissInstallBanner, openDemoFacility, openWorkspaceNav, useColorScheme } from '../helpers'
 import { fr } from '@kenelafia/i18n/fr'
 
 const VISUAL = process.env.E2E_VISUAL === '1'
@@ -25,7 +25,7 @@ test.describe('visual regression', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`billing and imaging, ${scheme}`, async ({ page }) => {
       await page.clock.setFixedTime(PINNED_NOW)
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await useColorScheme(page, scheme)
       await dismissInstallBanner(page)
       await openDemoFacility(page)
 

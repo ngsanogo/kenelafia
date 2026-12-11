@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test'
 import { patientFr } from '@kenelafia/i18n/patient/fr'
 import { test, expect } from '../fixtures'
+import { useColorScheme } from '../helpers'
 
 const VISUAL = process.env.E2E_VISUAL === '1'
 
@@ -21,7 +22,7 @@ test.describe('visual regression', () => {
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`public doors, ${scheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await useColorScheme(page, scheme)
 
       await page.goto('/')
       await expect(page.getByRole('heading', { name: patientFr.home.headline })).toBeVisible()
