@@ -168,7 +168,10 @@ describe('ReportsPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(L.newReferral) }))
     const narrative = await screen.findByLabelText(L.narrativeLabelReferral)
     fireEvent.change(narrative, { target: { value: 'Avis cardiologique demandé.' } })
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(S.reports.finalize) }))
+    const finalize = screen.getByRole('button', { name: new RegExp(S.reports.finalize) })
+    // The editor shows as soon as the draft exists; its buttons stay off until the creation settles.
+    await waitFor(() => expect(finalize).toBeEnabled())
+    fireEvent.click(finalize)
     expect(await screen.findByRole('alert')).toHaveTextContent(L.recipientMissing)
 
     fireEvent.change(screen.getByLabelText(L.recipientLabel), {
