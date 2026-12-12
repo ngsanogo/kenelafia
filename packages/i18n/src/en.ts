@@ -1492,7 +1492,7 @@ export const settings: Strings['settings'] = {
   siteTitle: 'Your facility',
   productTitle: 'One product',
   productBody:
-    'Every facility uses the same version: agenda, consultation, record, prescription and payment. There is no hospital version to turn on.',
+    'Every facility uses the same application. Its contract says which modules are open, from the record alone to the full practice with agenda, prescription and payment. There is no hospital version to turn on.',
   siteContact: 'Facility contact details',
   siteContactHint: 'Shown in the header of printed documents (reports, certificates). No patient data.',
   siteAddress: 'Address',

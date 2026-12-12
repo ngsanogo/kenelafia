@@ -1573,7 +1573,7 @@ export const fr = {
     siteTitle: 'Votre établissement',
     productTitle: 'Un seul produit',
     productBody:
-      'Chaque établissement utilise la même version : agenda, consultation, dossier, ordonnance et paiement. Il n’y a pas de version hôpital à activer.',
+      'Chaque établissement utilise la même application. Son contrat dit quels modules sont ouverts, du dossier seul au cabinet complet avec agenda, ordonnance et paiement. Il n’y a pas de version hôpital à activer.',
     siteContact: 'Coordonnées de l’établissement',
     siteContactHint:
       'Apparaissent en en-tête des documents imprimés (compte-rendu, certificats). Aucune donnée patient.',

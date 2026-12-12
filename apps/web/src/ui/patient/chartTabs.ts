@@ -66,6 +66,8 @@ export function chartTabSpecs(flags: {
   prescriptions: boolean
   imaging: boolean
   delivery: boolean
+  /** The agenda module: a facility that does not run it has no appointments to show or book. */
+  appointments: boolean
   documents: boolean
   billing: boolean
 }): ChartTabSpec[] {
@@ -75,7 +77,8 @@ export function chartTabSpecs(flags: {
   if (flags.imaging) visit.push('imaging')
   if (flags.delivery) visit.push('delivery')
 
-  const folder: ChartTabId[] = ['identity', 'appointments']
+  const folder: ChartTabId[] = ['identity']
+  if (flags.appointments) folder.push('appointments')
   if (flags.documents) folder.push('documents')
   if (flags.billing) folder.push('billing')
 

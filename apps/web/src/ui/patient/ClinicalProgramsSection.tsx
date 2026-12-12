@@ -6,7 +6,7 @@ import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import { loadSite } from '@/app/runtime'
-import type { Session } from '@/auth/session'
+import { sessionCan, type Session } from '@/auth/session'
 import type { Patient, Pregnancy } from '@kenelafia/domain/entities'
 import { enabledPrograms, programsOfferedTo } from '@/clinical/catalog'
 import { nowIso } from '@/core/clock'
@@ -38,11 +38,13 @@ export function ClinicalProgramsSection({
   // Online bookings hold the slot once the form opens — not on every chart load.
   const { pending } = usePendingBookings(rt, session, booking !== null)
   const rowId = useId()
+  // Without the agenda module the session has no `appointment:write`: nothing to book.
+  const canBook = sessionCan(session, 'appointment:write')
 
   const load = useCallback(async () => {
     const [site, bookable, preg] = await Promise.all([
       loadSite(rt.db),
-      listBookablePractitioners(rt),
+      canBook ? listBookablePractitioners(rt) : [],
       getCurrentPregnancy(rt.db, rt.repos, patient.id),
     ])
     return {
@@ -51,7 +53,7 @@ export function ClinicalProgramsSection({
       // null = no open pregnancy (not "still loading").
       pregnancy: preg ?? null,
     }
-  }, [rt, patient.id])
+  }, [rt, patient.id, canBook])
 
   const { data, loadError, reload } = useLoadable(load, { fallbackMessage: S.programs.loadFailed })
 
@@ -106,14 +108,16 @@ export function ClinicalProgramsSection({
                     {blocked ? <span className="block text-xs">{S.encounter.needPregnancy}</span> : null}
                   </td>
                   <td className={`${TD_CLASS} space-x-1 whitespace-nowrap text-right`}>
-                    <Button
-                      variant="quiet"
-                      className={ROW_ACTION_CLASS}
-                      aria-describedby={nameId}
-                      onPress={() => setBooking(prog)}
-                    >
-                      {S.appointment.book}
-                    </Button>
+                    {canBook ? (
+                      <Button
+                        variant="quiet"
+                        className={ROW_ACTION_CLASS}
+                        aria-describedby={nameId}
+                        onPress={() => setBooking(prog)}
+                      >
+                        {S.appointment.book}
+                      </Button>
+                    ) : null}
                     <Button
                       variant="quiet"
                       className={ROW_ACTION_CLASS}

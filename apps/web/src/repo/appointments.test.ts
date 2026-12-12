@@ -390,6 +390,40 @@ describe('finishEncounterWithFollowUp', () => {
     expect(next?.scheduledEnd).toBe('2026-08-10T09:15:00')
   })
 
+  it.each([
+    ['with a next date', '2026-08-10'],
+    ['without a next date', undefined],
+  ])('closes a visit %s where the session may not book (no agenda)', async (_, nextDate) => {
+    const appt = await createAppointment(
+      db,
+      repos,
+      { patientId, programId: 'vitals', scheduledStart: '2026-07-10T09:00:00' },
+      ctx,
+    )
+    const enc = await startEncounter(
+      db,
+      repos,
+      { patientId, typeCode: 'VITALS', typeLabel: 'Constantes', at: '2026-07-10' },
+      ctx,
+    )
+    await linkAppointmentToVisit(db, repos, appt.id, enc.id, ctx)
+    const withoutAgenda: WriteContext = {
+      ...ctx,
+      permissionOverrides: { grant: [], revoke: ['appointment:write'] },
+    }
+    await finishEncounterWithFollowUp(db, repos, enc.id, nowIso(), withoutAgenda, {
+      patientId,
+      nextProgramId: 'vitals',
+      nextAppointmentDate: nextDate,
+    })
+    const finished = await repos.encounters.get(enc.id)
+    expect(finished?.status).toBe('finished')
+    expect(finished?.nextAppointmentDate).toBe(nextDate)
+    // The register is not this session's to write: nothing booked, nothing moved.
+    const all = await listPatientAppointments(db, repos, patientId)
+    expect(all.map((a) => [a.id, a.status])).toEqual([[appt.id, 'booked']])
+  })
+
   it('completes the appointment linked to the visit when the screen lost sourceAppointmentId', async () => {
     // Sabotage: omit sourceAppointmentId after linkAppointmentToVisit — the Ordonnances return path.
     const appt = await createAppointment(

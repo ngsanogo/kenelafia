@@ -7,6 +7,7 @@ const ALL = {
   prescriptions: true,
   imaging: true,
   delivery: true,
+  appointments: true,
   documents: true,
   billing: true,
 }
@@ -40,6 +41,12 @@ describe('chartTabSpecs', () => {
     }).map((s) => s.id)
     expect(ids).toEqual(['resume', 'prescriptions', 'delivery', 'identity', 'appointments'])
   })
+
+  it('has no appointments tab at a facility that does not run the agenda', () => {
+    const ids = chartTabSpecs({ ...ALL, appointments: false }).map((s) => s.id)
+    expect(ids).not.toContain('appointments')
+    expect(ids.slice(-3)).toEqual(['identity', 'documents', 'billing'])
+  })
 })
 
 describe('chartTabSpecs — a reader without the clinical record', () => {
@@ -50,6 +57,7 @@ describe('chartTabSpecs — a reader without the clinical record', () => {
       prescriptions: false,
       imaging: false,
       delivery: false,
+      appointments: true,
       documents: false,
       billing: true,
     })

@@ -10,7 +10,7 @@ import type { Repositories } from './repositories'
 import type { WriteContext } from './repository'
 import type { Encounter } from '@kenelafia/domain/entities'
 import type { ProgramId } from '@kenelafia/domain/programs'
-import { normalizeLocalDateTime } from '@kenelafia/api-contract'
+import { canWithOverrides, normalizeLocalDateTime } from '@kenelafia/api-contract'
 import { appointmentTypeDefaultMinutes } from '@kenelafia/domain/appointmentType'
 import { finishEncounter } from './clinical'
 import { createAppointment, listPatientAppointments, updateAppointmentStatus } from './appointments'
@@ -52,7 +52,11 @@ async function resolveFollowUpScheduledStart(
   return slot?.start ?? `${dateIso}T09:00:00`
 }
 
-/** Closes a consultation and synchronizes the appointment chain. */
+/**
+ * Closes a consultation and synchronizes the appointment chain. A session that may not write an
+ * appointment (its facility does not run the agenda) closes the visit all the same: the next date
+ * stays on the visit, and no appointment is booked or moved.
+ */
 export async function finishEncounterWithFollowUp(
   db: KenelafiaDB,
   repos: Repositories,
@@ -72,6 +76,10 @@ export async function finishEncounterWithFollowUp(
     // The visit is saved either way (see above) — but counted, never silent: a rule engine that
     // quietly stops moving patients between states would otherwise go unnoticed for months.
     reportEvent('pathway.rules_failed')
+  }
+
+  if (!canWithOverrides(ctx.role, ctx.permissionOverrides, 'appointment:write')) {
+    return finishEncounter(db, repos, encounterId, at, ctx, followUp.nextAppointmentDate)
   }
 
   // Prefer the appointment the screen named. A return from Ordonnances / the chart often loses
