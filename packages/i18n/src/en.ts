@@ -1656,7 +1656,7 @@ export const settings: Strings['settings'] = {
     filterTarget: 'Chart / object',
     filterTargetPlaceholder: 'uuid…',
     exportCsv: 'Export CSV',
-    hasMore: 'Older entries exist — narrow the filters.',
+    olderFailed: 'The older entries could not be loaded. Try again.',
   },
   emergencyAccess: {
     title: 'Emergency accesses to review',

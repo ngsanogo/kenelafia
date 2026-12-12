@@ -186,6 +186,56 @@ describe('GET /facility/access-audit (PostgreSQL)', () => {
     expect(row.split(',')[column]).toContain(signedIn)
   })
 
+  it('reads every entry once, page after page, when a push wrote them at the same instant', async () => {
+    const { site, admin } = await facilityWithAdmin()
+    const written = Array.from({ length: 7 }, (_, i) =>
+      journalEntry(site, {
+        action: 'entity.create',
+        targetType: 'FormResponse',
+        targetId: randomUUID(),
+        // Six at one instant, so that each cut falls among them, and one older.
+        at: i < 6 ? '2026-06-02T10:00:00.000Z' : '2026-06-01T10:00:00.000Z',
+      }),
+    )
+    await seedJournal(site, written)
+
+    const read: string[] = []
+    let more = true
+    while (more && read.length <= written.length) {
+      const last = read.at(-1)
+      const res = await getAudit(
+        admin,
+        `?action=entity.create&limit=2${last ? `&beforeId=${last}` : ''}`,
+      )
+      expect(res.status).toBe(200)
+      const page = (await res.json()) as { recent: { id: string }[]; hasMore: boolean }
+      read.push(...page.recent.map((e) => e.id))
+      more = page.hasMore
+    }
+
+    expect([...read].sort()).toEqual(written.map((e) => e.id).sort())
+    expect(read.at(-1)).toBe(written[6].id)
+  })
+
+  it('answers nothing after an entry of another facility', async () => {
+    const { site, admin } = await facilityWithAdmin()
+    const other = await facilityWithAdmin()
+    const at = '2026-06-02T10:00:00.000Z'
+    const mine = journalEntry(site, { action: 'view-record', targetType: null, targetId: null, at })
+    const theirs = journalEntry(other.site, {
+      action: 'view-record',
+      targetType: null,
+      targetId: null,
+      at: '2026-06-03T10:00:00.000Z',
+    })
+    await seedJournal(site, [mine])
+    await seedJournal(other.site, [theirs])
+
+    const res = await getAudit(admin, `?action=view-record&beforeId=${theirs.id}`)
+
+    expect(((await res.json()) as { recent: unknown[] }).recent).toEqual([])
+  })
+
   it('journals the administrator’s read as one journal.view row', async () => {
     const { site, admin } = await facilityWithAdmin()
 

@@ -1744,7 +1744,7 @@ export const fr = {
       filterTarget: 'Dossier / objet',
       filterTargetPlaceholder: 'uuid…',
       exportCsv: 'Exporter CSV',
-      hasMore: 'Il existe d’autres entrées plus anciennes — affinez les filtres.',
+      olderFailed: 'La suite n’a pas pu être chargée. Réessayez.',
     },
     emergencyAccess: {
       title: 'Accès d’urgence à revoir',

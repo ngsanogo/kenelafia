@@ -701,6 +701,7 @@ describe('validateFacilityAccessAuditQuery', () => {
   it('rejects a bad uuid, a bad date, and an inverted range', () => {
     expect(validateFacilityAccessAuditQuery({ userId: 'nope' }).ok).toBe(false)
     expect(validateFacilityAccessAuditQuery({ from: 'yesterday' }).ok).toBe(false)
+    expect(validateFacilityAccessAuditQuery({ beforeId: 'nope' }).ok).toBe(false)
     expect(
       validateFacilityAccessAuditQuery({
         from: '2026-12-01T00:00:00.000Z',

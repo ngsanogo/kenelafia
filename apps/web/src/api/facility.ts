@@ -187,6 +187,7 @@ export async function fetchFacilityAccessAudit(
   if (query.targetId) qs.set('targetId', query.targetId)
   if (query.limit != null) qs.set('limit', String(query.limit))
   if (query.before) qs.set('before', query.before)
+  if (query.beforeId) qs.set('beforeId', query.beforeId)
   const suffix = qs.size > 0 ? `?${qs.toString()}` : ''
   return facilityFetch(`/api/v1/facility/access-audit${suffix}`, { siteId })
 }
