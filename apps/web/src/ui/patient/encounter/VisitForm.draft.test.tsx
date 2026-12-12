@@ -6,23 +6,11 @@
  * real (a sealed repository), because what is asserted is what reached the workstation's store.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import Dexie from 'dexie'
-import { openDb, type KenelafiaDB } from '@/repo/db/schema'
-import { makeRepositories, type Repositories } from '@/repo/repositories'
-import { SessionKeyProvider } from '@/repo/keyProvider'
-import { generateDek, importDek } from '@/core/keyvault'
-import type { WriteContext } from '@/repo/repository'
-import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
-import { nowIso } from '@/core/clock'
-import { encounterObservations, startEncounter } from '@/repo/clinical'
+import { encounterObservations } from '@/repo/clinical'
 import { findFormResponse } from '@/repo/formResponse'
-import type { AppRuntime } from '@/app/runtime'
-import type { Session } from '@/auth/session'
-import type { Encounter, Patient, User } from '@kenelafia/domain/entities'
-import type { FormDefinition } from '@kenelafia/domain/forms'
-import { VisitForm } from './VisitForm'
+import { measuresForm, openVisit, type OpenVisit } from '@/test/openVisit'
 
 vi.mock('@/forms/FormRenderer', () => ({
   FormRenderer: ({
@@ -45,111 +33,30 @@ vi.mock('@/ui/shell/ClinicalContentWarning', () => ({ ClinicalContentWarning: ()
 vi.mock('@/ui/reports/ReportsPanel', () => ({ ReportsPanel: () => null }))
 vi.mock('@/ui/patient/PregnancyFlowsheetPanel', () => ({ PregnancyFlowsheetPanel: () => null }))
 
-const ctx: WriteContext = {
-  siteId: 'site-1',
-  deviceId: 'device-1',
-  userId: 'user-1',
-  role: 'ItAdmin',
-}
+const FORM = measuresForm([{ linkId: 'poids', type: 'field', conceptCode: 'poids' }])
 
-const FORM: FormDefinition = {
-  code: 'test-visit',
-  version: '1.0.0',
-  title: 'Test visit',
-  items: [
-    {
-      linkId: 'sec',
-      type: 'group',
-      text: 'Mesures',
-      items: [{ linkId: 'poids', type: 'field', conceptCode: 'poids' }],
-    },
-  ],
-}
-
-let dbCounter = 0
-let db: KenelafiaDB
-let repos: Repositories
-let dbName: string
-let patient: Patient
-let encounter: Encounter
-let rt: AppRuntime
-let session: Session
+let visit: OpenVisit
 
 beforeEach(async () => {
-  dbName = `test-visitform-draft-${dbCounter++}`
-  db = openDb(dbName)
-  const kp = new SessionKeyProvider()
-  kp.setDek(await importDek(generateDek()))
-  repos = makeRepositories(db, kp)
-  const site: SiteSingleton = {
-    key: SINGLETON.site,
-    siteId: ctx.siteId,
-    name: 'CSCOM',
-    codePrefix: 'CSK',
-    createdAt: nowIso(),
-    enrolledBy: ctx.userId,
-  }
-  await db.singletons.put(site)
-  patient = await repos.patients.create(
-    {
-      family: 'Diallo',
-      given: ['Awa'],
-      gender: 'female',
-      birthDate: '1990-01-01',
-      birthDatePrecision: 'day',
-      birthDateEstimated: false,
-    },
-    ctx,
-  )
-  encounter = await startEncounter(
-    db,
-    repos,
-    { patientId: patient.id, typeCode: 'MG', typeLabel: 'Médecine générale', at: '2026-04-01' },
-    ctx,
-  )
-  rt = { db, repos } as unknown as AppRuntime
-  const user = {
-    id: 'user-1',
-    kind: 'User',
-    name: 'Dr Awa',
-    username: 'dawa',
-    role: 'ItAdmin',
-  } as unknown as User
-  session = { user, ctx } satisfies Session
+  visit = await openVisit(FORM)
 })
 
 afterEach(async () => {
   cleanup()
-  db.close()
-  await Dexie.delete(dbName)
+  await visit.close()
 })
-
-function renderForm() {
-  return render(
-    <VisitForm
-      rt={rt}
-      session={session}
-      patient={patient}
-      encounter={encounter}
-      formDef={FORM}
-      programId="general-medicine"
-      onBack={() => {}}
-      onDone={() => {}}
-    />,
-  )
-}
 
 describe('VisitForm — the draft of a consultation being typed (CSL-03 / SA-01)', () => {
   it('keeps what is typed without any save, and says when', async () => {
-    renderForm()
+    visit.show()
     fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '63' } })
     await waitFor(async () => {
-      const draft = await findFormResponse(db, repos, encounter.id, FORM.code)
+      const draft = await findFormResponse(visit.db, visit.repos, visit.encounter.id, FORM.code)
       expect(draft?.answers).toEqual({ poids: 63 })
     })
     expect(await screen.findByText(/Brouillon enregistré sur ce poste à/)).toBeInTheDocument()
     // A draft is not a fact: nothing enters the record until the clinician saves.
-    expect(await encounterObservations(db, repos, encounter.id)).toEqual([])
+    expect(await encounterObservations(visit.db, visit.repos, visit.encounter.id)).toEqual([])
   })
 
   /** VisitForm's DRAFT_DELAY_MS: a write that lands sooner was not the pause's timer. */
@@ -159,7 +66,9 @@ describe('VisitForm — the draft of a consultation being typed (CSL-03 / SA-01)
   async function msUntilDraftHolds(value: number): Promise<number> {
     const started = Date.now()
     await waitFor(async () => {
-      expect((await findFormResponse(db, repos, encounter.id, FORM.code))?.answers).toEqual({
+      expect(
+        (await findFormResponse(visit.db, visit.repos, visit.encounter.id, FORM.code))?.answers,
+      ).toEqual({
         poids: value,
       })
     })
@@ -167,30 +76,32 @@ describe('VisitForm — the draft of a consultation being typed (CSL-03 / SA-01)
   }
 
   it('writes at once when the form is left, before the pause has elapsed', async () => {
-    const view = renderForm()
+    const view = visit.show()
     fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '64' } })
     view.unmount()
     expect(await msUntilDraftHolds(64)).toBeLessThan(DRAFT_DELAY_MS)
   })
 
   it('writes at once when the page goes away — a closed tab, a phone put to sleep', async () => {
-    renderForm()
+    visit.show()
     fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '66' } })
     window.dispatchEvent(new Event('pagehide'))
     expect(await msUntilDraftHolds(66)).toBeLessThan(DRAFT_DELAY_MS)
   })
 
   it('reopens the consultation exactly where it was left', async () => {
-    const first = renderForm()
+    const first = visit.show()
     fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '65' } })
     first.unmount()
     await waitFor(async () => {
-      expect((await findFormResponse(db, repos, encounter.id, FORM.code))?.answers).toEqual({
+      expect(
+        (await findFormResponse(visit.db, visit.repos, visit.encounter.id, FORM.code))?.answers,
+      ).toEqual({
         poids: 65,
       })
     })
 
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('65'))
     expect(screen.getByText(/Saisie reprise là où elle s’était arrêtée/)).toBeInTheDocument()
   })
