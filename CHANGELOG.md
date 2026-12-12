@@ -80,6 +80,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - A visit opens its fields once the band above them shows the patient's allergies and problems. The band
   used to arrive after the form and move the page: a list of diagnoses just opened closed again, and
   what was typed in it was lost.
+- The central audit journal, the conflicts to settle and the sync counts call a record by its name
+  ("Prescription", "Appointment"); they showed internal codes, and a conflict its date as the server
+  writes it. The preview of a text message shows a confirmation code where it left a blank.
 - Every date field writes the day in words under it. A browser reads `04/12` in the order of its own
   language, whatever the language of the page: in an English one it is 12 April, and nothing said so.
 - A visit, a death or a delivery closing a pregnancy can no longer be dated after today. What a date

@@ -2,13 +2,15 @@ import { useCallback, useState } from 'react'
 import { useLoadEffect } from '../common/useLoadEffect'
 import { AlertTriangle, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/ui/common/primitives'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import { fetchReviewItems, dismissReviewItem, retryReviewItem } from '@/sync/push'
 import { acknowledgeReviewItem } from '@/repo/outbox'
 import type { KenelafiaDB } from '@/repo/db/schema'
 import { isRetryableReviewReason, type SyncReviewItem } from '@kenelafia/api-contract'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
+import { recordKindLabel } from '@/ui/common/recordKindLabel'
+import { formatRecordedDay, formatTime } from '../agenda/agendaFormat'
 
 /**
  * Dead-letter review: server-rejected changes needing a human decision. Queue is per site, not
@@ -122,13 +124,21 @@ export function SyncReviewPanel({
             >
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words text-ink">
-                  {S.sync.reviewEntity(item.entityType, item.op)}
+                  {fmt(S.sync.reviewEntity, {
+                    op: S.recordOps[item.op],
+                    kind: recordKindLabel(item.entityType),
+                  })}
                 </p>
                 <p className="text-ink">{S.sync.reviewReason(item.reason)}</p>
                 {item.deviceLabel ? (
                   <p className="text-muted">{S.sync.reviewFrom(item.deviceLabel)}</p>
                 ) : null}
-                <p className="text-muted">{S.sync.reviewAt(item.createdAt)}</p>
+                <p className="text-muted">
+                  {fmt(S.sync.reviewAt, {
+                    date: formatRecordedDay(item.createdAt),
+                    time: formatTime(item.createdAt),
+                  })}
+                </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-1">
                 {isRetryableReviewReason(item.reason) ? (

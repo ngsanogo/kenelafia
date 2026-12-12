@@ -160,7 +160,7 @@ describe('AccessAttestationPanel — who opened which record', () => {
     render(<AccessAttestationPanel site={site} session={admin} rt={rt} />)
     const [row] = await rows()
     expect(within(row).getByText('person-elsewhere')).toBeInTheDocument()
-    expect(within(row).getByText(/FormResponse.*f1/)).toBeInTheDocument()
+    expect(within(row).getByText('Questionnaire rempli · f1')).toBeInTheDocument()
   })
 
   it('does not look up patient names for a reader who may not read patients', async () => {

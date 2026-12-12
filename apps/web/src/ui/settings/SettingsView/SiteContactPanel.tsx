@@ -96,8 +96,7 @@ export function SiteContactPanel({
           isDisabled={!canWrite}
         />
       </div>
-      <p className="text-sm text-muted">{S.settings.siteLocationHint}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field
           label={S.settings.siteLatitude}
           value={latitude}
@@ -121,6 +120,7 @@ export function SiteContactPanel({
           isDisabled={!canWrite}
         />
       </div>
+      <p className="mt-2 text-sm text-muted">{S.settings.siteLocationHint}</p>
       {locationError ? <p className="text-sm text-alert">{S.settings.siteLocationInvalid}</p> : null}
       <SaveRow onSave={() => void save()} busy={busy} isDisabled={!canWrite} saved={saved} />
     </Card>

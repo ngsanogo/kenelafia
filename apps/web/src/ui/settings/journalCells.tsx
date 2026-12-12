@@ -5,6 +5,7 @@ import type { Session } from '@/auth/session'
 import { listActiveUsers, listInactiveUsers, sessionCan } from '@/auth/session'
 import { journalPatientNames } from '@/repo/accessLogPatients'
 import { S, fmt } from '@/i18n'
+import { recordKindLabel } from '@/ui/common/recordKindLabel'
 import { useLoadable } from '@/ui/common/useLoadable'
 
 /**
@@ -66,7 +67,9 @@ export function JournalRecord({
   entry: AccessAuditEntry
   patientName: string | undefined
 }) {
-  const record = patientName ?? [entry.targetType, entry.targetId].filter(Boolean).join(' · ')
+  const record =
+    patientName ??
+    [entry.targetType && recordKindLabel(entry.targetType), entry.targetId].filter(Boolean).join(' · ')
   return (
     <>
       <p className="text-ink">{record}</p>

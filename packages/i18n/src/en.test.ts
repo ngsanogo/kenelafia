@@ -28,6 +28,11 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
 
   // Words spelled the same in both languages.
   'agendaSetup.actionsColumn', // Actions
+  'recordKinds.Patient', // Patient
+  'recordKinds.Observation', // Observation
+  'recordKinds.Session', // Session
+  'sync.reviewEntity', // two names side by side
+  'sync.serverCount', // a name and a number
   'helpCentre.supportEmail', // E-mail
   'helpCentre.supportWhatsapp', // WhatsApp (a product name)
   'platform.welcome.supportWhatsapp', // WhatsApp (a product name)

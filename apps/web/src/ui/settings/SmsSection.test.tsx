@@ -58,6 +58,8 @@ describe('Settings → text messages', () => {
       />,
     )
     expect(await screen.findByText(S.sms.balance(120))).toBeInTheDocument()
+    // The preview fills every placeholder: the code read "Code .".
+    expect(screen.getByText(/Code [A-Z0-9]{8}\./)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: S.sms.title })).toBeInTheDocument()
     expect(screen.getByDisplayValue(S.sms.defaultReminder)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: S.sms.enabled }))
