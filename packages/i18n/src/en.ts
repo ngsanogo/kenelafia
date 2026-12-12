@@ -3163,7 +3163,6 @@ export const platform: Strings['platform'] = {
     actionError: 'Action failed — try again.',
     sitesCaption: 'Provisioned facilities',
     colStatus: 'Status',
-    colVerification: 'Verification',
     colDevices: 'Workstations',
     colActions: 'Actions',
     statusActive: 'Active',

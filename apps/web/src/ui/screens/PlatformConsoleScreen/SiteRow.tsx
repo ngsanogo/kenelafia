@@ -85,47 +85,46 @@ export function SiteRow({
           </p>
           {site.city ? <p className="text-xs text-muted">{site.city}</p> : null}
         </td>
+        {/* One column for where the facility stands: spread over three, they pushed the actions off screen. */}
         <td className={TD_CLASS}>
-          {site.status === 'active' ? (
-            <StatusMark icon={<CircleCheck size={16} className="text-ok" />}>
-              {S.platform.console.statusActive}
-            </StatusMark>
-          ) : (
-            <StatusMark icon={<PauseCircle size={16} className="text-warn" />}>
-              {S.platform.console.statusSuspended}
-            </StatusMark>
-          )}
-        </td>
-        <td className={TD_CLASS}>
-          {site.verified ? (
-            <StatusMark icon={<BadgeCheck size={16} className="text-ok" />}>
-              {S.platform.console.statusVerified}
-            </StatusMark>
-          ) : (
-            <div className="flex flex-col items-start">
+          <div className="flex flex-col items-start gap-1">
+            {site.status === 'active' ? (
+              <StatusMark icon={<CircleCheck size={16} className="text-ok" />}>
+                {S.platform.console.statusActive}
+              </StatusMark>
+            ) : (
+              <StatusMark icon={<PauseCircle size={16} className="text-warn" />}>
+                {S.platform.console.statusSuspended}
+              </StatusMark>
+            )}
+            {site.verified ? (
+              <StatusMark icon={<BadgeCheck size={16} className="text-ok" />}>
+                {S.platform.console.statusVerified}
+              </StatusMark>
+            ) : (
               <StatusMark icon={<CircleDashed size={16} className="text-muted" />}>
                 {S.platform.console.statusUnverified}
               </StatusMark>
-              {/* Quiet: a filled well disappears into a hovered/opened row. */}
-              <Button
-                variant="quiet"
-                className="-ml-4 whitespace-nowrap"
-                onPress={() => void onVerify(site)}
-              >
-                <BadgeCheck size={16} aria-hidden />
-                {S.platform.console.verify}
-              </Button>
-            </div>
+            )}
+            <span className="block text-xs text-muted tabular-nums">
+              {site.verificationDocumentsReady > 0
+                ? fmt(S.platform.console.documentsReady, {
+                    count: String(site.verificationDocumentsReady),
+                  })
+                : S.platform.console.documentsNone}
+            </span>
+          </div>
+          {/* Quiet: a filled well disappears into a hovered/opened row. */}
+          {site.verified ? null : (
+            <Button
+              variant="quiet"
+              className="-ml-4 whitespace-nowrap"
+              onPress={() => void onVerify(site)}
+            >
+              <BadgeCheck size={16} aria-hidden />
+              {S.platform.console.verify}
+            </Button>
           )}
-        </td>
-        <td className={TD_CLASS}>
-          <span className="block tabular-nums">
-            {site.verificationDocumentsReady > 0
-              ? fmt(S.platform.console.documentsReady, {
-                  count: String(site.verificationDocumentsReady),
-                })
-              : S.platform.console.documentsNone}
-          </span>
           <Button
             variant="quiet"
             className="-ml-4 whitespace-nowrap"
@@ -266,10 +265,11 @@ export function SiteRow({
         </td>
       </tr>
       {panel ? (
-        // Panel under the row, bordered so it does not look like the next site.
+        // Panel under the row, bordered so it does not look like the next site. It stays in view when
+        // a narrow screen has the table scrolled to the action that opened it.
         <tr>
-          <td colSpan={9} className="border-b border-line px-3 pt-4 pb-8">
-            <div className="flex max-w-3xl flex-col gap-8">
+          <td colSpan={7} className="border-b border-line px-3 pt-4 pb-8">
+            <div className="sticky left-3 flex max-w-3xl flex-col gap-8">
               {panel === 'docs' ? (
                 <PlatformVerificationDocs
                   siteId={site.siteId}

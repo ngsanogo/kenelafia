@@ -137,6 +137,19 @@ describe('PlatformConsoleScreen', () => {
     ).toBeInTheDocument()
   })
 
+  it('opens a row’s panel across the whole table, held in view when the table is scrolled', async () => {
+    render(<PlatformConsoleScreen onLogout={() => undefined} />)
+    const row = await screen.findByRole('row', { name: /Cabinet Nord/ })
+    fireEvent.click(
+      within(row).getByRole('button', {
+        name: fmt(S.platform.sites.renameAria, { name: 'Cabinet Nord' }),
+      }),
+    )
+    const cell = row.nextElementSibling?.querySelector('td')
+    expect(cell?.colSpan).toBe(screen.getAllByRole('columnheader').length)
+    expect(cell?.firstElementChild).toHaveClass('sticky')
+  })
+
   it('suspends a live site only on the second, confirming click', async () => {
     api.suspendPlatformSite.mockResolvedValue({})
     render(<PlatformConsoleScreen onLogout={() => undefined} />)

@@ -137,12 +137,6 @@ export function PlatformSitesTab({
                     {S.platform.console.colStatus}
                   </th>
                   <th scope="col" className={TH_CLASS}>
-                    {S.platform.console.colVerification}
-                  </th>
-                  <th scope="col" className={TH_CLASS}>
-                    {S.platform.console.documentsTitle}
-                  </th>
-                  <th scope="col" className={TH_CLASS}>
                     {S.platform.sites.colContract}
                   </th>
                   <th scope="col" className={TH_CLASS}>

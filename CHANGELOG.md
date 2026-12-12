@@ -186,6 +186,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - Booking online keeps in view what it moves to. The band at the top of the page covered the refused
   field, the title of the next step and the confirmation code. A message under a field goes as soon as the
   field is filled in.
+- The platform console keeps the actions on a facility in view on a laptop screen. Below 1440 pixels they
+  were past its edge, and renaming a facility opened a form half off the screen.
 
 ## [0.1.0] - 2026-12-11
 
