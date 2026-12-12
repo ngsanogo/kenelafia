@@ -1318,7 +1318,8 @@ export const fr = {
 
   worklist: {
     title: 'Relances & rappels',
-    hint: 'Ce qui demande une relance aujourd’hui. Un SMS de rappel ne part qu’au patient qui l’a accepté, et ne dit jamais pourquoi.',
+    hint: 'Ce qui demande une relance aujourd’hui.',
+    smsHint: 'Un SMS de rappel ne part qu’au patient qui l’a accepté, et ne dit jamais pourquoi.',
     overdueTitle: 'Rendez-vous à relancer',
     overdueHint: 'Rendez-vous passés non honorés — à recontacter, reprogrammer ou marquer absent.',
     confirmTitle: 'Rendez-vous à confirmer',
@@ -2451,72 +2452,99 @@ export const fr = {
     guides: {
       start: {
         title: 'Mettre l’établissement en route',
-        steps: [
-          'Paramètres → Mon établissement : vérifiez l’adresse, la ville et le téléphone. Ils figurent sur votre page publique et sur vos documents.',
-          'Paramètres → Agenda et rendez-vous : créez les motifs de consultation (un clic propose les motifs courants), puis les horaires de chaque soignant. Cochez « réservable en ligne » pour ceux que les patients peuvent réserver.',
-          'Facturation → Grille tarifaire : chargez les tarifs courants, puis ajustez vos prix.',
-          'Paramètres → Équipe : créez un compte par personne — médecin, sage-femme, infirmier, secrétaire, caissier. Chacun active son second facteur à la première connexion.',
-          'Déposez un justificatif d’autorisation d’exercer : l’opérateur vérifie l’établissement, puis votre page de rendez-vous en ligne s’ouvre aux patients.',
-          'Imprimez l’affiche avec le QR code de prise de rendez-vous et posez-la à l’accueil.',
-        ],
+        steps: {
+          facility:
+            'Paramètres → Mon établissement : vérifiez l’adresse, la ville et le téléphone. Ils figurent sur votre page publique et sur vos documents.',
+          agenda:
+            'Paramètres → Agenda et rendez-vous : créez les motifs de consultation (un clic propose les motifs courants), puis les horaires de chaque soignant. Cochez « réservable en ligne » pour ceux que les patients peuvent réserver.',
+          tariffs:
+            'Facturation → Grille tarifaire : chargez les tarifs courants, puis ajustez vos prix.',
+          team: 'Paramètres → Équipe : créez un compte par personne — médecin, sage-femme, infirmier, secrétaire, caissier. Chacun active son second facteur à la première connexion.',
+          licence:
+            'Déposez un justificatif d’autorisation d’exercer : l’opérateur vérifie l’établissement, puis votre page de rendez-vous en ligne s’ouvre aux patients.',
+          poster: 'Imprimez l’affiche avec le QR code de prise de rendez-vous et posez-la à l’accueil.',
+        },
       },
       desk: {
         title: 'L’accueil et le secrétariat',
-        steps: [
-          'Le matin, ouvrez « Aujourd’hui » : les rendez-vous du jour, et les réservations en ligne à rattacher.',
-          'Un patient arrive : « Accueillir ». Il passe en salle d’attente et son soignant le voit.',
-          'Une réservation en ligne apparaît dans l’agenda « à rattacher » : rattachez-la au bon dossier en vérifiant nom, sexe et date de naissance, ou créez le dossier. Le patient qui donne son code : tapez-le dans « Code de rendez-vous en ligne ».',
-          'Un nouveau patient : cherchez d’abord par nom ou par téléphone, puis Patients → « Nouveau patient » s’il n’existe pas.',
-          'Un rendez-vous : Agenda → « Nouveau rendez-vous », puis le motif, le soignant et l’heure.',
-          'Une annulation : ouvrez le rendez-vous dans l’Agenda → « Annuler ». Le créneau se libère pour un autre patient.',
-          'Les relances : la partie « Relances et rappels » d’Aujourd’hui liste les rendez-vous manqués et ceux à confirmer.',
-        ],
+        steps: {
+          today:
+            'Le matin, ouvrez « Aujourd’hui » : les rendez-vous du jour, et les réservations en ligne à rattacher.',
+          arrival:
+            'Un patient arrive : « Accueillir ». Il passe en salle d’attente et son soignant le voit.',
+          booking:
+            'Une réservation en ligne apparaît dans l’agenda « à rattacher » : rattachez-la au bon dossier en vérifiant nom, sexe et date de naissance, ou créez le dossier. Le patient qui donne son code : tapez-le dans « Code de rendez-vous en ligne ».',
+          newPatient:
+            'Un nouveau patient : cherchez d’abord par nom ou par téléphone, puis Patients → « Nouveau patient » s’il n’existe pas.',
+          appointment:
+            'Un rendez-vous : Agenda → « Nouveau rendez-vous », puis le motif, le soignant et l’heure.',
+          cancel:
+            'Une annulation : ouvrez le rendez-vous dans l’Agenda → « Annuler ». Le créneau se libère pour un autre patient.',
+          followUps:
+            'Les relances : la partie « Relances et rappels » d’Aujourd’hui liste les rendez-vous manqués et ceux à confirmer.',
+        },
       },
       clinician: {
         title: 'La consultation — médecin, sage-femme, infirmier',
-        steps: [
-          'Ouvrez « Aujourd’hui » : vos patients du jour, et ceux qui attendent.',
-          'Sur un patient accueilli, « Démarrer » : la consultation s’ouvre, son dossier à côté.',
-          'Saisissez le motif, l’examen, les constantes et le diagnostic, choisi dans la liste.',
-          '« Prescrire » depuis la consultation : l’application signale des allergies, des doublons et certaines interactions, à partir de listes qu’aucun professionnel de santé n’a validées. Une absence d’alerte ne dit rien ; la décision reste la vôtre.',
-          '« Terminer la consultation » : l’acte part à la caisse, et le suivi proposé peut être planifié.',
-          'Compte-rendu et certificat se rédigent depuis le dossier ; ils sont scellés quand vous les signez.',
-          'Une consultation interrompue se reprend depuis le dossier du patient : « Reprendre ».',
-        ],
+        steps: {
+          today: 'Ouvrez « Aujourd’hui » : vos patients du jour, et ceux qui attendent.',
+          start: 'Sur un patient accueilli, « Démarrer » : la consultation s’ouvre, son dossier à côté.',
+          open: 'Sans rendez-vous, ouvrez le dossier du patient : « Démarrer la consultation ».',
+          record: 'Saisissez le motif, l’examen, les constantes et le diagnostic, choisi dans la liste.',
+          prescribe:
+            '« Prescrire » depuis la consultation : l’application signale des allergies, des doublons et certaines interactions, à partir de listes qu’aucun professionnel de santé n’a validées. Une absence d’alerte ne dit rien ; la décision reste la vôtre.',
+          finish: '« Terminer la consultation » la clôt : elle entre dans l’histoire du dossier.',
+          bill: 'L’acte d’une consultation terminée part à la caisse.',
+          followUp: 'Le suivi proposé à la fin de la consultation peut être planifié.',
+          write:
+            'Compte-rendu et certificat se rédigent depuis le dossier ; ils sont scellés quand vous les signez.',
+          resume:
+            'Une consultation interrompue se reprend depuis le dossier du patient : « Reprendre ».',
+        },
       },
       share: {
         title: 'Partage entre établissements',
-        steps: [
-          'Par défaut, vous ne voyez que ce qui a été fait dans l’établissement où vous travaillez. Le reste reste dans l’établissement qui l’a produit.',
-          'Sur le dossier du patient, la carte « Partage entre établissements » montre ce qu’il vous a déjà ouvert, et vous permet de lui demander d’ouvrir un autre établissement.',
-          'Le patient répond sur Mon compte (`/pro/compte`) : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Ses collègues ne voient pas ce qu’il vous a ouvert.',
-          'Le patient peut aussi ouvrir un établissement à un médecin sans attendre une demande, toujours depuis Mon compte.',
-        ],
+        steps: {
+          default:
+            'Par défaut, vous ne voyez que ce qui a été fait dans l’établissement où vous travaillez. Le reste reste dans l’établissement qui l’a produit.',
+          card: 'Sur le dossier du patient, la carte « Partage entre établissements » montre ce qu’il vous a déjà ouvert, et vous permet de lui demander d’ouvrir un autre établissement.',
+          answer:
+            'Le patient répond sur Mon compte (`/pro/compte`) : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Ses collègues ne voient pas ce qu’il vous a ouvert.',
+          open: 'Le patient peut aussi ouvrir un établissement à un médecin sans attendre une demande, toujours depuis Mon compte.',
+        },
       },
       cash: {
         title: 'La caisse',
-        steps: [
-          'Facturation → file d’attente : les patients qui ont une facture ou des médicaments à régler.',
-          'Encaissez en espèces, en mobile money ou en tiers-payant, en une ou plusieurs fois ; le reçu s’imprime.',
-          'En fin de journée, « Clôture de caisse » : comptez le tiroir ; un écart s’enregistre avec sa raison.',
-          'Une erreur d’encaissement se corrige par une annulation, que seul l’administrateur peut faire.',
-        ],
+        steps: {
+          queue:
+            'Facturation → file d’attente : les patients qui ont une facture ou des médicaments à régler.',
+          collect:
+            'Encaissez en espèces, en mobile money ou en tiers-payant, en une ou plusieurs fois ; le reçu s’imprime.',
+          closing:
+            'En fin de journée, « Clôture de caisse » : comptez le tiroir ; un écart s’enregistre avec sa raison.',
+          mistake:
+            'Une erreur d’encaissement se corrige par une annulation, que seul l’administrateur peut faire.',
+        },
       },
       pharmacy: {
         title: 'La pharmacie',
-        steps: [
-          'Pharmacie → ordonnances à dispenser : choisissez le lot — celui qui se périme le plus tôt est proposé — et la quantité.',
-          'Une livraison : « Entrée » sur l’article, avec le numéro de lot et la date de péremption.',
-          'Les alertes signalent les ruptures et les lots périmés.',
-        ],
+        steps: {
+          dispense:
+            'Pharmacie → ordonnances à dispenser : choisissez le lot — celui qui se périme le plus tôt est proposé — et la quantité.',
+          delivery:
+            'Une livraison : « Entrée » sur l’article, avec le numéro de lot et la date de péremption.',
+          alerts: 'Les alertes signalent les ruptures et les lots périmés.',
+        },
       },
       offline: {
         title: 'Sans internet, sans courant',
-        steps: [
-          'Sans internet, continuez de travailler : tout est enregistré sur le poste et part au serveur au retour de la connexion. L’indicateur de synchronisation dit où vous en êtes.',
-          'Après une coupure de courant, rouvrez l’application : elle relit ce qui était enregistré sur le poste et reprend la consultation en cours depuis son brouillon.',
-          'Ne videz pas les données du navigateur et ne changez pas de navigateur sans l’avis de l’administrateur : ce qui n’est pas encore parti serait perdu.',
-        ],
+        steps: {
+          work: 'Sans internet, continuez de travailler : tout est enregistré sur le poste et part au serveur au retour de la connexion. L’indicateur de synchronisation dit où vous en êtes.',
+          power:
+            'Après une coupure de courant, rouvrez l’application : elle relit ce qui était enregistré sur le poste et reprend la consultation en cours depuis son brouillon.',
+          browser:
+            'Ne videz pas les données du navigateur et ne changez pas de navigateur sans l’avis de l’administrateur : ce qui n’est pas encore parti serait perdu.',
+        },
       },
     },
     faqTitle: 'Questions fréquentes',

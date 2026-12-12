@@ -2,6 +2,7 @@ import { Mail, MessageCircle, Phone } from 'lucide-react'
 import { readSupportContact, whatsappHref, type SupportContact } from '@kenelafia/i18n/appConfig'
 import { S } from '@/i18n'
 import { sessionCan, type Session } from '@/auth/session'
+import { resolveModuleFlags, type ModuleFlagContext, type ModuleId } from '@kenelafia/api-contract'
 
 /** Re-export for tests that import the helper from this module. */
 export { whatsappHref }
@@ -13,7 +14,7 @@ export type GuideId = keyof typeof S.helpCentre.guides
  * clinic up; whoever writes care reads the visit guide and the named sharing journey; the desk,
  * the till and the pharmacy read theirs. "Without internet" concerns everyone and closes the list.
  */
-export function guidesFor(session: Session): GuideId[] {
+export function guidesFor(session: Session, site: ModuleFlagContext): GuideId[] {
   const mine: GuideId[] = []
   if (sessionCan(session, 'settings:write')) mine.push('start')
   if (sessionCan(session, 'clinical:write')) {
@@ -30,27 +31,80 @@ export function guidesFor(session: Session): GuideId[] {
     mine.push('pharmacy')
   }
   mine.push('offline')
-  return mine
+  return mine.filter((id) => runs(site, GUIDES[id].needs))
 }
 
-const ALL_GUIDES: readonly GuideId[] = [
-  'start',
-  'desk',
-  'clinician',
-  'share',
-  'cash',
-  'pharmacy',
-  'offline',
-]
+type Guides = typeof S.helpCentre.guides
+type StepId<G extends GuideId> = Extract<keyof Guides[G]['steps'], string>
+
+/**
+ * The guides and their steps, in the order they are read, each with the module it speaks of. A
+ * facility is told only of what it runs: a step that names a missing screen teaches nothing.
+ */
+const GUIDES: {
+  [G in GuideId]: { needs?: ModuleId; steps: readonly (readonly [StepId<G>, ModuleId?])[] }
+} = {
+  start: {
+    steps: [
+      ['facility'],
+      ['agenda', 'agenda'],
+      ['tariffs', 'billing'],
+      ['team'],
+      ['licence', 'agenda'],
+      ['poster', 'agenda'],
+    ],
+  },
+  desk: {
+    needs: 'agenda',
+    steps: [
+      ['today'],
+      ['arrival'],
+      ['booking'],
+      ['newPatient'],
+      ['appointment'],
+      ['cancel'],
+      ['followUps'],
+    ],
+  },
+  clinician: {
+    needs: 'record',
+    steps: [
+      ['today', 'agenda'],
+      ['start', 'agenda'],
+      ['open'],
+      ['record'],
+      ['prescribe', 'prescription'],
+      ['finish'],
+      ['bill', 'billing'],
+      ['followUp', 'agenda'],
+      ['write', 'reports'],
+      ['resume'],
+    ],
+  },
+  share: { needs: 'record', steps: [['default'], ['card'], ['answer'], ['open']] },
+  cash: { needs: 'billing', steps: [['queue'], ['collect'], ['closing'], ['mistake']] },
+  pharmacy: {
+    needs: 'pharmacy',
+    steps: [['dispense', 'prescription'], ['delivery'], ['alerts']],
+  },
+  offline: { steps: [['work'], ['power'], ['browser']] },
+}
+
+/** Whether the facility has what a guide or a step speaks of. */
+function runs(site: ModuleFlagContext, needs?: ModuleId): boolean {
+  return needs === undefined || resolveModuleFlags(site)[needs]
+}
+
+const GUIDE_IDS = Object.keys(GUIDES) as GuideId[]
 
 /**
  * The Help screen (`#/help`): the guides for this person's post open, the others folded under them,
  * the frequent questions, and how to reach the operator's support — what a new member of staff
  * needs without a trainer in the room.
  */
-export function HelpScreen({ session }: { session: Session }) {
-  const mine = guidesFor(session)
-  const others = ALL_GUIDES.filter((g) => !mine.includes(g))
+export function HelpScreen({ session, site }: { session: Session; site: ModuleFlagContext }) {
+  const mine = guidesFor(session, site)
+  const others = GUIDE_IDS.filter((g) => !mine.includes(g) && runs(site, GUIDES[g].needs))
   const support = readSupportContact()
   return (
     <div className="flex max-w-3xl flex-col gap-10 pb-16">
@@ -64,7 +118,7 @@ export function HelpScreen({ session }: { session: Session }) {
           {S.helpCentre.forYou}
         </h2>
         {mine.map((id) => (
-          <Guide key={id} id={id} open />
+          <Guide key={id} id={id} site={site} open />
         ))}
       </section>
 
@@ -74,7 +128,7 @@ export function HelpScreen({ session }: { session: Session }) {
             {S.helpCentre.others}
           </h2>
           {others.map((id) => (
-            <Guide key={id} id={id} open={false} />
+            <Guide key={id} id={id} site={site} open={false} />
           ))}
         </section>
       ) : null}
@@ -98,20 +152,30 @@ export function HelpScreen({ session }: { session: Session }) {
   )
 }
 
-function Guide({ id, open }: { id: GuideId; open: boolean }) {
+function Guide<G extends GuideId>({
+  id,
+  site,
+  open,
+}: {
+  id: G
+  site: ModuleFlagContext
+  open: boolean
+}) {
   const guide = S.helpCentre.guides[id]
+  const texts: Record<string, string> = guide.steps
+  const steps = GUIDES[id].steps.filter(([, needs]) => runs(site, needs)).map(([step]) => texts[step])
   if (open) {
     return (
       <div>
         <h3 className="text-base font-semibold text-ink">{guide.title}</h3>
-        <Steps steps={guide.steps} />
+        <Steps steps={steps} />
       </div>
     )
   }
   return (
     <details className="group border-b border-line py-2">
       <summary className="cursor-pointer py-1 text-base font-semibold text-ink">{guide.title}</summary>
-      <Steps steps={guide.steps} />
+      <Steps steps={steps} />
     </details>
   )
 }

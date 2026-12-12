@@ -532,7 +532,7 @@ export function Workspace({
               userRole={session.user.role}
             >
               {tab === 'help' ? (
-                <HelpScreen session={session} />
+                <HelpScreen session={session} site={site} />
               ) : tab === 'account' ? (
                 <MyAccountView
                   rt={rt}

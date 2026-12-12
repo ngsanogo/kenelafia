@@ -231,6 +231,9 @@ export function WorklistPanel({
         <EmptyState icon={<CheckCircle2 size={22} aria-hidden />} title={S.worklist.empty} />
       ) : (
         <div className="flex flex-col gap-6">
+          {canRecall && lost.length + epi.length > 0 ? (
+            <p className="text-sm text-muted">{S.worklist.smsHint}</p>
+          ) : null}
           {lost.length > 0 ? (
             <Section
               icon={<GitBranch size={16} aria-hidden />}

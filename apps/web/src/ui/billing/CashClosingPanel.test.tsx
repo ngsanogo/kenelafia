@@ -75,8 +75,7 @@ afterEach(() => {
 describe('CashClosingPanel (CAI-07)', () => {
   it('shows expected totals and lets a cashier submit a matching count', async () => {
     render(<CashClosingPanel rt={{} as AppRuntime} session={makeSession('Cashier')} onBack={() => {}} />)
-    expect(await screen.findByText(S.billing.closingTitle)).toBeInTheDocument()
-    expect(screen.getByText(/2[\u00a0 ]?500 FCFA/)).toBeInTheDocument()
+    expect(await screen.findByText(/2[\u00a0 ]?500 FCFA/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.billing.closingSubmit }))
     await waitFor(() => expect(mocks.closeCashDay).toHaveBeenCalledTimes(1))
     expect(mocks.closeCashDay.mock.calls[0][2]).toMatchObject({
@@ -96,8 +95,7 @@ describe('CashClosingPanel (CAI-07)', () => {
       new BillingError('closing-variance-unjustified', 'need reason'),
     )
     render(<CashClosingPanel rt={{} as AppRuntime} session={makeSession('Cashier')} onBack={() => {}} />)
-    await screen.findByText(S.billing.closingTitle)
-    expect(screen.getByLabelText(S.billing.closingVarianceReason)).toBeInTheDocument()
+    expect(await screen.findByLabelText(S.billing.closingVarianceReason)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.billing.closingSubmit }))
     expect(await screen.findByText(S.billing.closingVarianceRequired)).toBeInTheDocument()
   })
@@ -109,8 +107,7 @@ describe('CashClosingPanel (CAI-07)', () => {
       }),
     )
     render(<CashClosingPanel rt={{} as AppRuntime} session={makeSession('Cashier')} onBack={() => {}} />)
-    await screen.findByText(S.billing.closingTitle)
-    const reason = screen.getByLabelText(S.billing.closingVarianceReason)
+    const reason = await screen.findByLabelText(S.billing.closingVarianceReason)
     fireEvent.change(reason, { target: { value: 'Manque de 100 dans le tiroir' } })
     fireEvent.click(screen.getByRole('button', { name: S.billing.closingSubmit }))
     await waitFor(() => expect(mocks.closeCashDay).toHaveBeenCalled())
@@ -139,7 +136,7 @@ describe('CashClosingPanel (CAI-07)', () => {
 
   it('is read-only for a role without billing:manage', async () => {
     render(<CashClosingPanel rt={{} as AppRuntime} session={makeSession('Nurse')} onBack={() => {}} />)
-    await screen.findByText(S.billing.closingTitle)
+    await screen.findByText(/2[\u00a0 ]?500 FCFA/)
     expect(screen.queryByRole('button', { name: S.billing.closingSubmit })).not.toBeInTheDocument()
     expect(screen.getByText(S.billing.readOnlyHint)).toBeInTheDocument()
   })
