@@ -31,7 +31,12 @@ describe('sync API (PostgreSQL integration)', () => {
     const KEYRING = singleKeyring('test-payload-secret-min32-characters!!')
     const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
-    const insertTombstone = async (id: string, deletedAt: string, name: string) => {
+    const insertTombstone = async (
+      id: string,
+      deletedAt: string,
+      name: string,
+      extra: Record<string, unknown> = {},
+    ) => {
       const payload = encryptPayload(KEYRING, siteId, {
         id,
         del: 1,
@@ -42,6 +47,7 @@ describe('sync API (PostgreSQL integration)', () => {
         family: name, // a modified field the server can read
         enc: { iv: 'aaa', ct: 'bbb' }, // the sealed nominative fields
         fieldMeta: { family: { hlc: '000000000000100:00000:dev', deviceId: 'dev' } },
+        ...extra,
       })
       await pool.query(
         `INSERT INTO entities (id, site_id, entity_type, payload, version, updated_at_hlc, deleted_at)
@@ -123,6 +129,81 @@ describe('sync API (PostgreSQL integration)', () => {
         loadPatientIdentities(client, siteId, [id], ring),
       )
       expect(left.size).toBe(0)
+    })
+
+    describe('a duplicate merged into another record', () => {
+      const sweep = (pageSize?: number) =>
+        withTenant(pool, siteId, (client) =>
+          purgeExpiredTombstones(client, siteId, new Date(), 30, pageSize),
+        )
+      const ordered = async (ids: string[]) =>
+        (
+          await pool.query<{ entity_id: string }>(
+            'SELECT entity_id FROM entity_purges WHERE site_id = $1 AND entity_id = ANY($2::uuid[])',
+            [siteId, ids],
+          )
+        ).rows.map((r) => r.entity_id)
+      const insertLivingPatient = async (id: string) => {
+        await insertTombstone(id, daysAgo(40), 'Survivor', { del: 0, deletedAt: undefined })
+        await pool.query('UPDATE entities SET deleted_at = NULL WHERE site_id = $1 AND id = $2', [
+          siteId,
+          id,
+        ])
+      }
+
+      it('is kept, and no workstation is told to drop it, while the record that absorbed it lives', async () => {
+        const [survivor, middle, first] = [randomUUID(), randomUUID(), randomUUID()]
+        await insertLivingPatient(survivor)
+        await insertTombstone(middle, daysAgo(40), 'Middle', { mergedInto: survivor })
+        await insertTombstone(first, daysAgo(400), 'First', { mergedInto: middle })
+
+        await sweep()
+
+        for (const id of [middle, first]) expect((await readRow(id)).purged_at).toBeNull()
+        expect(await ordered([middle, first])).toEqual([])
+      })
+
+      it('goes once the record that absorbed it has gone, down the whole chain', async () => {
+        const [survivor, middle, first] = [randomUUID(), randomUUID(), randomUUID()]
+        await insertTombstone(survivor, daysAgo(40), 'Survivor-SECRET')
+        await insertTombstone(middle, daysAgo(50), 'Middle-SECRET', { mergedInto: survivor })
+        await insertTombstone(first, daysAgo(60), 'First-SECRET', { mergedInto: middle })
+
+        // One link at a time at worst, whatever order the ids fall in.
+        for (let i = 0; i < 3; i++) await sweep()
+
+        for (const id of [survivor, middle, first]) {
+          const row = await readRow(id)
+          expect(row.purged_at).not.toBeNull()
+          expect(decryptPayload(KEYRING, siteId, row.payload).family).toBeUndefined()
+        }
+        expect((await ordered([survivor, middle, first])).sort()).toEqual(
+          [survivor, middle, first].sort(),
+        )
+      })
+
+      it('does not hold up the sweep of the records that follow it', async () => {
+        const survivor = randomUUID()
+        await insertLivingPatient(survivor)
+        const keptIds = ['00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000a002']
+        for (const id of keptIds)
+          await insertTombstone(id, daysAgo(40), 'Kept', { mergedInto: survivor })
+        // Sorts after both: a sweep that read one page of two would never reach it.
+        const deleted = 'ffffffff-ffff-4fff-8fff-fffffffff001'
+        await insertTombstone(deleted, daysAgo(40), 'Deleted-SECRET')
+
+        await sweep(2)
+
+        expect((await readRow(deleted)).purged_at).not.toBeNull()
+        for (const id of keptIds) expect((await readRow(id)).purged_at).toBeNull()
+      })
+
+      it('is swept like any other when its pointer names no record', async () => {
+        const id = randomUUID()
+        await insertTombstone(id, daysAgo(40), 'Broken-SECRET', { mergedInto: 'not-a-uuid' })
+        await sweep()
+        expect((await readRow(id)).purged_at).not.toBeNull()
+      })
     })
 
     it('leaves a tombstone still within retention untouched', async () => {
