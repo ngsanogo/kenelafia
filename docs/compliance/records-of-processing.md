@@ -72,7 +72,8 @@ Each workstation also holds a sealed IndexedDB copy of what it synchronised.
 
 - Staff of the same facility, by role: server-side RBAC and row-level security.
 - A clinician of another establishment, only for the establishments the patient granted to that
-  clinician from the account. A sensitive visit never leaves its establishment.
+  clinician from the account: visits, problems, prescriptions, acts, vaccines and allergies. A
+  sensitive visit never leaves its establishment.
 - Systems the facility connects (API key, webhooks): ids and times only.
 - The text-message gateway the operator configures, when there is one: the patient's number and the
   text — the facility's name, a date and time, the clinician's name and the appointment's link.

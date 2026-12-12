@@ -121,3 +121,67 @@ describe('projectChartFacts — a revised prescription', () => {
     expect(deleted.find((fact) => fact.entityId === 'rx-old')?.status).toBe('active')
   })
 })
+
+describe('projectChartFacts: allergies', () => {
+  const allergy = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    kind: 'AllergyIntolerance',
+    patientId: PATIENT,
+    allergenLabel: 'Pénicilline',
+    reaction: 'urticaire',
+    clinicalStatus: 'active',
+    verificationStatus: 'confirmed',
+    recordedAt: '2026-03-01T09:30:00.000Z',
+    ...over,
+  })
+  const form = (allergiesSummary?: string) => ({
+    id: PATIENT,
+    kind: 'Patient',
+    updatedAt: '2026-02-01T08:00:00.000Z',
+    allergiesSummary,
+  })
+
+  it('says a recorded allergy with its reaction, and whether it is confirmed', () => {
+    const facts = projectChartFacts(
+      [allergy('a'), allergy('b', { verificationStatus: 'unconfirmed' })],
+      PATIENT,
+    )
+    expect(facts).toEqual([
+      expect.objectContaining({
+        kind: 'allergy',
+        title: 'Pénicilline',
+        detail: 'urticaire',
+        status: 'active',
+      }),
+      expect.objectContaining({ entityId: 'b', status: 'unconfirmed' }),
+    ])
+  })
+
+  it('leaves out an allergy that was refuted', () => {
+    expect(projectChartFacts([allergy('a', { verificationStatus: 'refuted' })], PATIENT)).toEqual([])
+  })
+
+  it('says the allergies written on the form as free text, whole however long', () => {
+    const summary = `Iode ; ${'aspirine ; '.repeat(40)}latex`
+    expect(projectChartFacts([form(summary)], PATIENT)).toEqual([
+      expect.objectContaining({ kind: 'allergy', title: summary, status: 'free-text' }),
+    ])
+    expect(projectChartFacts([form('  '), form()], PATIENT)).toEqual([])
+  })
+
+  it('a grant carries them, except the one recorded during a sensitive visit', () => {
+    const visit = {
+      id: 'enc',
+      kind: 'Encounter',
+      patientId: PATIENT,
+      status: 'finished',
+      sensitive: true,
+      periodStart: '2026-03-01T09:00:00.000Z',
+    }
+    const facts = projectChartFacts(
+      [visit, allergy('a'), allergy('b', { encounterId: 'enc' }), form('Iode')],
+      PATIENT,
+    )
+    expect(shareableFacts(facts).map((fact) => fact.entityId)).toEqual(['a', PATIENT])
+  })
+})

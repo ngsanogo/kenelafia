@@ -4764,7 +4764,7 @@ export const fr = {
     emptyRecord: 'Aucun dossier n’est encore rattaché à ce compte.',
     grantsTitle: 'Partage entre établissements',
     grantsHint:
-      'Parcours nommé : par défaut, un médecin ne voit que ce qui a été fait là où il travaille. Ici vous lui ouvrez un autre établissement ; ses collègues ne le voient pas. Il peut aussi vous le demander, et vous répondez dans la section ci-dessous.',
+      'Parcours nommé : par défaut, un médecin ne voit que ce qui a été fait là où il travaille. Ici vous lui ouvrez un autre établissement, allergies notées là-bas comprises ; ses collègues ne le voient pas. Il peut aussi vous le demander, et vous répondez dans la section ci-dessous.',
     clinicianLogin: 'Identifiant du médecin',
     sourceSite: 'Établissement à ouvrir',
     grant: 'Autoriser ce médecin',
@@ -4873,6 +4873,15 @@ export const fr = {
       prescription: 'Ordonnance',
       procedure: 'Acte réalisé',
       immunization: 'Vaccin',
+      allergy: 'Allergie',
+    },
+    allergies: 'Allergies et intolérances',
+    // Nothing is added to an allergy that is confirmed and active.
+    allergyStatus: {
+      unconfirmed: 'non confirmée',
+      'free-text': 'noté en texte libre, non confirmé',
+      inactive: 'plus active',
+      resolved: 'résolue',
     },
     status: {
       finished: 'Terminée',
