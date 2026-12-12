@@ -160,15 +160,9 @@ export function buildPatientSummary(
           title,
           code: loinc(code),
           text: narrative(`<p>${escapeXml(nothing)}</p>`),
-          emptyReason: {
-            coding: [
-              {
-                system: HL7_NAME.listEmptyReason,
-                code: 'unavailable',
-              },
-            ],
-            text: nothing,
-          },
+          // In words: each of HL7's codes claims more than the record knows (asked and none, not
+          // asked, cannot be obtained, withheld).
+          emptyReason: { text: nothing },
         }
   /** A section the profile leaves optional: absent when there is nothing to say. */
   const optional = (title: string, code: string, facts: readonly Fact[]): SummarySection[] =>

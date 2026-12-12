@@ -156,8 +156,6 @@ export const EXTERNAL_SYSTEM = {
 export const HL7_NAME = {
   /** Root of the IPS profiles; the profile's name follows. */
   ipsProfile: 'http://hl7.org/fhir/uv/ips/StructureDefinition',
-  /** Why a list has no entry. */
-  listEmptyReason: 'http://terminology.hl7.org/CodeSystem/list-empty-reason',
   /** Why a required value is missing. */
   dataAbsentReason: 'http://hl7.org/fhir/StructureDefinition/data-absent-reason',
 } as const

@@ -141,7 +141,7 @@ interface Section {
   title: string
   text: { status: string; div: string }
   entry?: { reference: string }[]
-  emptyReason?: { coding: { code: string }[]; text: string }
+  emptyReason?: { coding?: unknown; text: string }
 }
 const composition = (doc: FhirDocument) => doc.entry[0].resource
 const sections = (doc: FhirDocument) => composition(doc).section as Section[]
@@ -234,7 +234,8 @@ describe('buildPatientSummary — what it says', () => {
     expect(sections(doc).map((s) => s.code.coding[0].code)).toEqual(['48765-2', '10160-0', '11450-4'])
     for (const s of sections(doc)) {
       expect(s.entry).toBeUndefined()
-      expect(s.emptyReason?.coding[0].code).toBe('unavailable')
+      expect(s.emptyReason?.text).toContain('Cela ne veut pas dire')
+      expect(s.emptyReason).not.toHaveProperty('coding')
       expect(s.text.div).toContain('Cela ne veut pas dire')
     }
     expect(JSON.stringify(doc)).not.toMatch(/nilknown|no-known/)

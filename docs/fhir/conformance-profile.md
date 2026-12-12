@@ -64,8 +64,9 @@ The same `data:export` right, reason and trace as the whole record, for another 
   the product does not ship) and immunisations given (`11369-6`). Each section carries a text a person can read, in the language of the
   workstation.
 - **Nothing recorded is not « none ».** The record does not hold that a clinician asked and that there is
-  nothing. A required section without an entry says so in its text and carries `emptyReason`
-  `unavailable`, never a « no known allergy ».
+  nothing. A required section without an entry says so in its text and in `emptyReason.text`.
+  It carries no code: each of HL7's (asked and none, not asked, cannot be obtained, withheld) claims more
+  than the record knows.
 - **A sensitive visit never leaves.** What was noted during a visit marked sensitive is left out, whoever
   exports. The dialog says so before the export. Every summary says it may be incomplete, so that its
   text does not tell one that left something out from one that did not.
