@@ -11,6 +11,7 @@ import {
   type ModuleFlagContext,
   type Permission,
   type PermissionOverrides,
+  type PersonRights,
 } from '@kenelafia/api-contract'
 import { deriveSessionKeys, unlockDekBytes, type SessionKeys } from '@/core/keyvault'
 import { loadUserPolicy } from '@/auth/userPolicy'
@@ -91,6 +92,11 @@ export function sessionActor(session: Session): AccessActor {
     userName: session.user.name,
     role: session.user.role,
   }
+}
+
+/** The signed-in user's rights, for a service that checks them itself. */
+export function sessionRights(session: Session): PersonRights {
+  return { role: session.user.role, permissionOverrides: session.permissionOverrides ?? null }
 }
 
 /** True if the signed-in user may perform `permission` (role + UserPolicy overrides). */

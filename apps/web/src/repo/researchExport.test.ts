@@ -52,7 +52,7 @@ const NOW = new Date('2026-07-06T00:00:00.000Z')
 
 const actor = { siteId: 's', deviceId: 'd', userId: 'u', userName: 'Dr Sup', role: 'ItAdmin' }
 function adminCtx(): ExportContext {
-  return { role: 'ItAdmin', actor, pseudonymKey }
+  return { role: 'ItAdmin', permissionOverrides: null, actor, pseudonymKey }
 }
 
 const TEST_GOVERNANCE = {
@@ -291,7 +291,12 @@ describe('cohort export — guardrails', () => {
 
   it('RBAC: a physician cannot export (hard refusal)', async () => {
     await seedConsentingCohort()
-    const physicianCtx: ExportContext = { role: 'Physician', actor, pseudonymKey }
+    const physicianCtx: ExportContext = {
+      role: 'Physician',
+      permissionOverrides: null,
+      actor,
+      pseudonymKey,
+    }
     await expect(
       exportResearchCohort(db, repos, {}, physicianCtx, { ...TEST_GOVERNANCE, k: 5, now: NOW }),
     ).rejects.toBeInstanceOf(ForbiddenError)
@@ -299,7 +304,7 @@ describe('cohort export — guardrails', () => {
 
   it('vault locked: without the pseudonymisation key, the export is refused', async () => {
     await seedConsentingCohort()
-    const noKey: ExportContext = { role: 'ItAdmin', actor }
+    const noKey: ExportContext = { role: 'ItAdmin', permissionOverrides: null, actor }
     await expect(
       exportResearchCohort(db, repos, {}, noKey, { ...TEST_GOVERNANCE, k: 5, now: NOW }),
     ).rejects.toBeInstanceOf(VaultLockedError)

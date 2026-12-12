@@ -3,7 +3,7 @@ import { Download } from 'lucide-react'
 import { Button } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
-import { sessionActor, sessionCan, type Session } from '@/auth/session'
+import { sessionActor, sessionCan, sessionRights, type Session } from '@/auth/session'
 import { exportPatientFhir, type FhirExportContext } from '@/repo/fhirExport'
 import { exportPatientSummary } from '@/repo/patientSummaryExport'
 import { downloadTextFile } from '@/ui/common/download'
@@ -67,7 +67,7 @@ export function PatientExportButton({
     setMsg(null)
     try {
       const ctx = {
-        role: session.user.role,
+        ...sessionRights(session),
         actor: sessionActor(session),
         reason: gate.reason,
       }

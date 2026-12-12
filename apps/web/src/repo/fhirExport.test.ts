@@ -70,11 +70,13 @@ let dbName: string
 const ctx: WriteContext = { siteId: 's', deviceId: 'd', userId: 'u', role: 'ItAdmin' }
 const admin: FhirExportContext = {
   role: 'ItAdmin',
+  permissionOverrides: null,
   actor: { siteId: 's', deviceId: 'd', userId: 'u', userName: 'Dr Sup', role: 'ItAdmin' },
   reason: 'test transfer to referral hospital',
 }
 const physician: FhirExportContext = {
   role: 'Physician',
+  permissionOverrides: null,
   reason: 'should be refused by RBAC',
   actor: { siteId: 's', deviceId: 'd', userId: 'u2', userName: 'Sage-femme', role: 'Physician' },
 }
@@ -425,6 +427,13 @@ describe('exportPatientFhir — complete record, RBAC, audit, isolation', () => 
     )
     const log = await listAccessLog(db, 100, repos.keyProvider)
     expect(log.some((e) => e.action === 'export')).toBe(false)
+  })
+
+  it('exports for someone whose role does not hold the right, once an exception grants it', async () => {
+    const patient = await seedDossier('Konaté')
+    const granted = { ...physician, permissionOverrides: { grant: ['data:export' as const] } }
+    const result = await exportPatientFhir(db, repos, patient.id, granted)
+    expect(result.patient.id).toBe(patient.id)
   })
 
   it('fails cleanly when the record cannot be found', async () => {

@@ -1,4 +1,4 @@
-import { assertPermission, type Role } from '@kenelafia/api-contract'
+import { assertPermissionForContext, type PersonRights } from '@kenelafia/api-contract'
 
 /**
  * OMOP date export policy — SSOT.
@@ -20,9 +20,9 @@ export function isRealDatesExportEnabled(): boolean {
 }
 
 /** Throws if real-date export is not allowed (flag + dedicated permission). */
-export function assertRealDatesExportAllowed(role: Role): void {
+export function assertRealDatesExportAllowed(rights: PersonRights): void {
   if (!isRealDatesExportEnabled()) {
     throw new Error('OMOP real-date export disabled: legal review and explicit activation required.')
   }
-  assertPermission(role, 'research:export-real-dates')
+  assertPermissionForContext(rights, 'research:export-real-dates')
 }
