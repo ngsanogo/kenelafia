@@ -4,12 +4,11 @@ import {
   assertBreakGlassEligible,
   assertPermission,
   canReadEntity,
-  canReadEntityWithRevokes,
-  canWriteEntityWithRevokes,
   canWriteEntity,
   canWithOverrides,
   effectivePermissionsFor,
-  OVERRIDE_UNGRANTABLE,
+  GRANTABLE_PERMISSIONS,
+  canGrant,
   ENTITY_READ_PERMISSION,
   ENTITY_WRITE_PERMISSION,
   entityReadPermission,
@@ -25,7 +24,7 @@ import {
   can,
   SYNCABLE_ENTITY_KINDS,
 } from './index.js'
-import type { EntityKind } from './index.js'
+import type { EntityKind, Permission, Role } from './index.js'
 
 describe('RBAC shared model', () => {
   it('keeps the role → permission table intact after the move to the contract', () => {
@@ -316,6 +315,12 @@ describe('field-level authorization — separation of duties on privileged trans
     // Ordinary collection stays a plain billing:manage act.
     expect(forbiddenFieldTransition('Cashier', payment({ direction: 'in', amountXof: 2000 }))).toBeNull()
     expect(forbiddenFieldTransition('ItAdmin', payment({ direction: 'reversal' }))).toBeNull()
+    // Withdrawn from this administrator: the field is closed to them too.
+    expect(
+      forbiddenFieldTransition('ItAdmin', payment({ direction: 'reversal' }), null, null, {
+        revoke: ['billing:reverse'],
+      }),
+    ).toBe('billing:reverse')
   })
 
   it('the senior roles pass every privileged transition', () => {
@@ -396,31 +401,33 @@ describe('canReadEntity — closes the critical hole (low-privilege role pulling
   })
 })
 
-describe('canReadEntityWithRevokes', () => {
-  it('subtracts administrative revokes the way canReadEntity grants access', () => {
+describe('the entity gates with a person’s exceptions', () => {
+  const without = (...revoke: Permission[]) => ({ grant: [], revoke })
+
+  it('reads without what was withdrawn', () => {
     // Physician holds both patient:read and clinical:read — Patient stays readable via the
-    // clinical stub until clinical:read itself is revoked (same OR as canReadEntity).
-    expect(canReadEntityWithRevokes('Physician', ['patient:read'], 'Patient')).toBe(true)
-    expect(canReadEntityWithRevokes('Physician', ['patient:read', 'clinical:read'], 'Patient')).toBe(
-      false,
-    )
-    expect(canReadEntityWithRevokes('Physician', ['clinical:read'], 'Encounter')).toBe(false)
-    // Cashier has patient:read only — that single revoke closes Patient.
-    expect(canReadEntityWithRevokes('Cashier', ['patient:read'], 'Patient')).toBe(false)
+    // clinical stub until clinical:read itself is withdrawn.
+    expect(canReadEntity('Physician', 'Patient', without('patient:read'))).toBe(true)
+    expect(canReadEntity('Physician', 'Patient', without('patient:read', 'clinical:read'))).toBe(false)
+    expect(canReadEntity('Physician', 'Encounter', without('clinical:read'))).toBe(false)
+    // Cashier has patient:read only — that single withdrawal closes Patient.
+    expect(canReadEntity('Cashier', 'Patient', without('patient:read'))).toBe(false)
   })
 
-  it('matches canReadEntity when revoke is empty', () => {
-    expect(canReadEntityWithRevokes('Cashier', [], 'Patient')).toBe(canReadEntity('Cashier', 'Patient'))
-    expect(canReadEntityWithRevokes('Cashier', [], 'Encounter')).toBe(
-      canReadEntity('Cashier', 'Encounter'),
-    )
+  it('writes without what was withdrawn', () => {
+    expect(canWriteEntity('Physician', 'Prescription', without())).toBe(true)
+    expect(canWriteEntity('Physician', 'Prescription', without('prescription:write'))).toBe(false)
   })
-})
 
-describe('canWriteEntityWithRevokes', () => {
-  it('subtracts prescription:write from a Physician', () => {
-    expect(canWriteEntityWithRevokes('Physician', [], 'Prescription')).toBe(true)
-    expect(canWriteEntityWithRevokes('Physician', ['prescription:write'], 'Prescription')).toBe(false)
+  it('writes what the till needs once the till was granted, and nothing else', () => {
+    const till = { grant: ['billing:manage' as const], revoke: [] }
+    for (const kind of ['Invoice', 'Payment', 'CashClosing'] as const) {
+      expect(canWriteEntity('Nurse', kind)).toBe(false)
+      expect(canWriteEntity('Nurse', kind, till)).toBe(true)
+    }
+    expect(canWriteEntity('Nurse', 'Tariff', till)).toBe(false)
+    expect(canWriteEntity(null, 'Invoice', till)).toBe(false)
+    expect(canWriteEntity('Martian', 'Invoice', till)).toBe(false)
   })
 })
 
@@ -437,26 +444,57 @@ describe('canWriteEntity', () => {
   })
 })
 
-describe('override grants — separation of duties (research family is role-only)', () => {
-  it('ignores an override that tries to grant a sensitive research permission', () => {
-    // A doctor holds the clinical data and no research permission; a self-granted UserPolicy override
-    // must not confer one.
+describe('what an exception may grant', () => {
+  const everyPermission = [...new Set(Object.values(ROLE_PERMISSIONS).flat())]
+  const roles = Object.keys(ROLE_PERMISSIONS) as Role[]
+
+  it('grants four rights, each to someone who holds the right it builds on', () => {
+    const offered = Object.fromEntries(
+      roles.map((role) => [role, everyPermission.filter((p) => canGrant(role, p)).sort()]),
+    )
+    // Written by hand: what a facility may hand out without changing a job is a decision.
+    expect(offered).toEqual({
+      ItAdmin: [],
+      Physician: ['data:export', 'patient:merge', 'research:read'],
+      Nurse: ['billing:manage', 'data:export', 'patient:merge', 'research:read'],
+      Midwife: ['billing:manage', 'data:export', 'patient:merge', 'research:read'],
+      MedicalSecretary: ['patient:merge'],
+      Cashier: [],
+      DataEngineer: [],
+      TechnicalSupport: [],
+    })
+  })
+
+  it('ignores every other grant, administration and the research family included', () => {
+    for (const role of roles) {
+      const granted = effectivePermissionsFor(role, { grant: everyPermission, revoke: [] })
+      const added = granted.filter((p) => !can(role, p))
+      expect(added.filter((p) => !GRANTABLE_PERMISSIONS.has(p))).toEqual([])
+    }
+    expect(canWithOverrides('Physician', { grant: ['user:manage'] }, 'user:manage')).toBe(false)
+    expect(canWithOverrides('Nurse', { grant: ['admin:access'] }, 'admin:access')).toBe(false)
+    expect(canWithOverrides('Physician', { grant: ['research:export'] }, 'research:export')).toBe(false)
     expect(
       canWithOverrides('Physician', { grant: ['research:reidentify'] }, 'research:reidentify'),
     ).toBe(false)
-    expect(canWithOverrides('Physician', { grant: ['research:export'] }, 'research:export')).toBe(false)
-    expect(
-      canWithOverrides(
-        'Physician',
-        { grant: ['research:export-real-dates'] },
-        'research:export-real-dates',
-      ),
-    ).toBe(false)
   })
 
-  it('still confers ordinary permissions via override', () => {
-    expect(canWithOverrides('Nurse', { grant: ['billing:manage'] }, 'billing:manage')).toBe(true)
-    expect(canWithOverrides('Cashier', { grant: ['patient:write'] }, 'patient:write')).toBe(true)
+  it('never grants a right a privileged field asks for', () => {
+    for (const rule of PRIVILEGED_FIELD_RULES) {
+      expect(GRANTABLE_PERMISSIONS.has(rule.permission), rule.permission).toBe(false)
+    }
+  })
+
+  it('stops with the right it builds on, which another grant cannot bring back', () => {
+    const till = { grant: ['billing:manage' as const], revoke: ['billing:read' as const] }
+    expect(canWithOverrides('Nurse', till, 'billing:manage')).toBe(false)
+    expect(
+      canWithOverrides(
+        'Cashier',
+        { grant: ['patient:write', 'patient:merge'], revoke: [] },
+        'patient:merge',
+      ),
+    ).toBe(false)
   })
 
   it('lets the ROLE confer research permissions, and revoke still reduces access', () => {
@@ -546,16 +584,16 @@ describe('override precedence — revoke always wins over grant', () => {
     // The dangerous direction: if grant won, a user could keep an access an admin just removed.
     expect(
       canWithOverrides(
-        'Cashier',
-        { grant: ['patient:write'], revoke: ['patient:write'] },
-        'patient:write',
+        'Nurse',
+        { grant: ['billing:manage'], revoke: ['billing:manage'] },
+        'billing:manage',
       ),
     ).toBe(false)
   })
 
   it('a grant confers a permission the role does not have', () => {
-    expect(can('Cashier', 'appointment:write')).toBe(false)
-    expect(canWithOverrides('Cashier', { grant: ['appointment:write'] }, 'appointment:write')).toBe(true)
+    expect(can('Nurse', 'billing:manage')).toBe(false)
+    expect(canWithOverrides('Nurse', { grant: ['billing:manage'] }, 'billing:manage')).toBe(true)
   })
 
   it('no override at all behaves exactly like the bare role', () => {
@@ -824,7 +862,6 @@ describe('the permission matrix cannot drift unnoticed', () => {
   })
 
   it('never lets a per-user override grant the FHIR read API', () => {
-    expect(OVERRIDE_UNGRANTABLE.has('fhir:read')).toBe(true)
     expect(effectivePermissionsFor('Physician', { grant: ['fhir:read'], revoke: [] })).not.toContain(
       'fhir:read',
     )
@@ -850,7 +887,6 @@ describe('the permission matrix cannot drift unnoticed', () => {
   it('never lets a per-user override grant the warehouse feed', () => {
     // A policy exception is how a clinical account gets a little more reach; the identified bulk
     // feed is not "a little more reach". Reaching it must mean holding the role.
-    expect(OVERRIDE_UNGRANTABLE.has('warehouse:read')).toBe(true)
     expect(
       effectivePermissionsFor('Physician', { grant: ['warehouse:read'], revoke: [] }),
     ).not.toContain('warehouse:read')
@@ -860,7 +896,6 @@ describe('the permission matrix cannot drift unnoticed', () => {
 
   it('never lets a per-user override grant payment reversal (CAI-06)', () => {
     // Role change is the path — a Cashier with a crafted grant must still lack billing:reverse.
-    expect(OVERRIDE_UNGRANTABLE.has('billing:reverse')).toBe(true)
     expect(effectivePermissionsFor('Cashier', { grant: ['billing:reverse'], revoke: [] })).not.toContain(
       'billing:reverse',
     )

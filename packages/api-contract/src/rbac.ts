@@ -116,7 +116,7 @@ export type Permission =
    * backup export. One machine surface, one permission, one role.
    *
    * Never break-glass eligible (a headless feed has no emergency), never policy-grantable
-   * (see OVERRIDE_UNGRANTABLE): reaching it must mean holding the role.
+   * (see GRANTABLE_PERMISSIONS): reaching it must mean holding the role.
    */
   | 'warehouse:read'
   /**
@@ -244,43 +244,44 @@ export function permissionsFor(role: Role): readonly Permission[] {
 }
 
 /**
- * Permissions a per-user override may NEVER GRANT — they come ONLY from the base ROLE.
+ * The rights a per-user exception may GRANT, each with the right the person must already hold.
  *
- * Separation of duties: re-identifying a patient and exporting
- * identifiable/research data are governance acts, and these actions run entirely in the browser with
- * no server re-check. `UserPolicy` overrides sync between devices and can be edited locally, so
- * honouring a grant of these would let a user who ALREADY holds the clinical data self-authorise them
- * — defeating who-may-re-identify/export. An admin who wants a user to hold these assigns a role that
- * carries them, not an exception. `revoke` still applies (reducing access is always safe), and
- * break-glass is unaffected (a separate emergency path, see {@link assertBreakGlassEligible}).
+ * A closed list, the same on the workstation and on the server (ADR 0015). Whatever is not here
+ * comes only from the role: account and access administration, clinical writing, the research family,
+ * the machine surfaces, the reversal of a payment. A grant the server would not honour would let
+ * someone work all day on a workstation whose records never leave it.
+ *
+ * The condition keeps a grant within what its holder can carry through: the till needs the
+ * invoices, a merge needs the patient file, an export or a research count needs the record.
+ * `revoke` has no such list: reducing access is always safe.
  */
-export const OVERRIDE_UNGRANTABLE: ReadonlySet<Permission> = new Set<Permission>([
-  'research:reidentify',
-  'research:export',
-  'research:export-real-dates',
-  // Same rule, machine surfaces: the identified warehouse feed is reached by
-  // HOLDING the DataEngineer role, and the FHIR API by holding a governance role, never by an
-  // exception added to a clinical account. The server resolves the role live from
-  // `facility_users`, so a granted override would not open either today — listing them here keeps
-  // the intent enforced if a future path ever consults effective permissions.
-  'warehouse:read',
-  'fhir:read',
-  // Cash reversal: separation of duties on the till. The server already parks a
-  // forged `direction: 'reversal'` without the base role (`PRIVILEGED_FIELD_RULES`), and the admin
-  // UI never offers this permission — listing it here closes the browser path too: a crafted
-  // UserPolicy grant must not make `sessionCan(…, 'billing:reverse')` true for a Cashier.
-  'billing:reverse',
+export const GRANTABLE_PERMISSIONS: ReadonlyMap<Permission, Permission> = new Map<
+  Permission,
+  Permission
+>([
+  ['billing:manage', 'billing:read'],
+  ['patient:merge', 'patient:write'],
+  ['data:export', 'clinical:write'],
+  ['research:read', 'clinical:write'],
 ])
 
 export function effectivePermissionsFor(
   role: Role,
   overrides?: Partial<PermissionOverrides> | null,
 ): readonly Permission[] {
-  const base = new Set(permissionsFor(role))
-  // A grant of a role-only permission is ignored — it can never be conferred by an override.
-  for (const p of overrides?.grant ?? []) if (!OVERRIDE_UNGRANTABLE.has(p)) base.add(p)
-  for (const p of overrides?.revoke ?? []) base.delete(p)
-  return [...base]
+  const revoked = new Set<string>(overrides?.revoke ?? [])
+  const held = new Set(permissionsFor(role).filter((p) => !revoked.has(p)))
+  // Decided on what the role leaves after the revokes, never on another grant.
+  const granted = (overrides?.grant ?? []).filter((p) => {
+    const needs = GRANTABLE_PERMISSIONS.get(p)
+    return needs !== undefined && held.has(needs) && !revoked.has(p)
+  })
+  return [...new Set([...held, ...granted])]
+}
+
+/** May an exception add this right to someone of this role? What the exceptions form offers. */
+export function canGrant(role: Role, permission: Permission): boolean {
+  return !can(role, permission) && canWithOverrides(role, { grant: [permission] }, permission)
 }
 
 export function canWithOverrides(
@@ -502,90 +503,51 @@ export function entityWritePermission(kind: EntityKind): Permission | null {
 }
 
 /**
- * Can the role READ this entity type via sync?
+ * Can this person READ this entity type via sync: their role, with their exceptions applied?
  *
  * `role` null (no account role: a device with no signed-in user, or a user whose account row is
  * gone) fails every non-null guard — fail-closed: it reads only the kinds whose read permission is
  * `null` in {@link ENTITY_READ_PERMISSION}.
+ *
+ * Both gates take the exceptions because `/push` and the pull routes are directly callable with a
+ * device bearer: a control the server does not enforce is not a control.
  */
-export function canReadEntity(role: string | null, kind: EntityKind): boolean {
+export function canReadEntity(
+  role: string | null,
+  kind: EntityKind,
+  overrides?: Partial<PermissionOverrides> | null,
+): boolean {
   const perm = entityReadPermission(kind)
   if (perm === null) return true
-  if (role === null) return false
-  // `role` comes from the server database (free column): typed `string`. An unknown role goes through
-  // `permissionsFor … ?? []` → no permissions. Fail-closed, never an exception.
-  if (can(role as Role, perm)) return true
+  if (hasPermission(role, perm, overrides)) return true
   // Technical support pulls Patient clinical stubs without identity (`patient:read`).
-  if (kind === 'Patient' && can(role as Role, 'clinical:read')) return true
-  return false
+  return kind === 'Patient' && hasPermission(role, 'clinical:read', overrides)
 }
 
-/** Can the role WRITE this entity type via sync? Same fail-closed rule as read. */
-export function canWriteEntity(role: string | null, kind: EntityKind): boolean {
-  const perm = entityWritePermission(kind)
-  if (perm === null) return true
-  if (role === null) return false
-  return can(role as Role, perm)
-}
-
-/**
- * Can the role WRITE this entity type AFTER applying the user's per-user REVOKES?
- *
- * Same fail-closed rule as {@link canWriteEntity}, minus any base-role permission the user has had
- * administratively revoked (a UserPolicy `revoke`). GRANTS are deliberately NOT honored here: on the
- * server write path the base role stays the ceiling, so this only ever REMOVES access, never adds it
- * — no new elevation path. It exists because per-user revokes were enforced only in the browser while
- * `/push` is directly callable, and a control the server does not enforce is not a control.
- * `revoke` carries permission strings straight from a stored UserPolicy; an unknown
- * string simply matches nothing.
- */
-export function canWriteEntityWithRevokes(
+/** Can this person WRITE this entity type via sync? Same fail-closed rule as read. */
+export function canWriteEntity(
   role: string | null,
-  revoke: readonly string[] | null | undefined,
   kind: EntityKind,
+  overrides?: Partial<PermissionOverrides> | null,
 ): boolean {
   const perm = entityWritePermission(kind)
-  if (perm === null) return true
-  if (role === null) return false
-  if (revoke?.includes(perm)) return false
-  return can(role as Role, perm)
-}
-
-/**
- * Can the role READ this entity type AFTER applying the user's per-user REVOKES?
- *
- * Same fail-closed rule and Patient/`clinical:read` stub path as {@link canReadEntity}, minus any
- * base-role permission the user has had administratively revoked. GRANTS are deliberately NOT
- * honored here (base role stays the ceiling), matching {@link canWriteEntityWithRevokes}.
- *
- * Exists because pull (`/sync/entities/:type`, `/summary`, status counters) is directly callable
- * with a device bearer: a control the server does not enforce on read is not a control, and the
- * browser's revoke check alone was theatre.
- */
-export function canReadEntityWithRevokes(
-  role: string | null,
-  revoke: readonly string[] | null | undefined,
-  kind: EntityKind,
-): boolean {
-  const perm = entityReadPermission(kind)
-  if (perm === null) return true
-  if (role === null) return false
-  const revoked = (p: Permission): boolean => Boolean(revoke?.includes(p))
-  if (can(role as Role, perm) && !revoked(perm)) return true
-  // Technical support Patient stub — only when clinical:read itself is still held.
-  if (kind === 'Patient' && can(role as Role, 'clinical:read') && !revoked('clinical:read')) {
-    return true
-  }
-  return false
+  return perm === null || hasPermission(role, perm, overrides)
 }
 
 /**
  * Server-side permission check, tolerant of the `string | null` role type (free column,
  * no session). `null` (device without user) and unknown role → refusal. Fail-closed.
+ *
+ * Without `overrides` it answers for the role alone, a person's withdrawn rights included: pass them
+ * whenever the question is about a person rather than about a job.
  */
-export function hasPermission(role: string | null, permission: Permission): boolean {
+export function hasPermission(
+  role: string | null,
+  permission: Permission,
+  overrides?: Partial<PermissionOverrides> | null,
+): boolean {
   if (role === null) return false
-  return can(role as Role, permission)
+  return canWithOverrides(role as Role, overrides, permission)
 }
 
 /**
@@ -779,6 +741,7 @@ export function forbiddenFieldTransition(
   change: { entityType: EntityKind; entityId?: string; patch: Record<string, unknown> },
   current?: Readonly<Record<string, unknown>> | null,
   actorId?: string | null,
+  overrides?: Partial<PermissionOverrides> | null,
 ): Permission | null {
   for (const rule of PRIVILEGED_FIELD_RULES) {
     if (rule.entity !== change.entityType) continue
@@ -795,7 +758,7 @@ export function forbiddenFieldTransition(
     ) {
       continue
     }
-    if (!hasPermission(role, rule.permission)) return rule.permission
+    if (!hasPermission(role, rule.permission, overrides)) return rule.permission
   }
   return null
 }

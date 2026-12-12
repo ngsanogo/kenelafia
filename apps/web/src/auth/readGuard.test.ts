@@ -142,12 +142,9 @@ describe('ReadGuard — allows what the role is entitled to', () => {
     expect(encounters[0].patientId).toBe(patientId)
   })
 
-  it('a per-user grant overrides the role (permissionOverrides are honoured)', async () => {
+  it('a per-user grant opens no record the role may not read: the server would not send it', async () => {
     session('DataEngineer', { permissionOverrides: { grant: ['patient:read'] } })
-    await expect(repos.patients.get(patientId)).resolves.toMatchObject({
-      id: patientId,
-      family: 'Konaté',
-    })
+    await expect(repos.patients.get(patientId)).rejects.toThrow(ForbiddenError)
   })
 
   it('a per-user revoke overrides the role (a doctor can be denied a read)', async () => {

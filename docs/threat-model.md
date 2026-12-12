@@ -91,8 +91,8 @@ before the database opens and throws otherwise (`apps/web/src/repo/db/readGuardM
 
 **Browser RBAC is advisory.** `apps/web/src/auth/readGuard.ts` keeps an honest screen from showing
 another role's rows; it is no boundary against a signed-in person holding the DEK, who can read
-IndexedDB with the browser's own tools. The boundary is the server: row-level security and the role
-read on each request. The product cannot see who sits in the chair, so: one person per session, the
+IndexedDB with the browser's own tools. The boundary is the server: row-level security, and the role
+and the person's exceptions read on each request (ADR 0015). The product cannot see who sits in the chair, so: one person per session, the
 inactivity lock (five minutes) left on, no shared password, and the room is part of the control.
 
 ### B2 — Workstation ↔ server
@@ -104,7 +104,7 @@ trusted processor, stores it encrypted and merges field by field). A pull return
 merged, for the role, and the workstation seals it before writing it to disk (ADR 0007); to a
 workstation that does not ask for it, `enc` and the declared clear keys (`stripSealedCleartext`). The
 envelope protects the disk (B1), never the workstation from the server. Privileged-field transitions are re-checked against
-the author's current role (`apps/sync-api/src/sync/apply.ts`); malformed identifiers are refused
+the author's current role and withdrawn rights (`apps/sync-api/src/sync/apply/authz.ts`); malformed identifiers are refused
 before the database. Rate limits count the real TCP peer, and authenticated `/sync/*` is also capped
 per device (`apps/sync-api/src/runtime/rateLimit.ts`), which bounds what one stolen device token can
 send to the expensive routes.

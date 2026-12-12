@@ -18,7 +18,7 @@ import { loadErasedKeys, loadErasedSubjects, loadEntitiesBatch } from './load.js
 import { advanceWatermarkIfStalled, saveEntity } from './persist.js'
 import {
   authorCurrentRole,
-  loadUserRevokes,
+  loadUserOverrides,
   patientChangeForRole,
   preloadKnownAuthors,
   replayRoleReason,
@@ -143,10 +143,10 @@ export async function requeueReviewedChange(
 
   // Same Patient enc/projection scrub as the push loop — author's current role, not the operator's.
   const authorRole = await authorCurrentRole(client, siteId, change.authorId)
-  const authorRevoke = await loadUserRevokes(client, siteId, change.authorId, keyring)
+  const authorOverrides = await loadUserOverrides(client, siteId, change.authorId, keyring)
   const applied = applyChange({
     existing,
-    change: patientChangeForRole(authorRole, change, authorRevoke),
+    change: patientChangeForRole(authorRole, change, authorOverrides),
   })
 
   if (applied.outcome === 'review') {

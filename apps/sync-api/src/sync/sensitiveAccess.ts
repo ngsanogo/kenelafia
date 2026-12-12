@@ -9,17 +9,15 @@
  */
 import type pg from 'pg'
 import { mergedRecordForPull, stripSealedCleartext, type EntityKind } from '@kenelafia/api-contract'
-import { can, type Role } from '@kenelafia/api-contract'
+import { hasPermission, type PermissionOverrides } from '@kenelafia/api-contract'
 import { isSensitiveEncounter } from '@kenelafia/domain/sensitiveEncounter'
 import { decryptPayload, type PayloadKeyring } from '../crypto/payloadCrypto.js'
 
 export function mayReadSensitiveClinical(
   role: string | null,
-  revoke: readonly string[] | null | undefined,
+  overrides: PermissionOverrides | null | undefined,
 ): boolean {
-  if (role == null) return false
-  if (revoke?.includes('clinical:read:sensitive')) return false
-  return can(role as Role, 'clinical:read:sensitive')
+  return hasPermission(role, 'clinical:read:sensitive', overrides)
 }
 
 /** Clear-key skeleton. `enc` is removed so hydrate cannot restore the sealed clinical text. */

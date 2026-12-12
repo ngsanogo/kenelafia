@@ -1,8 +1,10 @@
 import type pg from 'pg'
 import {
-  canWriteEntityWithRevokes,
+  canWriteEntity,
   forbiddenFieldTransition,
   isUuidV4,
+  type Permission,
+  type PermissionOverrides,
   type ReviewReason,
   type StoredEntity,
   type WireChange,
@@ -157,24 +159,33 @@ export function heldPolicedValues(
   }
 }
 
+/** Strings off a stored record: one that names no right matches none. */
+function permissionList(value: unknown): Permission[] {
+  return Array.isArray(value) ? value.filter((p): p is Permission => typeof p === 'string') : []
+}
+
 /**
- * The per-user REVOKES for `userId`, from their stored `UserPolicy` (convention: one policy per user,
+ * The exceptions of `userId`, from their stored `UserPolicy` (convention: one policy per user,
  * entity id === userId — see the UserPolicy entity). Read the same way `authorCurrentRole` reads the
  * author's `User` entity: decrypt the stored payload under the site keyring.
  *
+ * Only a holder of `user:manage` can have written it: `ENTITY_WRITE_PERMISSION.UserPolicy`, on the
+ * push and on the replay, and no exception grants that right. What a grant may add is the closed
+ * list of `GRANTABLE_PERMISSIONS`, applied where the rights are computed, not here.
+ *
  * Empty when there is no policy — and CRUCIALLY when the policy has been CLEARED. `clearUserPolicy`
  * soft-deletes the entity, `loadEntitiesBatch` does not filter tombstones, and a soft-deleted policy
- * keeps its old `revoke` array in the payload; reading it back verbatim would enforce a revoke an
- * admin has already lifted, forever. So a `deletedAt`/`del` tombstone yields no revokes. Grants are
- * intentionally not read: the server enforces revokes only, base role stays the ceiling.
+ * keeps its old lists in the payload; reading them back verbatim would enforce an exception an
+ * admin has already lifted, forever. So a `deletedAt`/`del` tombstone yields none.
  */
-export async function loadUserRevokes(
+export async function loadUserOverrides(
   client: pg.PoolClient,
   siteId: string,
   userId: string | null,
   keyring: PayloadKeyring,
-): Promise<readonly string[]> {
-  if (!userId || !isUuidV4(userId)) return []
+): Promise<PermissionOverrides> {
+  const none: PermissionOverrides = { grant: [], revoke: [] }
+  if (!userId || !isUuidV4(userId)) return none
   const stored = await loadEntitiesBatch(
     client,
     siteId,
@@ -182,10 +193,8 @@ export async function loadUserRevokes(
     keyring,
   )
   const policy = stored.get(`UserPolicy:${userId}`)?.payload
-  if (!policy || policy.deletedAt != null || policy.del === 1) return []
-  return Array.isArray(policy.revoke)
-    ? policy.revoke.filter((p): p is string => typeof p === 'string')
-    : []
+  if (!policy || policy.deletedAt != null || policy.del === 1) return none
+  return { grant: permissionList(policy.grant), revoke: permissionList(policy.revoke) }
 }
 
 /**
@@ -208,15 +217,15 @@ export async function replayRoleReason(
   // No account row: the server does not know this person's role yet. Retryable, like the
   // `unknown_author` the author gate gives a change whose `User` has not synced.
   if (role === null) return 'unknown_author'
-  // The author's CURRENT revokes, resolved live like their role — so a revoke applied after the
+  // The author's CURRENT exceptions, resolved live like their role — so a right withdrawn after the
   // change was authored still parks it on replay.
-  const revoke = await loadUserRevokes(client, siteId, change.authorId, keyring)
+  const overrides = await loadUserOverrides(client, siteId, change.authorId, keyring)
   const accounts = touchesUserAccount(change)
     ? await loadAccounts(client, siteId, [change.entityId])
     : new Map<string, HeldAccount>()
   return writeAuthzReason(
     role,
-    revoke,
+    overrides,
     change,
     heldPolicedValues(change, accounts, existing),
     change.authorId,
@@ -227,12 +236,11 @@ export async function replayRoleReason(
  * The write-authorization reason to park `change` under for a `role`, or null when it is allowed.
  *
  * TWO gates, both fail-closed:
- *  1. `canWriteEntityWithRevokes` — may the role write this entity TYPE at all (`forbidden_role`),
- *     AFTER subtracting the user's per-user REVOKES? Revokes were enforced only in the browser, and
- *     `/push` is directly callable, so an administratively-restricted user (say a Physician whose
- *     `prescription:write` was revoked for discipline) could otherwise still push the very entity the
- *     revoke forbids. Grants are NOT honoured here — base role stays the server-side ceiling, so this
- *     only ever removes access.
+ *  1. `canWriteEntity` — may this person write this entity TYPE at all (`forbidden_role`): their role
+ *     with their EXCEPTIONS applied, by the rule the workstation applies. `/push` is directly
+ *     callable, so a Physician whose `prescription:write` was withdrawn could otherwise still push the
+ *     very entity the exception forbids; and a nurse given the till would otherwise collect payments
+ *     that never leave their workstation. What an exception can add is a closed list (ADR 0015).
  *  2. `forbiddenFieldTransition` — does the patch mutate a PRIVILEGED field the role may not set — a
  *     separation-of-duties act like signing a radiology report or changing an account's role
  *     (`forbidden_field`)? Server-side because "browser control is not a control": `/push` is
@@ -241,20 +249,21 @@ export async function replayRoleReason(
  *     what the server already holds for a `whenChanged` field (the account's role and activation),
  *     so repeating an unchanged state is not mistaken for granting one.
  *
- * Applied on BOTH write paths — the push loop (with the pushing session's role AND revokes) and the
- * replay path (with the author's CURRENT role and revokes, via {@link replayRoleReason}). A gate
+ * Applied on BOTH write paths — the push loop (with the pushing session's role AND exceptions) and the
+ * replay path (with the author's CURRENT role and exceptions, via {@link replayRoleReason}). A gate
  * enforced on one path only is not a gate: a change parked for a retryable reason must not slip a
- * privileged field — or a revoked write — through on replay.
+ * privileged field — or a withdrawn right — through on replay. No right a privileged field
+ * asks for can be granted by an exception; one can be withdrawn.
  */
 export function writeAuthzReason(
   role: string | null,
-  revoke: readonly string[],
+  overrides: PermissionOverrides,
   change: WireChange,
   held: Record<string, unknown> | null,
   actorId: string | null,
 ): ReviewReason | null {
-  if (!canWriteEntityWithRevokes(role, revoke, change.entityType)) return 'forbidden_role'
-  if (forbiddenFieldTransition(role, change, held, actorId)) return 'forbidden_field'
+  if (!canWriteEntity(role, change.entityType, overrides)) return 'forbidden_role'
+  if (forbiddenFieldTransition(role, change, held, actorId, overrides)) return 'forbidden_field'
   return null
 }
 
@@ -266,10 +275,10 @@ export function writeAuthzReason(
 export function patientChangeForRole(
   role: string | null,
   change: WireChange,
-  revoke?: readonly string[] | null,
+  overrides?: PermissionOverrides | null,
 ): WireChange {
   if (change.entityType !== 'Patient') return change
-  const access = patientAccessForRole(role, revoke)
+  const access = patientAccessForRole(role, overrides)
   if (patientAccessIsFull(access)) return change
   return {
     ...change,

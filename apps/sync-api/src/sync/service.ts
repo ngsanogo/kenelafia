@@ -7,6 +7,7 @@ import type {
   AccessAuditEvent,
   EntityKind,
   PurgeFeedPage,
+  PermissionOverrides,
   ReviewReason,
   SyncReviewDismissResponse,
   SyncReviewListResponse,
@@ -16,7 +17,7 @@ import type {
   WriteOp,
 } from '@kenelafia/api-contract'
 import {
-  canReadEntityWithRevokes,
+  canReadEntity,
   isSyncableEntityKind,
   isTelemetrySafetyRule,
   isValidAuditEvent,
@@ -319,9 +320,9 @@ export async function getSyncStatus(
   /**
    * `countsForRole`: the role the facility-wide counters are filtered for, or absent for none at
    * all. The route sets it only for `admin:sync` with a verified person session.
-   * `revoke`: that user's live UserPolicy revokes — same gate as `/entities` and `/summary`.
+   * `overrides`: that user's live UserPolicy exceptions — same gate as `/entities` and `/summary`.
    */
-  opts: { countsForRole?: string | null; revoke?: readonly string[] } = {},
+  opts: { countsForRole?: string | null; overrides?: PermissionOverrides } = {},
 ): Promise<SyncStatusResponse> {
   return withTenant(pool, siteId, async (client) => {
     const entityCounts: Record<string, number> = {}
@@ -331,17 +332,16 @@ export async function getSyncStatus(
     // enrolled device was an unnecessary inventory of the whole establishment.
     if (opts.countsForRole !== undefined) {
       const role = opts.countsForRole
-      const revoke = opts.revoke ?? []
       const counts = await client.query<{ entity_type: string; count: string }>(
         'SELECT entity_type, COUNT(*)::text AS count FROM entities WHERE site_id = $1 GROUP BY entity_type',
         [siteId],
       )
       for (const row of counts.rows) {
         // The same filter as /summary: a kind this build does not replicate, or one this role may
-        // not read (after revokes), is not counted for it either.
+        // not read, is not counted for it either.
         if (
           !isSyncableEntityKind(row.entity_type) ||
-          !canReadEntityWithRevokes(role, revoke, row.entity_type)
+          !canReadEntity(role, row.entity_type, opts.overrides)
         ) {
           continue
         }
@@ -387,11 +387,11 @@ export async function getSyncStatus(
  *   route's `WHERE updated_at_hlc > $cursor` uses, so a kind is skipped only when a real pull would
  *   have returned nothing. Data written between this probe and the pull is caught next cycle (its
  *   max rises) — a bounded latency, never a loss.
- * - The map is filtered by `canReadEntityWithRevokes`, the EXACT gate `/entities/:entityType`
+ * - The map is filtered by `canReadEntity`, the EXACT gate `/entities/:entityType`
  *   enforces, so it can never advertise a kind the pull route would 403; a role that may not read a
  *   kind simply does not see it here and never asks for it. `role = null` (device enrolled without a
  *   user session) therefore gets only the non-PHI kinds it is allowed — fail-closed, like the pull
- *   route. Per-user UserPolicy revokes are subtracted the same way as on write.
+ *   route. Per-user UserPolicy exceptions apply the same way as on write.
  *
  * The `(site_id, entity_type, updated_at_hlc)` index serves the GROUP BY without a
  * sort; the purge max rides the `(site_id, seq)` index.
@@ -400,7 +400,7 @@ export async function getSyncSummary(
   pool: pg.Pool,
   siteId: string,
   role: string | null,
-  revoke: readonly string[] = [],
+  overrides?: PermissionOverrides,
 ): Promise<SyncSummaryResponse> {
   return withTenant(pool, siteId, async (client) => {
     const maxima = await client.query<{ entity_type: string; max_hlc: string; max_seq: string }>(
@@ -417,7 +417,7 @@ export async function getSyncSummary(
       // is no longer syncable (a boundary tightened after it was written) stays invisible here, the
       // same way `/entities/:type` refuses to serve it (see the replication-scope guard in routes).
       if (!isSyncableEntityKind(row.entity_type)) continue
-      if (!canReadEntityWithRevokes(role, revoke, row.entity_type)) continue
+      if (!canReadEntity(role, row.entity_type, overrides)) continue
       maxHlcByType[row.entity_type] = row.max_hlc
       maxSeqByType[row.entity_type] = Number(row.max_seq)
     }

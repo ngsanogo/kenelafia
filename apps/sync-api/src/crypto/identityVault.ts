@@ -6,8 +6,7 @@
  */
 
 import type pg from 'pg'
-import { can } from '@kenelafia/api-contract'
-import type { Role } from '@kenelafia/api-contract'
+import { hasPermission, type Permission, type PermissionOverrides } from '@kenelafia/api-contract'
 import {
   mergePatientPayload,
   projectPatientForAccess,
@@ -19,21 +18,17 @@ import { requireIdentityKeyring } from '../config.js'
 
 export function patientAccessForRole(
   role: string | null,
-  revoke?: readonly string[] | null,
+  overrides?: PermissionOverrides | null,
 ): PatientAccessProjection {
-  if (role === null) return { identity: false, clinical: false }
-  const r = role as Role
-  const revoked = (permission: string): boolean => Boolean(revoke?.includes(permission))
+  const holds = (permission: Permission): boolean => hasPermission(role, permission, overrides)
   // The identified warehouse feed needs both halves, and its holder never holds
   // interactive patient:read / clinical:read on purpose. The FHIR API needs both too; its
   // holders are the holders of `data:export`, who read both halves anyway.
-  // A revoke removes that door the same way it removes an interactive permission.
-  const machineIdentified =
-    (can(r, 'warehouse:read') && !revoked('warehouse:read')) ||
-    (can(r, 'fhir:read') && !revoked('fhir:read'))
+  // Withdrawing that door's right closes it the same way it closes an interactive one.
+  const machineIdentified = holds('warehouse:read') || holds('fhir:read')
   return {
-    identity: (can(r, 'patient:read') && !revoked('patient:read')) || machineIdentified,
-    clinical: (can(r, 'clinical:read') && !revoked('clinical:read')) || machineIdentified,
+    identity: holds('patient:read') || machineIdentified,
+    clinical: holds('clinical:read') || machineIdentified,
   }
 }
 

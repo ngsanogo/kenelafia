@@ -1,10 +1,16 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Context, Next } from 'hono'
 import type pg from 'pg'
-import { accessEndState, facilityDay, hasPermission, type Permission } from '@kenelafia/api-contract'
+import {
+  accessEndState,
+  facilityDay,
+  hasPermission,
+  type Permission,
+  type PermissionOverrides,
+} from '@kenelafia/api-contract'
 import { requirePayloadKeyring, requireTokenPepper } from '../config.js'
 import { withTenant } from '../db/db.js'
-import { loadUserRevokes } from '../sync/apply/authz.js'
+import { loadUserOverrides } from '../sync/apply/authz.js'
 import { setContextUser } from '../runtime/observability.js'
 import { problem } from '../runtime/problem.js'
 
@@ -196,41 +202,43 @@ export function getAuth(c: Context): AuthContext {
 }
 
 /**
- * Live UserPolicy revokes for this request, loaded once and reused by every gate on it.
+ * Live UserPolicy exceptions for this request, loaded once and reused by every gate on it.
  * Empty when the device has no bound user. A missing pool (a handler that ran outside
- * `authMiddleware`) refuses rather than skipping the revoke check.
+ * `authMiddleware`) refuses rather than skipping them.
  */
-async function revokesForRequest(c: Context): Promise<readonly string[] | null> {
-  const cached = c.get('userRevokes') as readonly string[] | undefined
+async function overridesForRequest(c: Context): Promise<PermissionOverrides | null> {
+  const cached = c.get('userOverrides') as PermissionOverrides | undefined
   if (cached) return cached
   const auth = getAuth(c)
   if (!auth.userId) {
-    c.set('userRevokes', [])
-    return []
+    const none: PermissionOverrides = { grant: [], revoke: [] }
+    c.set('userOverrides', none)
+    return none
   }
   const pool = c.get('dbPool') as pg.Pool | undefined
   if (!pool) return null
-  const revoke = await withTenant(pool, auth.siteId, (client) =>
-    loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+  const overrides = await withTenant(pool, auth.siteId, (client) =>
+    loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
   )
-  c.set('userRevokes', revoke)
-  return revoke
+  c.set('userOverrides', overrides)
+  return overrides
 }
 
 /**
  * SERVER-SIDE RBAC gate, shared across every route group.
  *
- * Returns a `403 auth.role_required` Response when the signed-in role lacks `permission`, or when
- * a live UserPolicy revoke removes it, or `null` to let the handler proceed. Gating on the
+ * Returns a `403 auth.role_required` Response when the signed-in person does not hold `permission`
+ * (their role with their live UserPolicy exceptions), or `null` to let the handler proceed. Gating on the
  * PERMISSION that names the act — never on a hand-written role list — makes each route enforce
  * the RBAC SSOT (`packages/api-contract/src/rbac.ts`) and one decision only. The role is resolved
  * fresh from the database each request (`auth.role`); `role=null` fails every permission.
- * Grants in a UserPolicy are not honoured: the base role stays the ceiling.
  */
 export async function requirePermission(c: Context, permission: Permission): Promise<Response | null> {
   const auth = getAuth(c)
-  if (!hasPermission(auth.role, permission)) return problem(c, 'auth.role_required')
-  const revoke = await revokesForRequest(c)
-  if (revoke === null || revoke.includes(permission)) return problem(c, 'auth.role_required')
+  if (auth.role === null) return problem(c, 'auth.role_required')
+  const overrides = await overridesForRequest(c)
+  if (overrides === null || !hasPermission(auth.role, permission, overrides)) {
+    return problem(c, 'auth.role_required')
+  }
   return null
 }

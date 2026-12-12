@@ -1817,7 +1817,7 @@ export const settings: Strings['settings'] = {
   policyDefaultYes: 'Yes',
   policyDefaultNo: 'No',
   policyDefaultHint:
-    '“Default” = role permissions only. Tick Grant or Revoke for a temporary exception.',
+    '“Default” = role permissions only. “Grant” is offered only for what this role can receive on top; for anything else, change the role of the account.',
   policyPermBillingRead: 'View billing',
   policyPermBillingManage: 'Manage the cash desk (issue invoices, take payments)',
   policyPermPrescriptionWrite: 'Prescribe',

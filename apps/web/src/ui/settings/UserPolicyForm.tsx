@@ -4,7 +4,7 @@ import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { User } from '@kenelafia/domain/entities'
-import { can, type Permission } from '@kenelafia/api-contract'
+import { can, canGrant, type Permission } from '@kenelafia/api-contract'
 import {
   OVERRIDABLE_PERMISSIONS,
   policyArraysFromModes,
@@ -43,10 +43,10 @@ export function UserPolicyForm({
   const loadPolicy = useCallback(async () => {
     const p = await loadUserPolicy(rt, target.id)
     if (p) {
-      setModes(policyModesFromArrays(p.grant, p.revoke))
+      setModes(policyModesFromArrays(target.role, p.grant, p.revoke))
       setReason(p.reason ?? '')
     }
-  }, [rt, target.id])
+  }, [rt, target.id, target.role])
 
   useLoadEffect(loadPolicy)
 
@@ -142,9 +142,10 @@ export function UserPolicyForm({
                       type="radio"
                       name={`policy-${perm}`}
                       checked={mode === 'grant'}
+                      disabled={!canGrant(target.role, perm)}
                       onChange={() => setMode(perm, 'grant')}
                       aria-label={`${S.settings.policyColGrant} — ${permissionLabel(perm)}`}
-                      className="size-4 accent-ink"
+                      className="size-4 accent-ink disabled:opacity-30"
                     />
                   </td>
                   <td className={`${TD_CLASS} text-center`}>
