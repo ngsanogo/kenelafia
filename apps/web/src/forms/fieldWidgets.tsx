@@ -1,11 +1,12 @@
 import { useId } from 'react'
-import { Group, Input as RACInput, Label, NumberField } from 'react-aria-components'
+import { Group, Input as RACInput, Label, TextField } from 'react-aria-components'
 import {
   FIELD_CLASS,
   FIELD_GROUP_CLASS,
   FIELD_INNER_CLASS,
   FIELD_LABEL_CLASS,
 } from '@/ui/common/primitives'
+import { useTypedNumber } from '@/ui/common/useTypedNumber'
 import { getIntlLocaleTag } from '@/i18n'
 import { ErrorLine, FieldErrorLine, RequiredMark } from './fieldChrome'
 
@@ -29,16 +30,17 @@ export function MeasureField({
   error?: string
   describedBy?: string
 }) {
+  // A count is a whole number; any other measure keeps every decimal that was typed.
+  const number = useTypedNumber({ value, onChange, decimals: integer ? 0 : 20 })
+  const message = number.refusal ?? error
   return (
-    <NumberField
-      value={value}
-      onChange={onChange}
+    <TextField
+      {...number.field}
       isRequired={required}
-      isInvalid={error ? true : undefined}
+      isInvalid={message ? true : undefined}
       // Engine owns "required"; browser native message would be a second, untranslated one.
       validationBehavior="aria"
       aria-describedby={describedBy}
-      formatOptions={integer ? { maximumFractionDigits: 0, useGrouping: false } : undefined}
       className="flex flex-col gap-2"
     >
       <Label className={FIELD_LABEL_CLASS}>
@@ -47,15 +49,15 @@ export function MeasureField({
         {required ? <RequiredMark /> : null}
       </Label>
       <Group className={FIELD_GROUP_CLASS}>
-        <RACInput className={`${FIELD_INNER_CLASS} tabular-nums`} />
+        <RACInput {...number.input} className={`${FIELD_INNER_CLASS} tabular-nums`} />
         {unit ? (
           <span aria-hidden className="flex shrink-0 items-center pr-3 text-sm text-muted">
             {unit}
           </span>
         ) : null}
       </Group>
-      <FieldErrorLine>{error}</FieldErrorLine>
-    </NumberField>
+      <FieldErrorLine>{message}</FieldErrorLine>
+    </TextField>
   )
 }
 

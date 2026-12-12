@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
 import { ArrowLeft, ShieldAlert } from 'lucide-react'
 import { Alert, Button } from '@/ui/common/primitives'
@@ -127,6 +128,7 @@ export function VisitForm({
   onBack: () => void
   onDone: () => void
 }) {
+  const root = useRef<HTMLDivElement>(null)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const confirm = useConfirm()
   const [loaded, setLoaded] = useState(false)
@@ -568,6 +570,8 @@ export function VisitForm({
   }
 
   async function persist(finish: boolean, skipPlausibility = false) {
+    // A measure that could not be read is not in the answers: saving now would leave it out.
+    if (focusUnreadNumber(root.current)) return
     if (finish && Object.keys(state.errors).length > 0) {
       setShowErrors(true)
       return
@@ -737,7 +741,7 @@ export function VisitForm({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
       <Button variant="quiet" onPress={onBack} className="self-start">
         <ArrowLeft size={16} aria-hidden /> {S.common.back}
       </Button>

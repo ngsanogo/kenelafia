@@ -122,6 +122,12 @@ export const fr = {
     later: 'Plus tard',
     otherSection: 'Autres',
     selectPlaceholder: 'Sélectionner…',
+    /** Under a numeric field, when what was typed is not taken as its value. */
+    numberUnread: 'Nombre illisible : des chiffres seuls, avec une virgule avant les décimales.',
+    numberWhole: 'Nombre entier attendu, en chiffres.',
+    numberAtLeast: 'Au moins {min}.',
+    numberAtMost: 'Au plus {max}.',
+    numberBetween: 'Entre {min} et {max}.',
     notProvided: 'Non renseigné',
     /** Column heads shared by the register tables of the clinical screens. */
     date: 'Date',

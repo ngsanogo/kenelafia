@@ -41,7 +41,6 @@ export function DispenseModal({
           value={qty}
           onChange={setQty}
           minValue={1}
-          step={1}
           autoFocus
         />
         {fefoPreview?.kind === 'plan' ? (

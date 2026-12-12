@@ -105,7 +105,6 @@ export function OpenPregnancyForm({
               onChange={setWeeksAtDelivery}
               minValue={20}
               maxValue={45}
-              formatOptions={{ useGrouping: false }}
             />
           </>
         ) : (
@@ -140,33 +139,19 @@ export function OpenPregnancyForm({
           </>
         )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <NumberInput
-            label={S.pregnancy.gravida}
-            value={gravida}
-            onChange={setGravida}
-            minValue={0}
-            formatOptions={{ useGrouping: false }}
-          />
-          <NumberInput
-            label={S.pregnancy.para}
-            value={para}
-            onChange={setPara}
-            minValue={0}
-            formatOptions={{ useGrouping: false }}
-          />
+          <NumberInput label={S.pregnancy.gravida} value={gravida} onChange={setGravida} minValue={0} />
+          <NumberInput label={S.pregnancy.para} value={para} onChange={setPara} minValue={0} />
           <NumberInput
             label={S.pregnancy.abortions}
             value={abortions}
             onChange={setAbortions}
             minValue={0}
-            formatOptions={{ useGrouping: false }}
           />
           <NumberInput
             label={S.pregnancy.stillbirths}
             value={stillbirths}
             onChange={setStillbirths}
             minValue={0}
-            formatOptions={{ useGrouping: false }}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -176,7 +161,6 @@ export function OpenPregnancyForm({
             onChange={setFetuses}
             minValue={1}
             maxValue={5}
-            formatOptions={{ useGrouping: false }}
           />
           <label className="flex items-end gap-2 pb-2 text-sm text-ink">
             <input

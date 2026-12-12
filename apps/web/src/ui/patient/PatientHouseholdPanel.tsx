@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { Search, X } from 'lucide-react'
 import {
   Badge,
@@ -277,18 +278,20 @@ function HousingSection({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<HouseholdHousing>(housing ?? {})
+  const root = useRef<HTMLDivElement>(null)
 
   function open() {
     setDraft(housing ?? {}) // start from the stored value, not a stale draft
     setEditing(true)
   }
   function submit() {
+    if (focusUnreadNumber(root.current)) return
     onSave(compactHousing(draft))
     setEditing(false)
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={root} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">{S.patient.dwellingSection}</h3>
         {hasHead ? (
@@ -308,7 +311,7 @@ function HousingSection({
             onChange={(n) => setDraft({ ...draft, latitude: Number.isNaN(n) ? undefined : n })}
             minValue={-90}
             maxValue={90}
-            formatOptions={{ maximumFractionDigits: 6, useGrouping: false }}
+            decimals={6}
           />
           <NumberInput
             label={S.patient.dwellingLongitude}
@@ -316,13 +319,12 @@ function HousingSection({
             onChange={(n) => setDraft({ ...draft, longitude: Number.isNaN(n) ? undefined : n })}
             minValue={-180}
             maxValue={180}
-            formatOptions={{ maximumFractionDigits: 6, useGrouping: false }}
+            decimals={6}
           />
           <NumberInput
             label={S.patient.dwellingAltitude}
             value={draft.altitude ?? NaN}
             onChange={(n) => setDraft({ ...draft, altitude: Number.isNaN(n) ? undefined : n })}
-            formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
           />
           <SelectField
             label={S.patient.dwellingWallMaterial}

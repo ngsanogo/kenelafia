@@ -521,11 +521,10 @@ function PaymentForm({
         <NumberInput
           label={S.billing.amount}
           minValue={0}
-          // Exact francs: a step of 500 snapped a typed 2 325 to 2 500 and recorded that.
-          step={1}
+          grouping
           value={amount}
           onChange={(v) => {
-            setAmount(Number.isFinite(v) ? Math.trunc(v) : 0)
+            setAmount(Number.isNaN(v) ? 0 : v)
             setDirty(true)
           }}
         />

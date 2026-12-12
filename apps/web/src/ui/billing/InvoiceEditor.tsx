@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { ArrowLeft, Plus, Trash2, Search } from 'lucide-react'
 import {
   Button,
@@ -46,6 +47,7 @@ export function InvoiceEditor({
   onCancel: () => void
 }) {
   const canManage = sessionCan(session, 'billing:manage')
+  const root = useRef<HTMLDivElement>(null)
   const [patient, setPatient] = useState<Patient | null>(null)
   const [lines, setLines] = useState<InvoiceLine[]>([])
   const [notes, setNotes] = useState('')
@@ -106,6 +108,7 @@ export function InvoiceEditor({
 
   async function issue() {
     setError(null)
+    if (focusUnreadNumber(root.current)) return
     if (!patient) {
       setError(S.billing.errPatientRequired)
       return
@@ -146,7 +149,7 @@ export function InvoiceEditor({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div ref={root} className="flex flex-col gap-8">
       <header className="flex flex-col items-start gap-3">
         <Button variant="quiet" onPress={onCancel}>
           <ArrowLeft size={16} aria-hidden /> {S.billing.back}
@@ -362,9 +365,8 @@ function LineEditor({
                   aria-label={S.billing.lineQty}
                   label={S.billing.lineQty}
                   minValue={1}
-                  step={1}
                   value={line.quantity}
-                  onChange={(v) => onUpdateQty(i, Number.isFinite(v) ? v : 1)}
+                  onChange={(v) => onUpdateQty(i, Number.isNaN(v) ? 1 : v)}
                 />
               </div>
               <IconButton label={S.billing.removeLine} onPress={() => onRemove(i)}>
@@ -422,27 +424,21 @@ function FreeLineForm({ onAdd, onCancel }: { onAdd: (l: InvoiceLine) => void; on
         <NumberInput
           label={S.billing.lineUnitPrice}
           minValue={0}
-          step={100}
+          grouping
           value={price}
-          onChange={(v) => setPrice(Number.isFinite(v) ? Math.trunc(v) : 0)}
+          onChange={setPrice}
         />
-        <NumberInput
-          label={S.billing.lineQty}
-          minValue={1}
-          step={1}
-          value={qty}
-          onChange={(v) => setQty(Number.isFinite(v) ? Math.trunc(v) : 1)}
-        />
+        <NumberInput label={S.billing.lineQty} minValue={1} value={qty} onChange={setQty} />
       </div>
       <div className="flex gap-2">
         <Button
-          isDisabled={!label.trim() || price < 0 || qty < 1}
+          isDisabled={!label.trim() || Number.isNaN(price) || Number.isNaN(qty)}
           onPress={() =>
             onAdd({
               label: label.trim(),
               category,
-              unitPriceXof: Math.trunc(price),
-              quantity: Math.trunc(qty),
+              unitPriceXof: price,
+              quantity: qty,
             })
           }
         >

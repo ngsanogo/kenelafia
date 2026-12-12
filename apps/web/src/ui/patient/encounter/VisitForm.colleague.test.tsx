@@ -4,28 +4,17 @@
  * did not touch it. The form is real except its renderer, stubbed to two inputs; persistence is
  * real (a sealed repository).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import Dexie from 'dexie'
-import { openDb, type KenelafiaDB } from '@/repo/db/schema'
-import { makeRepositories, type Repositories } from '@/repo/repositories'
-import { SessionKeyProvider } from '@/repo/keyProvider'
-import { generateDek, importDek } from '@/core/keyvault'
 import type { WriteContext } from '@/repo/repository'
-import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
-import { nowIso } from '@/core/clock'
-import { encounterObservations, startEncounter } from '@/repo/clinical'
+import { encounterObservations } from '@/repo/clinical'
 import { findFormResponse, saveFilledForm, saveFormDraft } from '@/repo/formResponse'
 import { answeredConcepts, enteredAnswers, evaluateForm } from '@/forms/engine'
 import { derivationProvenance } from '@/clinical/derivation'
 import { BMI_EXPRESSION } from '@/clinical/derivationExpressions'
 import { S, fmt } from '@/i18n'
-import type { AppRuntime } from '@/app/runtime'
-import type { Session } from '@/auth/session'
-import type { Encounter, Patient, User } from '@kenelafia/domain/entities'
-import type { FormDefinition } from '@kenelafia/domain/forms'
-import { VisitForm } from './VisitForm'
+import { measuresForm, openVisit, type OpenVisit } from '@/test/openVisit'
 
 vi.mock('@/forms/FormRenderer', () => ({
   FormRenderer: ({
@@ -53,127 +42,46 @@ vi.mock('@/ui/shell/ClinicalContentWarning', () => ({ ClinicalContentWarning: ()
 vi.mock('@/ui/reports/ReportsPanel', () => ({ ReportsPanel: () => null }))
 vi.mock('@/ui/patient/PregnancyFlowsheetPanel', () => ({ PregnancyFlowsheetPanel: () => null }))
 
-const ctx: WriteContext = {
-  siteId: 'site-1',
-  deviceId: 'device-1',
-  userId: 'user-1',
-  role: 'ItAdmin',
-}
+const FORM = measuresForm([
+  { linkId: 'poids', type: 'field', conceptCode: 'poids' },
+  { linkId: 'taille', type: 'field', conceptCode: 'taille' },
+  {
+    linkId: 'imc',
+    type: 'field',
+    conceptCode: 'imc',
+    calculatedExpression: BMI_EXPRESSION,
+  },
+  {
+    linkId: 'temperature',
+    type: 'field',
+    conceptCode: 'temperature',
+    enableWhen: "$reponse['taille'] > 100",
+  },
+])
 
-const FORM: FormDefinition = {
-  code: 'test-visit',
-  version: '1.0.0',
-  title: 'Test visit',
-  items: [
-    {
-      linkId: 'sec',
-      type: 'group',
-      text: 'Mesures',
-      items: [
-        { linkId: 'poids', type: 'field', conceptCode: 'poids' },
-        { linkId: 'taille', type: 'field', conceptCode: 'taille' },
-        {
-          linkId: 'imc',
-          type: 'field',
-          conceptCode: 'imc',
-          calculatedExpression: BMI_EXPRESSION,
-        },
-        {
-          linkId: 'temperature',
-          type: 'field',
-          conceptCode: 'temperature',
-          enableWhen: "$reponse['taille'] > 100",
-        },
-      ],
-    },
-  ],
-}
-
-let dbCounter = 0
-let db: KenelafiaDB
-let repos: Repositories
-let dbName: string
-let patient: Patient
-let encounter: Encounter
-let rt: AppRuntime
-let session: Session
+let visit: OpenVisit
 
 beforeEach(async () => {
-  dbName = `test-visitform-colleague-${dbCounter++}`
-  db = openDb(dbName)
-  const kp = new SessionKeyProvider()
-  kp.setDek(await importDek(generateDek()))
-  repos = makeRepositories(db, kp)
-  const site: SiteSingleton = {
-    key: SINGLETON.site,
-    siteId: ctx.siteId,
-    name: 'CSCOM',
-    codePrefix: 'CSK',
-    createdAt: nowIso(),
-    enrolledBy: ctx.userId,
-  }
-  await db.singletons.put(site)
-  patient = await repos.patients.create(
-    {
-      family: 'Diallo',
-      given: ['Awa'],
-      gender: 'female',
-      birthDate: '1990-01-01',
-      birthDatePrecision: 'day',
-      birthDateEstimated: false,
-    },
-    ctx,
-  )
-  encounter = await startEncounter(
-    db,
-    repos,
-    { patientId: patient.id, typeCode: 'MG', typeLabel: 'Médecine générale', at: '2026-04-01' },
-    ctx,
-  )
-  rt = { db, repos } as unknown as AppRuntime
-  const user = {
-    id: 'user-1',
-    kind: 'User',
-    name: 'Dr Awa',
-    username: 'dawa',
-    role: 'ItAdmin',
-  } as unknown as User
-  session = { user, ctx } satisfies Session
+  visit = await openVisit(FORM)
 })
-
-afterEach(async () => {
-  cleanup()
-  db.close()
-  await Dexie.delete(dbName)
-})
-
-function renderForm() {
-  return render(
-    <VisitForm
-      rt={rt}
-      session={session}
-      patient={patient}
-      encounter={encounter}
-      formDef={FORM}
-      programId="general-medicine"
-      onBack={() => {}}
-      onDone={() => {}}
-    />,
-  )
-}
 
 /** What a colleague does on another workstation, once it has reached this one. */
-const colleague: WriteContext = { ...ctx, deviceId: 'device-2', userId: 'user-2' }
+const colleague: WriteContext = {
+  siteId: 'site-1',
+  deviceId: 'device-2',
+  userId: 'user-2',
+  role: 'ItAdmin',
+}
 
 async function colleagueSaves(values: Record<string, unknown>) {
   const state = evaluateForm(FORM, values, { today: '2026-04-01' })
   await saveFilledForm(
-    db,
-    repos,
+    visit.db,
+    visit.repos,
     {
       formDef: FORM,
-      patientId: patient.id,
-      encounterId: encounter.id,
+      patientId: visit.patient.id,
+      encounterId: visit.encounter.id,
       answers: enteredAnswers(FORM, state),
       answered: answeredConcepts(FORM, state),
       effectiveDateTime: '2026-04-01',
@@ -185,7 +93,7 @@ async function colleagueSaves(values: Record<string, unknown>) {
 }
 
 async function recorded(): Promise<Record<string, unknown>> {
-  const obs = await encounterObservations(db, repos, encounter.id)
+  const obs = await encounterObservations(visit.db, visit.repos, visit.encounter.id)
   return Object.fromEntries(obs.map((o) => [o.conceptCode, o.value]))
 }
 
@@ -202,7 +110,7 @@ async function saveAfterChecking() {
 
 describe('VisitForm — a colleague records on the same visit while the form is open', () => {
   it('keeps a value the form had never shown', async () => {
-    renderForm()
+    visit.show()
     await screen.findByLabelText('poids')
     await colleagueSaves({ taille: 161 })
     type('poids', '63')
@@ -213,7 +121,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
 
   it('shows their values before saving, and recomputes what depends on them', async () => {
     await colleagueSaves({ poids: 60 })
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('60'))
     await colleagueSaves({ poids: 62 })
     type('taille', '160')
@@ -232,7 +140,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
   it('computes again when the person puts back the value they had', async () => {
     await colleagueSaves({ poids: 60, taille: 160 })
     const before = (await recorded()).imc
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('60'))
     await colleagueSaves({ poids: 62, taille: 160 })
     expect((await recorded()).imc, 'witness: it followed the new weight').not.toEqual(before)
@@ -248,7 +156,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
 
   it('keeps what the person changed themselves', async () => {
     await colleagueSaves({ poids: 60 })
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('60'))
     await colleagueSaves({ poids: 62 })
     type('poids', '65')
@@ -260,7 +168,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
 
   it('never erases a value the person has not seen; erasing it once shown works', async () => {
     await colleagueSaves({ poids: 60 })
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('60'))
     await colleagueSaves({ poids: 62 })
     type('poids', '')
@@ -277,12 +185,17 @@ describe('VisitForm — a colleague records on the same visit while the form is 
   it('lets the person erase at once a value shown over a resumed draft', async () => {
     await colleagueSaves({ poids: 60 })
     await saveFormDraft(
-      db,
-      repos,
-      { formDef: FORM, patientId: patient.id, encounterId: encounter.id, answers: { poids: 61 } },
-      ctx,
+      visit.db,
+      visit.repos,
+      {
+        formDef: FORM,
+        patientId: visit.patient.id,
+        encounterId: visit.encounter.id,
+        answers: { poids: 61 },
+      },
+      visit.ctx,
     )
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('61'))
     await colleagueSaves({ poids: 62 })
     pressSave()
@@ -295,7 +208,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
   })
 
   it('neither stops for a value this form hides, nor erases it', async () => {
-    renderForm()
+    visit.show()
     await screen.findByLabelText('poids')
     await colleagueSaves({ taille: 160, temperature: 38 })
     expect(await recorded(), 'witness: it is recorded').toMatchObject({ temperature: 38 })
@@ -308,7 +221,7 @@ describe('VisitForm — a colleague records on the same visit while the form is 
 
   it('still erases, and saves at once, when nobody else changed anything', async () => {
     await colleagueSaves({ poids: 60, taille: 160 })
-    renderForm()
+    visit.show()
     await waitFor(() => expect(screen.getByLabelText('poids')).toHaveValue('60'))
     type('taille', '')
     pressSave()
@@ -319,12 +232,12 @@ describe('VisitForm — a colleague records on the same visit while the form is 
   it('lets the person undo their own saved value in the same form', async () => {
     // A busy computer: every read of the visit's observations takes a while, so the first save is
     // still running once its observation is written.
-    const hydrate = repos.observations.hydrateRows.bind(repos.observations)
-    repos.observations.hydrateRows = async (rows) => {
+    const hydrate = visit.repos.observations.hydrateRows.bind(visit.repos.observations)
+    visit.repos.observations.hydrateRows = async (rows) => {
       await new Promise((resolve) => setTimeout(resolve, 150))
       return hydrate(rows)
     }
-    renderForm()
+    visit.show()
     await screen.findByLabelText('poids')
     type('poids', '63')
     pressSave()
@@ -337,15 +250,21 @@ describe('VisitForm — a colleague records on the same visit while the form is 
   })
 
   it('keeps a colleague’s unsaved answers when this form’s draft is written', async () => {
-    renderForm()
+    visit.show()
     await screen.findByLabelText('poids')
     await saveFormDraft(
-      db,
-      repos,
-      { formDef: FORM, patientId: patient.id, encounterId: encounter.id, answers: { taille: 161 } },
+      visit.db,
+      visit.repos,
+      {
+        formDef: FORM,
+        patientId: visit.patient.id,
+        encounterId: visit.encounter.id,
+        answers: { taille: 161 },
+      },
       colleague,
     )
-    const answers = async () => (await findFormResponse(db, repos, encounter.id, FORM.code))?.answers
+    const answers = async () =>
+      (await findFormResponse(visit.db, visit.repos, visit.encounter.id, FORM.code))?.answers
     type('poids', '63')
     await waitFor(async () => expect(await answers()).toEqual({ poids: 63, taille: 161 }))
     type('poids', '64')

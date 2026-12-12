@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { AlertTriangle, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { S } from '@/i18n'
+import { useTypedNumber, type TypedNumberOptions } from '../useTypedNumber'
 import {
   Button as RACButton,
   FieldError,
@@ -14,8 +15,6 @@ import {
   Label,
   ListBox,
   ListBoxItem,
-  NumberField as RACNumberField,
-  type NumberFieldProps as RACNumberFieldProps,
   Popover,
   Select as RACSelect,
   SelectValue,
@@ -244,37 +243,52 @@ export function Field({
   )
 }
 
-/** Labelled numeric field (React Aria NumberField — keyboard entry, no intrusive spinner). */
+/**
+ * Labelled numeric field. React Aria's own NumberField is not used: it reads in the language of the
+ * browser and silently drops the mark it does not expect (`37.5` became 375), steps on the wheel,
+ * and brings a value outside the bounds back to the nearest one.
+ */
 export function NumberInput({
   label,
   description,
   errorMessage,
   placeholder,
+  value,
+  onChange,
+  minValue,
+  maxValue,
+  decimals,
+  grouping,
+  isInvalid,
   ...props
-}: RACNumberFieldProps & {
-  label: string
-  description?: string
-  errorMessage?: string
-  placeholder?: string
-}) {
+}: Omit<RACTextFieldProps, 'value' | 'defaultValue' | 'onChange' | 'type' | 'children' | 'className'> &
+  TypedNumberOptions & {
+    label: string
+    description?: string
+    errorMessage?: string
+    placeholder?: string
+  }) {
+  const number = useTypedNumber({ value, onChange, minValue, maxValue, decimals, grouping })
+  const message = number.refusal ?? errorMessage
   return (
-    <RACNumberField
+    <RACTextField
       {...props}
-      isInvalid={props.isInvalid ?? (errorMessage ? true : undefined)}
+      {...number.field}
+      isInvalid={isInvalid ?? (message ? true : undefined)}
       className="flex flex-col gap-2"
     >
       <Label className={FIELD_LABEL_CLASS}>
         {label}
         {props.isRequired ? <RequiredMark /> : null}
       </Label>
-      <Input placeholder={placeholder} className={`${FIELD_CLASS} tabular-nums`} />
+      <Input {...number.input} placeholder={placeholder} className={`${FIELD_CLASS} tabular-nums`} />
       {description ? (
         <Text slot="description" className="text-sm text-muted">
           {description}
         </Text>
       ) : null}
-      <FieldErrorLine>{errorMessage}</FieldErrorLine>
-    </RACNumberField>
+      <FieldErrorLine>{message}</FieldErrorLine>
+    </RACTextField>
   )
 }
 

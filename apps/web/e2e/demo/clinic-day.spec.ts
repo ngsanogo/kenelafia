@@ -58,6 +58,11 @@ test('the desk checks a patient in; the physician bills, prescribes and finishes
   await expect(mine).toContainText(patientName)
   await mine.getByRole('button', { name: fr.appointment.startVisit }).click()
   await page.getByLabel('Motif de consultation').fill('Fièvre depuis deux jours')
+  // A keypad's dot, in a browser that does not speak the language of the screen.
+  const temperature = page.getByRole('textbox', { name: /^Température/ })
+  await temperature.pressSequentially('38.5')
+  await temperature.press('Tab')
+  await expect(temperature).toHaveValue('38,5')
   await page.getByRole('button', { name: fr.encounter.billConsultation }).click()
   await expect(page.getByRole('button', { name: fr.encounter.billConsultation })).toHaveCount(0)
 

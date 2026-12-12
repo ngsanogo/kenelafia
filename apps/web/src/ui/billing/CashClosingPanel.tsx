@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { ArrowLeft } from 'lucide-react'
 import { Alert, Button, FIELD_CLASS, Field, NumberInput } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
@@ -29,6 +30,7 @@ export function CashClosingPanel({
   session: Session
   onBack: () => void
 }) {
+  const root = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<CashClosingDraft | null>(null)
   const [counts, setCounts] = useState<CashClosingCount[]>([])
   const [varianceReason, setVarianceReason] = useState('')
@@ -75,7 +77,7 @@ export function CashClosingPanel({
   }
 
   async function submit() {
-    if (!draft || alreadyClosed || !canManage) return
+    if (!draft || alreadyClosed || !canManage || focusUnreadNumber(root.current)) return
     setBusy(true)
     setError(null)
     setNotice(null)
@@ -109,7 +111,7 @@ export function CashClosingPanel({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div ref={root} className="flex flex-col gap-8">
       <header className="flex flex-col items-start gap-3">
         <Button variant="quiet" onPress={onBack}>
           <ArrowLeft size={16} aria-hidden /> {S.common.back}
@@ -165,10 +167,10 @@ export function CashClosingPanel({
                       label={S.billing.closingCounted}
                       value={line.countedXof}
                       minValue={0}
+                      grouping
                       isDisabled={alreadyClosed || !canManage || busy}
                       onChange={(v) => {
-                        if (v == null || Number.isNaN(v)) return
-                        setCounted(line.method, Math.trunc(v))
+                        setCounted(line.method, Number.isNaN(v) ? 0 : v)
                       }}
                     />
                   </div>

@@ -90,6 +90,9 @@ subject (AGENTS.md, CONTRIBUTING.md, docs/testing.md) and leaves this file. Keep
 
 ## Forms
 
+- A numeric field is `NumberInput` (or the visit form's `MeasureField`), never React Aria's
+  `NumberField` nor `Number(text)`: the first reads in the browser's language and drops the mark it
+  does not expect, so `37,5` became 375; the second reads `1 000` as nothing.
 - For a save, a value the person erased and one the form never showed look the same: compare with
   the record as it was when the form opened (`visitMerge.ts`). A visit saved by one person voided
   what a colleague had recorded since, and put back the old value of what they had corrected.

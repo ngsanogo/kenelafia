@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Button, Field, SelectField } from '@/ui/common/primitives'
+import { Button, NumberInput, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
 import type { WriteContext } from '@/repo/repository'
@@ -42,20 +42,23 @@ export function DispenseLineForm({
   const [stockItemId, setStockItemId] = useState(
     () => pickStockItemIdForMedicationLabel(formatMedicationLabel(line), stockItems) ?? '',
   )
-  const [qty, setQty] = useState(rem != null ? String(rem) : '1')
+  const [qty, setQty] = useState(rem || 1)
+  const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!stockItemId) return
-    const n = Math.trunc(Number(qty))
-    if (!Number.isFinite(n) || n <= 0) return
+    if (Number.isNaN(qty)) {
+      setMissing(true)
+      return
+    }
     setBusy(true)
     try {
       await dispensePrescriptionLine(
         rt.db,
         rt.repos,
-        { prescriptionId: rx.id, lineIndex, stockItemId, quantity: n },
+        { prescriptionId: rx.id, lineIndex, stockItemId, quantity: qty },
         ctx,
       )
       onDone()
@@ -107,7 +110,13 @@ export function DispenseLineForm({
             selectedKey={stockItemId}
             onChange={setStockItemId}
           />
-          <Field label={S.pharmacy.dispenseQty} inputMode="numeric" value={qty} onChange={setQty} />
+          <NumberInput
+            label={S.pharmacy.dispenseQty}
+            minValue={1}
+            value={qty}
+            onChange={setQty}
+            errorMessage={missing && Number.isNaN(qty) ? S.common.required : undefined}
+          />
           <Button type="submit" isDisabled={busy || !stockItemId}>
             {busy ? S.common.loading : S.pharmacy.dispenseFromRx}
           </Button>

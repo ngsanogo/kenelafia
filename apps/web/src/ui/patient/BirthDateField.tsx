@@ -123,7 +123,6 @@ export function BirthDateField({
             label={S.patient.precisionYear}
             value={value.year ? Number(value.year) : NaN}
             onChange={(n) => set({ year: Number.isNaN(n) ? '' : String(n) })}
-            formatOptions={{ useGrouping: false }}
             placeholder={S.patient.birthYearPlaceholder}
             errorMessage={errorMessage}
           />
@@ -134,7 +133,6 @@ export function BirthDateField({
           label={S.patient.precisionYear}
           value={value.year ? Number(value.year) : NaN}
           onChange={(n) => set({ year: Number.isNaN(n) ? '' : String(n) })}
-          formatOptions={{ useGrouping: false }}
           placeholder={S.patient.birthYearPlaceholder}
           errorMessage={errorMessage}
         />
@@ -144,7 +142,6 @@ export function BirthDateField({
           label={S.patient.estimatedAge}
           value={value.age ? Number(value.age) : NaN}
           onChange={(n) => set({ age: Number.isNaN(n) ? '' : String(n) })}
-          formatOptions={{ useGrouping: false }}
           placeholder={S.patient.agePlaceholder}
           errorMessage={errorMessage}
         />

@@ -30,6 +30,16 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- A number typed with a comma or with a dot is the same number, whatever the language of the browser,
+  and what cannot be read stays on screen with the reason instead of being taken without the mark:
+  `37,5` was recorded as 375 where the browser speaks English, and `37.5` as 375 where it speaks
+  French. The visit form's bounds question such a temperature, not every measure: where a browser's
+  language is not the interface's, look at the weights, haemoglobins and other decimals recorded
+  before this version.
+- A numeric field no longer changes on its own: out of bounds, the value is refused and no longer
+  brought back to the nearest bound (an Apgar of 11 became 10); the mouse wheel and the arrows do
+  nothing; the price of a free invoice line is no longer rounded to the hundred (2 325 became 2 300);
+  an initial stock typed `1 000` is a thousand, and was none.
 - A reminder asks the chart again when it leaves: it stays back when the patient withdrew their consent
   since it was planned, and goes to the number corrected since. Where two records were merged, the
   decisions noted on both are read together, the latest counts, and the text goes to the number of the
