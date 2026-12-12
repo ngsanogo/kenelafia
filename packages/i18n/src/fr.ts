@@ -880,7 +880,7 @@ export const fr = {
     mergeTitle: 'Fusionner les dossiers',
     mergeInto: 'Conserver ce dossier comme principal',
     mergeExplain:
-      'Le dossier secondaire ne sera pas supprimé : il sera relié au dossier principal et conservé. Les allergies, antécédents et directives écrits sur sa fiche s’ajoutent à ceux du dossier principal : relisez-les ensuite. La fusion n’est pas annulable depuis l’application.',
+      'Le dossier secondaire ne sera pas supprimé : il sera relié au dossier principal et conservé. Les allergies, antécédents, directives et notes écrits sur sa fiche s’ajoutent à ceux du dossier principal, et ses autres réponses (téléphone, adresse, personne à prévenir, couverture, mère…) comblent ce que la fiche principale laisse vide : relisez-les ensuite. La fusion n’est pas annulable depuis l’application.',
     mergeConfirmTitle: 'Fusionner ces deux dossiers ?',
     // {duplicate}, {survivor}: name and record number
     mergeConfirmMessage:

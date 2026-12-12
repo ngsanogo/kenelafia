@@ -15,7 +15,7 @@ import { nowIso } from '@/core/clock'
 /**
  * Household / foyer grouping, on sealed repositories (no key means nothing is encrypted and the
  * test proves nothing). `householdId` is an opaque shared key, so members are derived at read from
- * the in-memory index; merge is link-only, so an absorbed member drops out of the grouping.
+ * the in-memory index; a person stays in their household when their two records are merged.
  */
 
 let db: KenelafiaDB
@@ -110,11 +110,7 @@ describe('listHouseholdMembers', () => {
     expect(listHouseholdMembers(index, 'nope')).toEqual([])
   })
 
-  /**
-   * Merge is link-only: the survivor keeps its own household; the absorbed member's key freezes
-   * on the tombstone, so it drops out of the grouping.
-   */
-  it('drops a member absorbed by a merge, never repointing the group', async () => {
+  it('keeps a person in their household when the record that held it is absorbed', async () => {
     const staying = await repos.patients.create(
       draft('Traoré', ['Awa'], { householdId: 'h1', householdHead: true }),
       ctx,
@@ -127,9 +123,7 @@ describe('listHouseholdMembers', () => {
     await mergePatients(db, repos, survivor.id, duplicate.id, ctx)
 
     const index = await buildPatientIndex(db, kp)
-    // The duplicate is tombstoned (gone from the active index); the survivor kept its own empty
-    // household, so only the staying head remains in h1.
-    expect(listHouseholdMembers(index, 'h1').map((m) => m.id)).toEqual([staying.id])
+    expect(listHouseholdMembers(index, 'h1').map((m) => m.id)).toEqual([staying.id, survivor.id])
   })
 })
 

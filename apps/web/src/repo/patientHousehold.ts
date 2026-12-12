@@ -5,8 +5,8 @@ import type { PatientIndex } from './patientIndex'
 /**
  * Household grouping, resolved at read from the shared `householdId`: not a stored entity, its
  * members are computed from the key they share (as `patientFamily.ts` derives children from
- * `motherId`). `householdId` is an opaque group UUID with no merge-alias chain, so merge is
- * link-only — an absorbed member keeps its own key and drops out of the grouping.
+ * `motherId`). `householdId` is an opaque group UUID with no merge-alias chain: a merge gives the
+ * absorbed member's household to a survivor that has none, else the survivor keeps its own.
  *
  * Reads the in-memory index since `householdId` is sealed. Deceased and inactive members are
  * kept: a household is a factual grouping, not the active file.

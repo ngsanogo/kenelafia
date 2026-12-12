@@ -126,6 +126,23 @@ describe('mergeDisagreements', () => {
     ])
   })
 
+  it('names another person to call, or another cover: the merge keeps one of the two', () => {
+    expect(
+      fields(
+        {
+          emergencyContactName: 'Fatou',
+          trustedPersonName: 'Awa',
+          coverage: { type: 'self-pay' },
+        },
+        {
+          emergencyContactName: 'Issa',
+          trustedPersonName: 'Awa',
+          coverage: { type: 'amo', payer: 'CANAM' },
+        },
+      ),
+    ).toEqual([S.patient.emergencyContact, S.patient.coverage])
+  })
+
   it('says a death noted on one form alone, whichever it is: nothing carries it over', () => {
     expect(mergeDisagreements(form(), duplicateOf({ deceasedBoolean: true }))).toEqual([
       { field: S.patient.deceased, kept: 'Non', other: 'Oui' },

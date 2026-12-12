@@ -333,6 +333,64 @@ describe('mergePatients — non-destructive merge (real oracles)', () => {
       expect(half.rhesus).toBeUndefined()
     })
 
+    it('carries whom to call, where they live and who pays, where the survivor says nothing', async () => {
+      const only: Partial<Patient> = {
+        gender: 'female',
+        phone: '76 00 11 22',
+        village: 'Kati',
+        address: 'Rue 12',
+        emergencyContactName: 'Issa Traoré',
+        emergencyContactPhone: '66 00 11 22',
+        coverage: { type: 'amo', payer: 'CANAM', ratePercent: 80 },
+        householdId: 'h1',
+        householdHead: true,
+        adminNotes: 'Préfère le matin',
+      }
+      expect((await merged({ gender: 'unknown', phone: ' ' }, only)).survivor).toMatchObject(only)
+    })
+
+    it('keeps the survivor’s answer, and completes it only when the two agree', async () => {
+      const { survivor } = await merged(
+        {
+          phone: '66 33 44 55',
+          village: 'kati',
+          emergencyContactName: 'Fatou Traoré',
+          bloodGroup: 'O',
+        },
+        {
+          phone: '76 00 11 22',
+          village: 'Kati',
+          address: 'Rue 12',
+          emergencyContactName: 'Issa Traoré',
+          emergencyContactPhone: '66 00 11 22',
+          bloodGroup: 'O',
+          rhesus: 'positive',
+        },
+      )
+      expect(survivor).toMatchObject({
+        phone: '66 33 44 55',
+        village: 'kati',
+        address: 'Rue 12',
+        emergencyContactName: 'Fatou Traoré',
+        rhesus: 'positive',
+      })
+      // Another person's number beside the name of the one to call would be worse than none.
+      expect(survivor.emergencyContactPhone).toBeUndefined()
+    })
+
+    it('carries the mother, unless the survivor’s own birth date rules her out', async () => {
+      const mother = await repos.patients.create(
+        draft('Coulibaly', ['Mariam'], { gender: 'female', birthDate: '1970-01-01' }),
+        ctx,
+      )
+      const child = { birthDate: '1995-01-01', motherId: mother.id }
+      expect((await merged({ birthDate: '1995-01-01' }, child)).survivor.motherId).toBe(mother.id)
+
+      const tooOld = await merged({ birthDate: '1971-01-01' }, child)
+      expect(tooOld.survivor.motherId).toBeUndefined()
+      expect((await repos.patients.listActive()).map((p) => p.id)).toContain(tooOld.survivor.id)
+    })
+
     it('says them once when a merge cut before its last write is done again', async () => {
       const primary = await repos.patients.create(
         draft('Traoré', ['Awa'], { allergiesSummary: 'Iode' }),

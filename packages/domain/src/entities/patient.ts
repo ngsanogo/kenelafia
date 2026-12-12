@@ -212,8 +212,8 @@ export interface Patient extends SyncMeta {
    * and repository `assertWrite` for every create/update that touches the field — male "mother",
    * inverted birth order, and extreme maternal age are refused before the journalled write.
    *
-   * Resolved THROUGH merge, never repointed. `mergePatients` leaves references untouched
-   * (union-at-read): a `motherId` pointing at a record later absorbed into another still
+   * Resolved THROUGH merge, never repointed. `mergePatients` leaves the children's references
+   * untouched, and gives a survivor without a mother the absorbed record's: a `motherId` pointing at a record later absorbed into another still
    * reaches the survivor via `resolveMerged`, and a mother finds her children by scanning the
    * `mergedAliasIds` of her own id. Sealed at rest like every nominative field.
    */
@@ -228,9 +228,8 @@ export interface Patient extends SyncMeta {
    *
    * This is an OPAQUE group id, NOT a patient reference: it is never run through `resolveMerged` /
    * `mergedAliasIds` (those translate patient ids across a merge chain, meaningless for a group key).
-   * Merge is link-only, so a member absorbed into another record keeps its own `householdId` and the
-   * loser's freezes on the tombstone — a merged-away member simply drops out of the grouping, exactly
-   * as it would from its mother's children. Cleared with `''` (a real change), never `undefined`.
+   * A merge fills the survivor's household from the absorbed record where the survivor has none, so the
+   * person stays in their household; where both have one, the survivor's stands. Cleared with `''` (a real change), never `undefined`.
    * Sealed at rest; a raw Dexie scan cannot see it, so grouping runs on the in-memory index like name
    * search does.
    */
