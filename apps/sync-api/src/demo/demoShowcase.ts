@@ -727,6 +727,7 @@ function showcaseConfig(facility: ShowcaseFacility): Record<string, unknown> {
   // Typed, so a misspelt policy field fails the build instead of making the policy unreadable.
   const booking: BookingPolicy = {
     ...DEFAULT_BOOKING_POLICY,
+    enabled: true,
     directoryListed: true,
     presentation: facility.presentation,
     ...(facility.accessInfo ? { accessInfo: facility.accessInfo } : {}),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ENTITY_KIND_MODULE,
   CONSULTATION_PRACTICE_FLAGS,
+  PILOT_PRACTICE_FLAGS,
   MODULE_IDS,
   SELLABLE_MODULE_IDS,
   SYNCABLE_ENTITY_KINDS,
@@ -22,6 +23,19 @@ describe('resolveModuleFlags', () => {
       expect(flags[id], id).toBe(expected)
     }
     expect(flags.pharmacy).toBe(false)
+  })
+
+  it('a new facility starts as the pilot practice, without the patient account or a frozen module', () => {
+    expect(PILOT_PRACTICE_FLAGS).toEqual({
+      record: true,
+      agenda: true,
+      prescription: true,
+      reports: true,
+      billing: true,
+    })
+    for (const id of ['portal', 'pharmacy', 'imaging', 'analytics', 'research'] as const) {
+      expect(PILOT_PRACTICE_FLAGS[id]).not.toBe(true)
+    }
   })
 
   it('an explicit site runs only what was turned on, and the file follows the dossier or the agenda', () => {

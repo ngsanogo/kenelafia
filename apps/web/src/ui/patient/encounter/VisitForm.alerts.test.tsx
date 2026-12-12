@@ -19,6 +19,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Encounter, Patient, User } from '@kenelafia/domain/entities'
 import type { FormDefinition } from '@kenelafia/domain/forms'
+import { S } from '@/i18n'
 import { VisitForm } from './VisitForm'
 
 vi.mock('@/forms/FormRenderer', () => ({
@@ -82,6 +83,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.unstubAllEnvs()
   cleanup()
   db.close()
   await Dexie.delete(dbName)
@@ -153,5 +155,14 @@ describe('VisitForm — antenatal alerts only in a pregnancy', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/Âge maternel 46 ans/)).toBeInTheDocument()
     expect(screen.queryByText(/tension artérielle élevée/)).toBeNull()
+  })
+
+  it('records the pressure and does not interpret it when this build hides decision support', async () => {
+    vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'true')
+    const { patient, encounter } = await generalVisitOf('male')
+    renderVisit(patient, encounter)
+    expect(await screen.findByText(S.encounter.decisionSupportOff)).toBeInTheDocument()
+    await typeBloodPressure(165, 95)
+    expect(screen.queryByText(/tension artérielle élevée|éclampsie/)).toBeNull()
   })
 })

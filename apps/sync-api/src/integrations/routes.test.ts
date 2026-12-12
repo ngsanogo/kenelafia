@@ -17,7 +17,7 @@ import {
 import { createApp } from '../app.js'
 import { manageCancel } from '../booking/manage.js'
 import { publicBook } from '../booking/service.js'
-import { seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
+import { bookableSiteConfig, seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
 import { enrollRateLimiter } from '../runtime/rateLimit.js'
 import { bindDeviceToRole, openTestPool, syncAuthHeaders } from '../sync/testHelpers.js'
 import { emitIntegrationEvent, listEvents, type EventPage } from './service.js'
@@ -313,8 +313,8 @@ describe('events feed', () => {
    */
   async function patientBooks(admin: FacilityAdmin, patient: BookingIdentity): Promise<string> {
     await pool.query(
-      `UPDATE sites SET config = COALESCE(config, '{}'::jsonb) || '{"timeZone":"UTC"}' WHERE id = $1`,
-      [admin.siteId],
+      `UPDATE sites SET config = COALESCE(config, '{}'::jsonb) || $2::jsonb WHERE id = $1`,
+      [admin.siteId, JSON.stringify(bookableSiteConfig())],
     )
     const motiveId = await seedBookableClinician(pool, admin.siteId, admin.userId)
     const booked = await publicBook(pool, admin.siteId, {

@@ -146,7 +146,7 @@ describe('platform operator session', () => {
 })
 
 describe('platform provisioning API', () => {
-  it('creates an unverified site as a consultation practice, with its bootstrap admin and installation key, and journals it', async () => {
+  it('creates an unverified site as the pilot practice, with its bootstrap admin and installation key, and journals it', async () => {
     const token = await signIn()
     const request = siteRequest()
 
@@ -158,7 +158,7 @@ describe('platform provisioning API', () => {
     expect(body.installationKey.length).toBeGreaterThan(20)
     expect(body.site).toMatchObject({
       verified: false,
-      entitlements: ['agenda', 'billing', 'portal', 'prescription', 'record', 'reports'],
+      entitlements: ['agenda', 'billing', 'prescription', 'record', 'reports'],
     })
     expect(await auditActions(body.site.siteId)).toEqual(['site.create'])
   })

@@ -54,9 +54,9 @@ export function inspectProdEnv(env) {
   if (get('VITE_DEMO_BOOTSTRAP') === 'true') {
     findings.push('VITE_DEMO_BOOTSTRAP=true is a demo stack switch.')
   }
-  if (get('VITE_DISABLE_CLINICAL_SAFETY') === 'true') {
+  if (get('VITE_DISABLE_CLINICAL_SAFETY') === 'false') {
     findings.push(
-      'VITE_DISABLE_CLINICAL_SAFETY=true turns prescription safety off. It belongs in a recorded medical-director decision, not a silent production env.',
+      'VITE_DISABLE_CLINICAL_SAFETY=false turns unvalidated decision support on. It ships only with a clinician sign-off, not as a silent production env.',
     )
   }
   if (get('VITE_E2E_ENROLLMENT') === 'true') {

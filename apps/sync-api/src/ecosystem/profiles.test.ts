@@ -11,7 +11,7 @@ import { createApp } from '../app.js'
 import { ecosystemReadRateLimiter, ecosystemWriteRateLimiter } from '../runtime/rateLimit.js'
 import { createPool, databaseUrl, runMigrations } from '../db/db.js'
 import { requireDatabase } from '../test/support.js'
-import { seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
+import { bookableSiteConfig, seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
 import { ECOSYSTEM_SESSION_HEADER, mintEcosystemSession } from './session.js'
 import { createProfile } from './profiles.js'
 
@@ -48,8 +48,8 @@ describe('the people an account books for', () => {
     siteId = `prof-${randomUUID().slice(0, 8)}`
     await pool.query(
       `INSERT INTO sites (id, name, code_prefix, status, verified_at, config)
-       VALUES ($1, 'Cabinet Proches', 'PRO', 'active', now(), '{"timeZone":"UTC"}')`,
-      [siteId],
+       VALUES ($1, 'Cabinet Proches', 'PRO', 'active', now(), $2::jsonb)`,
+      [siteId, JSON.stringify(bookableSiteConfig())],
     )
     await pool.query(
       `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)

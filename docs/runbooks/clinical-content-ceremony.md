@@ -21,19 +21,18 @@ sign-off: a production-purpose public key must verify the pack.
 Demo, E2E enrollment, and `VITE_ALLOW_DRAFT_CONTENT=true` builds keep using the development
 anchor via `allowsDraftClinicalContentBoot()` — that is intentional.
 
-## Option B — disable CDS instead of signing
+## Decision support is off in the image
 
-If a medical director chooses **not** to validate the pack before first patients, the production
-image must not run the unvalidated prescription-safety engine. Build/release with:
+The image that ships sets `VITE_DISABLE_CLINICAL_SAFETY=true`
+([`apps/web/Dockerfile`](../../apps/web/Dockerfile), [ADR 0018](../adr/0018-a-new-facility-starts-quiet.md)).
+Prescription findings, thresholds on a vital or a visit, growth bands, and a risk level written
+when an antenatal visit closes do not run. A value that cannot be a measurement is still refused.
+The next date the facility's own antenatal calendar proposes is still filled in.
 
-```bash
-# docker build / bake
---build-arg VITE_DISABLE_CLINICAL_SAFETY=true
-```
-
-Default is `false` ([`apps/web/Dockerfile`](../../apps/web/Dockerfile)). Record the decision in
-[`residual-acceptance.md`](../compliance/residual-acceptance.md). Prefer Option A (signed pack +
-production anchor) as soon as clinical validation exists; Option B is a stopgap, not a destination.
+A build sets the argument to `false` only after a clinician has signed the rules that build would
+show. Record that choice in [`residual-acceptance.md`](../compliance/residual-acceptance.md). One
+family at a time: the argument is the whole engine today, and a later change stops reading it for
+the family that was signed. It is not a checkbox in the facility's settings.
 
 ## Roles
 

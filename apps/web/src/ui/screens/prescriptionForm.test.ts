@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   type DraftLine,
   canIssueLines,
@@ -189,6 +189,21 @@ describe('failedSafetyReadsNeeded — a failed read holds issuing only where a c
   it('a failed pregnancy read holds a drug with a pregnancy rule and nothing else', () => {
     expect(failedSafetyReadsNeeded([ibuprofen], { ...none, pregnancy: true }, 30)).toEqual(['pregnancy'])
     expect(failedSafetyReadsNeeded([free], { ...none, pregnancy: true }, 30)).toEqual([])
+  })
+
+  it('holds nothing when this build does not run the checks', () => {
+    vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'true')
+    try {
+      expect(
+        failedSafetyReadsNeeded(
+          [paracetamol],
+          { allergies: true, weight: true, pregnancy: true, activeTreatments: true },
+          30,
+        ),
+      ).toEqual([])
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 

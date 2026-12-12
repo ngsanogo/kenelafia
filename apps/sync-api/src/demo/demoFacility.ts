@@ -74,8 +74,10 @@ function demoPublicConfig(spec: DemoFacilitySpec): Record<string, unknown> {
     ...(bamako ? { latitude: 12.6402, longitude: -8.0187 } : {}),
     // Facility Settings cannot write moduleFlags — the demo server must entitle them.
     moduleFlags: { ...DEMO_MODULE_FLAGS },
+    // The demonstration opens booking itself. A facility that never saved a policy does not.
     booking: {
       ...DEFAULT_BOOKING_POLICY,
+      enabled: true,
       directoryListed: true,
       paymentMethods: ['cash', 'mobile-money', 'insurance'],
       languages: ['fr', 'en'],
@@ -252,6 +254,7 @@ async function ensureDemoPublicListing(
     booking: {
       ...DEFAULT_BOOKING_POLICY,
       ...(booking ?? {}),
+      enabled: true,
       directoryListed: true,
       paymentMethods: booking?.paymentMethods ?? ['cash', 'mobile-money', 'insurance'],
       languages: booking?.languages ?? ['fr', 'en'],

@@ -2500,6 +2500,8 @@ export const fr = {
     /** Under an empty required field: what to do, not only what is wrong. */
     fieldRequired: 'À renseigner pour terminer la consultation.',
     alertsLabel: 'Alertes cliniques',
+    decisionSupportOff:
+      'Les mesures sont enregistrées sans interprétation : aucun seuil n’est appliqué sur cette installation.',
     entryChecksLabel: 'Contrôle de la saisie',
     entryCheckLine: '{field} : {message}',
     /** The word beside a value an alert rule or an entry check flagged (never colour alone). */

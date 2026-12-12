@@ -285,10 +285,13 @@ If you change the contract and no test turns red, a test is missing.
   data) and consent-checked. Re-identifying a pseudonym is its own permission
   (`research:reidentify`), with a bounded purpose and a journal row.
 - **One product, modules as stored flags** (`packages/api-contract/src/modules.ts`,
-  [ADR 0011](docs/adr/0011-a-facility-buys-modules.md)). `patients` is derived from the
+  [ADR 0018](docs/adr/0018-a-new-facility-starts-quiet.md)). `patients` is derived from the
   record, the agenda, or the portal. Prescription, reports, billing, and the optional modules
   require the record. A config that does not say `moduleEntitlements: explicit` is the
-  consultation practice; a facility the platform creates is explicit. Facility settings refuse
+  consultation practice a facility saved before modules were sold apart still runs. A facility
+  the platform creates is explicit and starts as the pilot practice: record, agenda,
+  prescription, reports and billing. Online booking stays closed until that facility opens it.
+  The image that ships does not run unsigned decision support. Facility settings refuse
   `moduleFlags`. The server refuses a write to a module that is off, and the workstation takes
   that module's permissions off the session. A module's code must not break the paths that stay
   entitled when it is off.

@@ -450,15 +450,15 @@ describe('PlatformConsoleScreen', () => {
       currency: 'EUR',
       codePrefix: 'CHZ',
       bootstrapAdmin: { name: 'Awa Diallo', username: 'awa' },
-      // The consultation practice is ticked to start with.
-      moduleFlags: {
-        record: true,
-        agenda: true,
-        portal: true,
-        prescription: true,
-        reports: true,
-        billing: true,
-      },
+    })
+    expect(api.createPlatformSite.mock.calls[0][0].moduleFlags).toEqual({
+      record: true,
+      agenda: true,
+      prescription: true,
+      reports: true,
+      billing: true,
+    })
+    expect(api.createPlatformSite.mock.calls[0][0]).toMatchObject({
       leadId: lead().id,
       subscription: {
         planId: null,

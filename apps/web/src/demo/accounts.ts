@@ -50,6 +50,7 @@ export async function ensureDemoSiteConfig(
         : {
             booking: {
               ...DEFAULT_BOOKING_POLICY,
+              enabled: true,
               directoryListed: true,
               presentation: copy.publicPresentation,
               accessInfo: copy.publicAccess,

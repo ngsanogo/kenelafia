@@ -6,6 +6,7 @@ import { latestPatientVitals } from '@/repo/patientSummary'
 import type { PatientVitalsSummary } from '@kenelafia/domain/vitalsSummary'
 import { unlistedAllergySummary } from '@/clinical/allergySummary'
 import { bloodPressureAlertLevel, vitalAlertLevels } from '@/clinical/vitalAlerts'
+import { clinicalSafetyDisabled } from '@/demo/config'
 import type { AlertLevel } from '@/clinical/types'
 import { listPregnancies } from '@/repo/pregnancy'
 import { listActivePatientAllergies } from '@/repo/allergies'
@@ -187,7 +188,7 @@ export function PatientClinicalContextLine({
   const otherPartsUnreadable = failed.some((f) => f !== 'allergies')
 
   const alertLevels =
-    vitals != null
+    vitals != null && !clinicalSafetyDisabled()
       ? vitalAlertLevels(vitals, {
           birthDate: patient.birthDate,
           sex: patient.gender,

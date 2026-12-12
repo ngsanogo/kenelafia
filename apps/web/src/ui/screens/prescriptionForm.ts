@@ -10,6 +10,7 @@ import { getIntlLocaleTag } from '@/i18n/locale'
 import type { MedicationCatalogItem } from '@kenelafia/domain/prescriptionCatalog'
 import { catalogMedicationLabel } from '@/ui/pharmacy/medicationText'
 import { checkPrescriptionSafety } from '@kenelafia/domain/prescriptionSafety'
+import { clinicalSafetyDisabled } from '@/demo/config'
 
 /**
  * Pure form helpers for the prescription screen (no React, no I/O) — bridges the editable draft rows
@@ -265,6 +266,7 @@ export function failedSafetyReadsNeeded(
   failed: SafetyReadFailures,
   ageYears: number | undefined,
 ): (keyof SafetyReadFailures)[] {
+  if (clinicalSafetyDisabled()) return []
   const needed: (keyof SafetyReadFailures)[] = []
   if (lines.length === 0) return needed
   if (failed.allergies) needed.push('allergies')

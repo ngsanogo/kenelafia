@@ -2426,6 +2426,8 @@ export const encounter: Strings['encounter'] = {
   rankWindow: '{saMin}–{saMax} weeks',
   fieldRequired: 'Fill this in to finish the encounter.',
   alertsLabel: 'Clinical alerts',
+  decisionSupportOff:
+    'Measurements are recorded without interpretation: no threshold is applied on this installation.',
   entryChecksLabel: 'Entry checks',
   entryCheckLine: '{field}: {message}',
   levelCritical: 'Critical threshold',

@@ -182,7 +182,7 @@ export function NewPrescriptionForm({
     [lines],
   )
   const findings = useMemo(() => {
-    // Go-live Option B — see clinicalSafetyDisabled() / VITE_DISABLE_CLINICAL_SAFETY.
+    // The image that ships leaves this empty. See clinicalSafetyDisabled().
     if (clinicalSafetyDisabled()) return []
     return checkPrescriptionSafety(
       completeLines,

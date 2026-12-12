@@ -13,7 +13,7 @@ and [`dpia.md`](dpia.md).
 | Residual | Accepted by (name / role) | Date | Comment |
 | --- | --- | --- | --- |
 | Host is a trusted processor (SYNC_PAYLOAD_SECRET reads all tenants) — R1 | | | |
-| CDS advisory / overridable (or CDS disabled via `VITE_DISABLE_CLINICAL_SAFETY`) | Medical director | | |
+| Decision support left off (the image default), or turned on after sign-off | Medical director | | |
 | Charts shared across the facility (no caseload) | | | |
 | RustFS 1.x on the health path (keep / replace decision) | | | |
 | Secrets in process environment (mode 600 + FDE required on host) | | | |
@@ -24,5 +24,5 @@ and [`dpia.md`](dpia.md).
 **RustFS decision (circle one):** keep with pin + review cadence · replace before go-live  
 Replacement target / ticket: ________
 
-**CDS path (circle one):** pack signed under production anchor · CDS disabled (`VITE_DISABLE_CLINICAL_SAFETY=true`)  
+**CDS path (circle one):** left off (the image default) · pack signed under a production anchor and the build shows the rules  
 Ceremony or build flag evidence: ________

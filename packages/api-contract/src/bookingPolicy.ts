@@ -33,9 +33,12 @@ export const BOOKING_CUTOFF_MAX_HOURS = 72
 export const BOOKING_TEXT_MAX = 1000
 export const BOOKING_LANGUAGES_MAX = 12
 
-/** What a facility that never opened its booking settings gets. */
+/**
+ * What a facility that never opened its booking settings gets. Online booking stays closed
+ * until the facility saves a policy that opens it; the directory stays unlisted.
+ */
 export const DEFAULT_BOOKING_POLICY: BookingPolicy = {
-  enabled: true,
+  enabled: false,
   horizonDays: 30,
   minLeadMinutes: 60,
   cancelCutoffHours: 2,

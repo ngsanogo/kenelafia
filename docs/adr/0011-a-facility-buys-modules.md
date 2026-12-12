@@ -1,7 +1,7 @@
 # 0011. A facility buys modules
 
 - Date: 2026-12-11
-- Status: Accepted
+- Status: Superseded by 0018
 
 ## Context
 
