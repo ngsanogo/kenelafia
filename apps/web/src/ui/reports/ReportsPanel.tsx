@@ -177,6 +177,7 @@ export function ReportsPanel({
       purpose: active.purpose,
       recipient,
       allergies,
+      allergiesSummary: patient.allergiesSummary,
       prescriptions,
       externalTreatments: external.map((s) =>
         s.dosage ? `${externalTreatmentLabel(s)} — ${s.dosage}` : externalTreatmentLabel(s),

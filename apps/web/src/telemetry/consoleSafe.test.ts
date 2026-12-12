@@ -49,10 +49,10 @@ describe('consoleSafe — production', () => {
     vi.stubEnv('DEV', false)
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    warnFailure('quiet.patient.allergyBadge', new SealedRecordLockedError())
+    warnFailure('quiet.patient.billingBadge', new SealedRecordLockedError())
 
     const logged = everythingLogged(spy)
-    expect(logged).toContain('quiet.patient.allergyBadge')
+    expect(logged).toContain('quiet.patient.billingBadge')
     expect(logged).not.toContain(PHI.entityId)
   })
 

@@ -629,6 +629,29 @@ describe('clinical screens — main path (#74)', () => {
     confirm.mockRestore()
   })
 
+  it('names the allergies to the prescriber, and says which one is not checked', async () => {
+    listActivePrescriptions.mockResolvedValue([])
+    listActivePatientAllergies.mockResolvedValue([{ id: 'a1', allergenLabel: 'Latex' }])
+    patientsById[keita.id] = { ...keita, allergiesSummary: 'Pénicilline (choc)' }
+    try {
+      render(
+        <PrescriptionScreen
+          {...screenProps}
+          intent={{ kind: 'new-prescription', patientId: keita.id }}
+        />,
+      )
+      expect(await screen.findByText(/^Latex/)).toBeInTheDocument()
+      expect(screen.getByRole('list', { name: S.patient.allergies })).toHaveTextContent(
+        'Latex,Pénicilline (choc)',
+      )
+      expect(
+        screen.getByText(fmt(S.prescription.safetyFreeTextAllergy, { allergy: 'Pénicilline (choc)' })),
+      ).toBeInTheDocument()
+    } finally {
+      patientsById[keita.id] = keita
+    }
+  })
+
   it('holds issuing while the allergy read has failed, and releases it after a successful retry', async () => {
     listActivePrescriptions.mockResolvedValue([])
     listActivePatientAllergies.mockRejectedValue(new Error('IndexedDB read failed'))

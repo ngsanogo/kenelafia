@@ -22,6 +22,7 @@ export function PatientDetailClinicalTab({
   pregnancyDossier,
   loadShared,
   askShared,
+  onRecordChanged,
   onOpenEncounter,
   onNavigateTarget,
 }: {
@@ -29,9 +30,11 @@ export function PatientDetailClinicalTab({
   session: Session
   site: SiteSingleton
   patient: Patient
-  pregnancyDossier?: (p: Patient) => React.ReactNode
+  pregnancyDossier?: (p: Patient, onRecordChanged: () => void) => React.ReactNode
   loadShared: () => Promise<SharedRecord>
   askShared: (reason: string) => Promise<unknown>
+  /** A panel wrote what the identity band shows. */
+  onRecordChanged: () => void
   onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
   onNavigateTarget: (target: UnifiedTimelineTarget) => void
 }) {
@@ -51,7 +54,7 @@ export function PatientDetailClinicalTab({
       ) : null}
       {/* Pregnancy detail first: calendar / carnet / visits belong with the slower clinical lists
 , not under the start-care CTA on Résumé. */}
-      {pregnancyDossier ? pregnancyDossier(patient) : null}
+      {pregnancyDossier ? pregnancyDossier(patient, onRecordChanged) : null}
       {sessionCan(session, 'clinical:read') ? (
         <PatientHistoryPanel rt={rt} patientId={patient.id} onOpenEncounter={openEncounterById} />
       ) : null}
@@ -60,6 +63,7 @@ export function PatientDetailClinicalTab({
           rt={rt}
           session={session}
           patientId={patient.id}
+          onChanged={onRecordChanged}
           onOpenEncounter={openEncounterById}
         />
       ) : null}

@@ -32,11 +32,14 @@ import { encounterListAccessForSession } from '@/repo/clinical'
 import { quietCatch } from '@/ui/shell/quietCatch'
 import { ChartSkeleton } from '@/ui/common/ListSkeleton'
 import { useLoadable } from '@/ui/common/useLoadable'
-import { countActivePatientAllergies } from '@/repo/allergies'
 import { patientBillingTabBadgeCount, patientCashQueueSummary } from '@/repo/cashQueue'
 import { linkPatientAccount, loadSharedRecord, requestSharedRecordAccess } from '@/api/facility'
 import { EcosystemPatientLink } from '@/ecosystem/EcosystemPatientLink'
-import { PatientClinicalContextLine, usePatientClinicalContext } from './PatientClinicalContextLine'
+import {
+  PatientClinicalContextLine,
+  clinicalContextAllergyCount,
+  usePatientClinicalContext,
+} from './PatientClinicalContextLine'
 import { OpenVisitBanner } from './OpenVisitBanner'
 import { useMediaQuery } from '@/ui/common/useMediaQuery'
 import { listPatientAppointments } from '@/repo/appointments'
@@ -78,9 +81,9 @@ export function PatientDetail({
   onBack: () => void
   onOpenPatient: (id: string) => void
   /** Visit launcher + slim pregnancy strip for the Résumé tab. */
-  clinical?: (p: Patient) => React.ReactNode
+  clinical?: (p: Patient, onRecordChanged: () => void) => React.ReactNode
   /** Full pregnancy panel (calendar, carnet, visits, history) for the Dossier tab. */
-  pregnancyDossier?: (p: Patient) => React.ReactNode
+  pregnancyDossier?: (p: Patient, onRecordChanged: () => void) => React.ReactNode
   onStartAppointment: (appointment: Appointment, patient: Patient, programId: ProgramId) => void
   onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
   /** The tab to open on; by default Résumé for a clinical reader, Identité for anyone else. */
@@ -90,12 +93,11 @@ export function PatientDetail({
   // Résumé holds only clinical panels: the desk and the till open on who the person is, not on a
   // wall of "your role does not allow this action".
   const [tab, setTab] = useState<PatientTab>(initialTab ?? (clinicalReader ? 'resume' : 'identity'))
-  const [hasOngoingPregnancy, setHasOngoingPregnancy] = useState(false)
   const [obstetric, setObstetric] = useState<ObstetricKnowledge>('pending')
-  const [activeAllergyCount, setActiveAllergyCount] = useState(0)
+  const [recordChanges, setRecordChanges] = useState(0)
   const [billingBadge, setBillingBadge] = useState(0)
   const [cardOpen, setCardOpen] = useState(false)
-  const clinicalContext = usePatientClinicalContext(rt, patientId)
+  const clinicalContext = usePatientClinicalContext(rt, patientId, recordChanges)
   const chartWide = useMediaQuery('(min-width: 40rem)', true)
 
   const loadPatient = useCallback(
@@ -128,10 +130,8 @@ export function PatientDetail({
 
   const refreshSoftReads = useCallback(() => {
     refreshBillingBadge()
-    // The pregnancy and allergy flags are clinical: a reader without the record has none to show.
     if (!clinicalReader) return
-    // Pregnancy badge is soft-fail (a missing badge is not a missing chart). The Delivery tab
-    // is the opposite: a failed read must not hide a labour, so `unreadable` keeps the tab.
+    // A failed read must not hide a labour: `unreadable` keeps the Delivery tab.
     // `pending` is reset when the patient changes (below), not on every reload — an appointment
     // refresh must not blink the tab off a chart that already has a birth.
     void Promise.all([
@@ -144,25 +144,25 @@ export function PatientDetail({
         () => ({ ok: false as const }),
       ),
     ]).then(([pregnancies, deliveries]) => {
-      if (pregnancies.ok) {
-        setHasOngoingPregnancy(pregnancies.rows.some((pr) => pr.status === 'ongoing'))
-      }
       if (!pregnancies.ok || !deliveries.ok) {
         setObstetric('unreadable')
         return
       }
       setObstetric(pregnancies.rows.length > 0 || deliveries.rows.length > 0 ? 'present' : 'absent')
     })
-    void countActivePatientAllergies(rt.db, rt.repos, patientId)
-      .then(setActiveAllergyCount)
-      .catch(quietCatch('patient.allergyBadge'))
   }, [rt, patientId, refreshBillingBadge, clinicalReader])
+
+  /** A panel of this chart wrote to the record: the identity band and the tabs follow. */
+  const onRecordChanged = useCallback(() => {
+    setRecordChanges((n) => n + 1)
+    refreshSoftReads()
+  }, [refreshSoftReads])
 
   const reload = useCallback(() => {
     void reloadPatient()
     void reloadAppointments()
-    refreshSoftReads()
-  }, [reloadPatient, reloadAppointments, refreshSoftReads])
+    onRecordChanged()
+  }, [reloadPatient, reloadAppointments, onRecordChanged])
 
   useEffect(() => {
     setObstetric('pending')
@@ -294,8 +294,9 @@ export function PatientDetail({
   const chartIdentityBand = (
     <PatientIdentityBanner
       patient={patient}
-      hasOngoingPregnancy={hasOngoingPregnancy}
-      activeAllergyCount={activeAllergyCount}
+      // Clinical flags: a reader without the record has none to show.
+      hasOngoingPregnancy={clinicalReader && clinicalContext.hasOngoingPregnancy}
+      activeAllergyCount={clinicalReader ? clinicalContextAllergyCount(clinicalContext) : 0}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {clinical && sessionCan(session, 'clinical:write') && !patient.mergedInto ? (
@@ -364,7 +365,7 @@ export function PatientDetail({
           site={site}
           patient={patient}
           clinical={clinical}
-          onAllergyCountChange={setActiveAllergyCount}
+          onRecordChanged={onRecordChanged}
           onOpenEncounter={onOpenEncounter}
           onNavigateTarget={navigateTimelineTarget}
         />
@@ -378,6 +379,7 @@ export function PatientDetail({
           pregnancyDossier={pregnancyDossier}
           loadShared={loadShared}
           askShared={askShared}
+          onRecordChanged={onRecordChanged}
           onOpenEncounter={onOpenEncounter}
           onNavigateTarget={navigateTimelineTarget}
         />

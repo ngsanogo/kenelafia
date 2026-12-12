@@ -47,12 +47,15 @@ export function PregnancySection({
   session,
   patient,
   onOpenEncounter,
+  onChanged,
   depth = 'full',
 }: {
   rt: AppRuntime
   session: Session
   patient: Patient
   onOpenEncounter: (encounter: Encounter, pregnancy: Pregnancy) => void
+  /** A pregnancy was opened, corrected or closed here. */
+  onChanged?: () => void
   depth?: 'summary' | 'full'
 }) {
   const [opening, setOpening] = useState(false)
@@ -135,6 +138,7 @@ export function PregnancySection({
           onSubmit={async (input) => {
             await openPregnancy(rt.db, rt.repos, patient.id, input, session.ctx)
             setOpening(false)
+            onChanged?.()
             await reload()
           }}
         />
@@ -157,6 +161,7 @@ export function PregnancySection({
           onSubmit={async (lmp) => {
             await correctLmp(rt.db, rt.repos, current.id, lmp, session.ctx, resolveTermDays(site))
             setCorrecting(false)
+            onChanged?.()
             await reload()
           }}
         />
@@ -168,6 +173,7 @@ export function PregnancySection({
           onSubmit={async (input) => {
             await closePregnancy(rt.db, rt.repos, current.id, input, session.ctx)
             setClosing(false)
+            onChanged?.()
             await reload()
           }}
         />

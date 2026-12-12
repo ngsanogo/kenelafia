@@ -17,7 +17,6 @@ import type { FormDefinition } from '@kenelafia/domain/forms'
 import { S } from '@/i18n'
 import { VisitForm } from './VisitForm'
 
-vi.mock('@/ui/patient/EncounterPatientStrip', () => ({ EncounterPatientStrip: () => null }))
 vi.mock('@/ui/attachments/EncounterAttachmentsPanel', () => ({ EncounterAttachmentsPanel: () => null }))
 vi.mock('@/ui/shell/ClinicalContentWarning', () => ({ ClinicalContentWarning: () => null }))
 vi.mock('@/ui/reports/ReportsPanel', () => ({ ReportsPanel: () => null }))
@@ -137,6 +136,10 @@ describe('VisitForm — allergies typed in a visit reach the list prescribing ch
     expect(checkPrescriptionSafety([amoxicillin()], listed).map((f) => f.kind)).toEqual([
       'allergy-class',
     ])
+    // The band above the visit says it at once: it is what the prescriber keeps in view.
+    const band = screen.getByRole('region', { name: S.patient.identityBand })
+    expect(await within(band).findByText('Pénicilline')).toBeInTheDocument()
+    expect(within(band).getByText(S.patient.flagAllergy)).toBeInTheDocument()
     // Wait for draft save before teardown closes the DB.
     await screen.findByText(/Brouillon enregistré/)
   })

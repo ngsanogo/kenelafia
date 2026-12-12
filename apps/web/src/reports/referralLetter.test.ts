@@ -59,6 +59,24 @@ describe('buildReportLetter', () => {
     ])
   })
 
+  it('carries the allergy the chart holds only as free text', () => {
+    const allergiesOf = (allergiesSummary: string, ...allergies: AllergyIntolerance[]) =>
+      buildReportLetter({
+        purpose: 'referral',
+        recipient: 'Hôpital de district A',
+        allergies,
+        allergiesSummary,
+        prescriptions: [],
+        problems: [],
+      })?.allergies
+    expect(allergiesOf(' Pénicilline (choc) ')).toEqual(['Pénicilline (choc)'])
+    expect(allergiesOf('Pénicilline (choc)', allergy('Latex'))).toEqual(['Latex', 'Pénicilline (choc)'])
+    // The same allergy, already in the list: said once.
+    expect(allergiesOf('pénicilline (choc)', allergy('Pénicilline', 'Choc'))).toEqual([
+      'Pénicilline — Choc',
+    ])
+  })
+
   it('makes no letter block for a consultation report', () => {
     expect(
       buildReportLetter({

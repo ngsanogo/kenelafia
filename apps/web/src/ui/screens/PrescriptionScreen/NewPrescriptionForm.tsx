@@ -27,6 +27,7 @@ import { listActivePatientAllergies } from '@/repo/allergies'
 import { lastKnownWeightKg } from '@/repo/clinical'
 import { getCurrentPregnancy } from '@/repo/pregnancy'
 import { ageYears } from '@kenelafia/domain/birthDate'
+import { unlistedAllergySummary } from '@/clinical/allergySummary'
 import { gestationalAge } from '@/clinical/obstetric'
 import { checkPrescriptionSafety, hasBlockingFinding } from '@kenelafia/domain/prescriptionSafety'
 import { signedDrugInteractions } from '@/clinical/signedSafetyCatalog'
@@ -39,6 +40,7 @@ import {
   type MedicationCatalogItem,
 } from '@kenelafia/domain/prescriptionCatalog'
 import { formatPatientName } from '@/ui/patient/patientLabels'
+import { PatientAllergyNames } from '@/ui/patient/PatientClinicalContextLine'
 import { PatientIdentityBanner } from '@/ui/patient/PatientIdentityBanner'
 import { SafetyPanel } from '@/ui/settings/SafetyPanel'
 import {
@@ -145,6 +147,9 @@ export function NewPrescriptionForm({
   const pregnancyRead = useLoadable(loadPregnancy)
   const activeTreatmentsRead = useLoadable(loadActiveTreatments)
   const allergies = allergyRead.data ?? NO_ALLERGIES
+  // Once the list has answered: before that, a text that repeats it would look unchecked.
+  const uncheckedAllergy =
+    selected && allergyRead.data ? unlistedAllergySummary(selected, allergyRead.data) : undefined
   const weightKg = weightRead.data?.kg
   const pregnancy = pregnancyRead.data?.pregnancy
   const ongoingLines = activeTreatmentsRead.data ?? NO_ONGOING_LINES
@@ -270,7 +275,11 @@ export function NewPrescriptionForm({
             patient={selected}
             hasOngoingPregnancy={pregnancy !== undefined}
             activeAllergyCount={allergies.length}
-          />
+          >
+            <div className="mt-2 text-sm">
+              <PatientAllergyNames patient={selected} allergies={allergies} />
+            </div>
+          </PatientIdentityBanner>
           <SectionHeading
             size="lg"
             title={
@@ -361,6 +370,12 @@ export function NewPrescriptionForm({
               <Button className="mt-2" onPress={retrySafetyReads}>
                 <RefreshCw size={16} aria-hidden /> {S.prescription.safetyReadRetry}
               </Button>
+            </Alert>
+          ) : null}
+
+          {uncheckedAllergy ? (
+            <Alert tone="warn" icon={<AlertTriangle size={16} aria-hidden />}>
+              {fmt(S.prescription.safetyFreeTextAllergy, { allergy: uncheckedAllergy })}
             </Alert>
           ) : null}
 
