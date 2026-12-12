@@ -13,7 +13,7 @@ import { listPatientAllergies } from './allergies'
 import { listPatientImagingOrders } from './imaging'
 import { listPatientImmunizations } from './immunizations'
 import { listPatientConditions } from './conditions'
-import type { MedicationLine } from '@kenelafia/domain/entities'
+import type { ImagingModality, MedicationLine } from '@kenelafia/domain/entities'
 import { formatMedicationLabel } from '@kenelafia/domain/prescription'
 
 export const UNIFIED_TIMELINE_KINDS = [
@@ -43,8 +43,11 @@ export interface UnifiedTimelineEvent {
   at: string
   /** Stable tie-breaker (entity id). */
   sortId: string
+  /** Empty when an imaging request names neither a body site nor an indication. */
   title: string
   subtitle?: string
+  /** What an imaging request asks for, as a code: the screen puts it in words. */
+  modality?: ImagingModality
   status?: string
   encounterId?: string
   target: UnifiedTimelineTarget
@@ -181,8 +184,8 @@ export async function buildUnifiedClinicalTimeline(
             kind: 'imaging',
             at: order.orderedAt,
             sortId: order.id,
-            title: order.bodySite?.trim() || order.indication.trim() || order.modality,
-            subtitle: order.modality,
+            title: order.bodySite?.trim() || order.indication.trim(),
+            modality: order.modality,
             status: order.status,
             encounterId: order.encounterId,
             target: { type: 'imaging', id: order.id },

@@ -99,7 +99,7 @@ export function PatientReportsPanel({
   )
 
   if (reports.length === 0) {
-    return <p className="text-sm text-muted">{S.reports.none}</p>
+    return <p className="text-sm text-muted">{S.reports.nonePatient}</p>
   }
 
   return (

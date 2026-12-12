@@ -14,7 +14,12 @@ import {
 } from '@/repo/activity'
 import { buildActivityReport } from '@/reports/activity'
 import { publishActivityReport, type PublishedActivityReport } from '@/reports/activityPublish'
+import { staffNames } from '@/auth/practitioners'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { appointmentTypeLabel } from '@/ui/appointment/appointmentLabels'
+
+/** The report's key for visits with no clinician recorded (`reports/activity.ts`). */
+const UNASSIGNED = 'unassigned'
 
 /**
  * Activity dashboard: visits by day / clinician / type, average wait, patient no-shows
@@ -25,7 +30,11 @@ export function ActivityReportPanel({ rt, site }: { rt: AppRuntime; site: SiteSi
   const monthStart = today.slice(0, 8) + '01'
   const [start, setStart] = useState(monthStart)
   const [end, setEnd] = useState(today)
-  const [report, setReport] = useState<PublishedActivityReport | null>(null)
+  const [result, setResult] = useState<{
+    report: PublishedActivityReport
+    /** Account id → name, for the visits credited to each clinician. */
+    clinicianNames: ReadonlyMap<string, string>
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,20 +50,24 @@ export function ActivityReportPanel({ rt, site }: { rt: AppRuntime; site: SiteSi
       )
       // Suppression runs on the FINISHED report, after the period (and every other filter) has been
       // combined: the raw counts never reach the screen (SEC-EXP-4).
-      setReport(
-        publishActivityReport(
-          buildActivityReport({
-            siteName: site.name,
-            periodStart: start,
-            periodEnd: end,
-            encounters: encounters.map(encounterToActivitySlice),
-            appointments: appointments.map(appointmentToActivitySlice),
-            unavailabilities: unavailabilities.map(unavailabilityToActivitySlice),
-          }),
-        ),
+      const report = publishActivityReport(
+        buildActivityReport({
+          siteName: site.name,
+          periodStart: start,
+          periodEnd: end,
+          encounters: encounters.map(encounterToActivitySlice),
+          appointments: appointments.map(appointmentToActivitySlice),
+          unavailabilities: unavailabilities.map(unavailabilityToActivitySlice),
+        }),
       )
+      // The report credits visits to an account id; the reader needs the person's name.
+      const clinicianNames = await staffNames(
+        rt,
+        report.byClinician.rows.map((r) => r.key).filter((key) => key !== UNASSIGNED),
+      )
+      setResult({ report, clinicianNames })
     } catch {
-      setReport(null)
+      setResult(null)
       setError(S.activity.loadError)
     } finally {
       setBusy(false)
@@ -80,12 +93,18 @@ export function ActivityReportPanel({ rt, site }: { rt: AppRuntime; site: SiteSi
         </p>
       ) : null}
 
-      {report ? <ReportBody report={report} /> : null}
+      {result ? <ReportBody {...result} /> : null}
     </Card>
   )
 }
 
-function ReportBody({ report }: { report: PublishedActivityReport }) {
+function ReportBody({
+  report,
+  clinicianNames,
+}: {
+  report: PublishedActivityReport
+  clinicianNames: ReadonlyMap<string, string>
+}) {
   if (report.visitTotal === 0 && report.noShowCount === 0 && report.staffAbsenceWindows === 0) {
     return <p className="text-sm text-muted">{S.activity.empty}</p>
   }
@@ -133,12 +152,21 @@ function ReportBody({ report }: { report: PublishedActivityReport }) {
         </div>
       </dl>
 
-      <CountTable title={S.activity.byDay} counts={report.byDay} floor={report.floor} label={(k) => k} />
+      <CountTable
+        title={S.activity.byDay}
+        counts={report.byDay}
+        floor={report.floor}
+        label={formatRecordedDate}
+      />
       <CountTable
         title={S.activity.byClinician}
         counts={report.byClinician}
         floor={report.floor}
-        label={(k) => (k === 'unassigned' ? S.activity.unassigned : k)}
+        label={(k) =>
+          k === UNASSIGNED
+            ? S.activity.unassigned
+            : (clinicianNames.get(k) ?? S.activity.unknownClinician)
+        }
       />
       <CountTable
         title={S.activity.byType}
@@ -208,9 +236,10 @@ function CountTable({
   floor: number
   label: (key: string) => string
 }) {
-  const rows = counts.rows.map((r) => ({ label: label(r.key), value: String(r.count) }))
+  const rows = counts.rows.map((r) => ({ key: r.key, label: label(r.key), value: String(r.count) }))
   if (counts.other) {
     rows.push({
+      key: 'other-rolled-up',
       label: S.activity.otherRolledUp,
       value:
         'count' in counts.other ? String(counts.other.count) : fmt(S.activity.belowFloor, { floor }),
@@ -223,7 +252,7 @@ function CountTable({
       <Table caption={title} captionHidden>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.label} className={TR_CLASS}>
+            <tr key={r.key} className={TR_CLASS}>
               <td className={`${TD_CLASS} text-ink`}>{r.label}</td>
               <td className={`${TD_CLASS} text-right font-medium text-ink tabular-nums`}>{r.value}</td>
             </tr>

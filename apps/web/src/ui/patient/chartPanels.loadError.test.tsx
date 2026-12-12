@@ -199,7 +199,7 @@ describe('patient chart panels — read failure must not look empty (#30)', () =
       />,
     )
     expect(await screen.findByRole('alert')).toHaveTextContent(S.common.listLoadFailed)
-    expect(screen.queryByText(S.reports.none)).toBeNull()
+    expect(screen.queryByText(S.reports.nonePatient)).toBeNull()
   })
 
   it('PatientCertificatesPanel', async () => {

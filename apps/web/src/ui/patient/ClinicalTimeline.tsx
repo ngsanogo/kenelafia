@@ -19,6 +19,7 @@ import type { Session } from '@/auth/session'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
+import { modalityLabel } from '@/ui/imaging/imagingLabels'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { LINK_CLASS } from './registerParts'
 
@@ -37,6 +38,20 @@ const KIND_LABEL: Record<UnifiedTimelineKind, string> = {
 function kindsForSite(site: SiteSingleton | undefined): UnifiedTimelineKind[] {
   const imagingOn = site ? resolveModuleFlags(site).imaging === true : false
   return UNIFIED_TIMELINE_KINDS.filter((k) => k !== 'imaging' || imagingOn)
+}
+
+/** An event in words: an imaging request says what was asked for, then where. */
+function EventText({ event }: { event: UnifiedTimelineEvent }) {
+  const [main, detail] = event.modality
+    ? [modalityLabel(event.modality), event.title]
+    : [event.title, event.subtitle]
+  // One element: the link around it is a flex box, which drops the space before the dash.
+  return (
+    <span>
+      {main}
+      {detail ? <span className="text-muted"> — {detail}</span> : null}
+    </span>
+  )
 }
 
 /**
@@ -150,14 +165,10 @@ export function ClinicalTimeline({
                 <td className={TD_CLASS}>
                   {event.kind === 'visit' || onNavigateTarget ? (
                     <button type="button" onClick={() => void openEvent(event)} className={LINK_CLASS}>
-                      {event.title}
-                      {event.subtitle ? <span className="text-muted"> — {event.subtitle}</span> : null}
+                      <EventText event={event} />
                     </button>
                   ) : (
-                    <span>
-                      {event.title}
-                      {event.subtitle ? <span className="text-muted"> — {event.subtitle}</span> : null}
-                    </span>
+                    <EventText event={event} />
                   )}
                 </td>
               </tr>

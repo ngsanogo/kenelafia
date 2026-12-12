@@ -19,6 +19,26 @@ vi.mock('@/repo/activity', async (importOriginal) => {
   }
 })
 
+vi.mock('@/auth/practitioners', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/auth/practitioners')>()),
+  staffNames: async () => new Map([['dr-a', 'Dr Awa Sangaré']]),
+}))
+
+const ENCOUNTER = {
+  id: 'enc-1',
+  kind: 'Encounter',
+  patientId: 'p1',
+  status: 'finished',
+  periodStart: '2026-10-05',
+  createdAt: '2026-10-05T09:20:00.000Z',
+  type: { text: 'Consultation' },
+  performers: [{ practitionerId: 'dr-a', role: 'primary' }],
+  createdBy: 'dr-a',
+  updatedAt: '2026-10-05T09:20:00.000Z',
+  updatedAtHlc: 'x',
+  del: 0,
+}
+
 function site(): SiteSingleton {
   return { name: 'Cabinet Demo' } as SiteSingleton
 }
@@ -29,22 +49,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-10-14T10:00:00'))
   mocks.loadActivityReportSources.mockReset()
   mocks.loadActivityReportSources.mockResolvedValue({
-    encounters: [
-      {
-        id: 'enc-1',
-        kind: 'Encounter',
-        patientId: 'p1',
-        status: 'finished',
-        periodStart: '2026-10-05',
-        createdAt: '2026-10-05T09:20:00.000Z',
-        type: { text: 'Consultation' },
-        performers: [{ practitionerId: 'dr-a', role: 'primary' }],
-        createdBy: 'dr-a',
-        updatedAt: '2026-10-05T09:20:00.000Z',
-        updatedAtHlc: 'x',
-        del: 0,
-      },
-    ],
+    encounters: [ENCOUNTER],
     appointments: [
       {
         id: 'a1',
@@ -93,6 +98,26 @@ describe('ActivityReportPanel (RAP-01)', () => {
     expect(screen.getAllByText('< 5').length).toBeGreaterThan(0)
     expect(screen.getByText(/regroupés ou masqués/)).toBeInTheDocument()
     expect(screen.queryByText('dr-a')).not.toBeInTheDocument()
+  })
+
+  it('names the clinicians and writes the days out, never an account id', async () => {
+    mocks.loadActivityReportSources.mockResolvedValue({
+      encounters: ['dr-a', 'dr-gone'].flatMap((practitionerId) =>
+        Array.from({ length: 6 }, (_, i) => ({
+          ...ENCOUNTER,
+          id: `${practitionerId}-${i}`,
+          performers: [{ practitionerId, role: 'primary' }],
+        })),
+      ),
+      appointments: [],
+      unavailabilities: [],
+    })
+    render(<ActivityReportPanel rt={{} as AppRuntime} site={site()} />)
+    fireEvent.click(screen.getByRole('button', { name: S.activity.compute }))
+    expect(await screen.findByText('Dr Awa Sangaré')).toBeInTheDocument()
+    expect(screen.getByText(S.activity.unknownClinician)).toBeInTheDocument()
+    expect(screen.getByText('5 oct. 2026')).toBeInTheDocument()
+    expect(screen.queryByText(/dr-a|dr-gone|2026-10-05/)).not.toBeInTheDocument()
   })
 
   it('shows an alert when the load fails', async () => {

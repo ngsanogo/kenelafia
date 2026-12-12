@@ -94,14 +94,48 @@ const TERM_WEEKS = 39
 const IMAGING_PLAN: readonly {
   modality: ImagingModality
   bodySite: string
+  indication: string
+  /** The examination as a report names it. */
+  exam: string
   femaleOnly?: boolean
 }[] = [
-  { modality: 'radiography', bodySite: 'thorax' },
-  { modality: 'ultrasound', bodySite: 'abdomen' },
-  { modality: 'ct-scan', bodySite: 'crâne' },
-  { modality: 'mri', bodySite: 'rachis lombaire' },
-  { modality: 'mammography', bodySite: 'seins', femaleOnly: true },
-  { modality: 'other', bodySite: 'genou droit' },
+  {
+    modality: 'radiography',
+    bodySite: 'thorax',
+    indication: 'Toux persistante depuis trois semaines',
+    exam: 'Radiographie du thorax',
+  },
+  {
+    modality: 'ultrasound',
+    bodySite: 'abdomen',
+    indication: 'Douleurs abdominales répétées',
+    exam: 'Échographie de l’abdomen',
+  },
+  {
+    modality: 'ct-scan',
+    bodySite: 'crâne',
+    indication: 'Céphalées inhabituelles',
+    exam: 'Scanner du crâne',
+  },
+  {
+    modality: 'mri',
+    bodySite: 'rachis lombaire',
+    indication: 'Lombalgie persistante',
+    exam: 'IRM du rachis lombaire',
+  },
+  {
+    modality: 'mammography',
+    bodySite: 'seins',
+    indication: 'Dépistage',
+    exam: 'Mammographie des deux seins',
+    femaleOnly: true,
+  },
+  {
+    modality: 'other',
+    bodySite: 'genou droit',
+    indication: 'Douleur du genou droit',
+    exam: 'Examen du genou droit',
+  },
 ]
 
 /**
@@ -146,6 +180,19 @@ const ALLERGENS = [
  */
 const CHRONIC_DIAGNOSES = ['HTA-ESSENTIELLE', 'ASTHME', 'DIABETE-TYPE-2'] as const
 const ACUTE_DIAGNOSES = ['PALUDISME', 'RHINOPHARYNGITE', 'ANEMIE-FERRIPRIVE'] as const
+
+/** Why the patient came, in the words of the visit's diagnosis. */
+const VISIT_REASONS: Record<
+  (typeof CHRONIC_DIAGNOSES)[number] | (typeof ACUTE_DIAGNOSES)[number],
+  string
+> = {
+  'HTA-ESSENTIELLE': 'Contrôle de la tension',
+  ASTHME: 'Contrôle de l’asthme',
+  'DIABETE-TYPE-2': 'Contrôle de la glycémie',
+  PALUDISME: 'Fièvre et maux de tête',
+  RHINOPHARYNGITE: 'Nez qui coule et toux',
+  'ANEMIE-FERRIPRIVE': 'Fatigue',
+}
 
 const APPT_STATUSES = ['booked', 'checked-in', 'completed', 'cancelled', 'no-show'] as const
 
@@ -592,7 +639,7 @@ async function multiplyPatientSurface(
 
     // Imaging — all lifecycle statuses across the repeats.
     if (demoMay(ctx, 'imaging:write')) {
-      const { modality, bodySite } = imagingPlan[i % imagingPlan.length]
+      const { modality, bodySite, indication, exam } = imagingPlan[i % imagingPlan.length]
       const order = await orderImaging(
         db,
         repos,
@@ -600,7 +647,7 @@ async function multiplyPatientSurface(
           patientId: patient.id,
           encounterId: enc.id,
           modality,
-          indication: `Indication ${modality} #${i + 1}`,
+          indication,
           bodySite,
           orderedAt: enc.periodStart,
         },
@@ -619,8 +666,8 @@ async function multiplyPatientSurface(
             repos,
             order.id,
             {
-              findings: `Clichés ${modality} (${bodySite}) — qualité satisfaisante.`,
-              conclusion: `Conclusion ${modality} — pas d’anomalie urgente.`,
+              findings: `${exam}, de qualité satisfaisante.`,
+              conclusion: 'Pas d’anomalie urgente.',
             },
             ctx,
           )
@@ -631,7 +678,7 @@ async function multiplyPatientSurface(
           {
             patientId: patient.id,
             encounterId: enc.id,
-            title: `Image ${modality}`,
+            title: exam,
             category: 'imaging',
             contentType: 'image/png',
             fileName: `demo-${modality}-${i}.png`,
@@ -757,7 +804,7 @@ async function multiplyPatientSurface(
     const formState = evaluateForm(
       GENERAL_FORM,
       {
-        'motif-consultation': `Motif #${i + 1}`,
+        'motif-consultation': VISIT_REASONS[visitDiagnosis],
         'diagnostic-general': visitDiagnosis,
         ...governed,
         'examen-clinique': 'Examen clinique sans particularité.',
