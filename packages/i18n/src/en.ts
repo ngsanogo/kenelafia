@@ -3979,6 +3979,8 @@ export const prescription: Strings['prescription'] = {
   sealBroken: 'Prescription seal broken',
   statusActive: 'Active',
   statusCompleted: 'Dispensed',
+  /** Its course is over: the last day prescribed has passed. */
+  statusEnded: 'Ended',
   statusCancelled: 'Cancelled',
   /** A later prescription revises this one — kept on the chart for the chain. */
   supersededBadge: 'Superseded',
@@ -4809,6 +4811,7 @@ export const ecosystem: Strings['ecosystem'] = {
     encounter: 'Visit',
     condition: 'Health problem',
     prescription: 'Prescription',
+    treatment: 'Taken outside the facility’s prescriptions',
     procedure: 'Procedure performed',
     immunization: 'Vaccine',
     allergy: 'Allergy',
@@ -4828,6 +4831,7 @@ export const ecosystem: Strings['ecosystem'] = {
     completed: 'Done',
     cancelled: 'Cancelled',
     superseded: 'Replaced by a new prescription',
+    stopped: 'Stopped',
   },
 }
 

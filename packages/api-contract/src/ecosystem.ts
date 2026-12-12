@@ -154,7 +154,28 @@ export interface EcosystemHome extends EcosystemAccount {
 }
 
 export type ChartFactKind =
-  'encounter' | 'condition' | 'prescription' | 'procedure' | 'immunization' | 'allergy'
+  | 'encounter'
+  | 'condition'
+  | 'prescription'
+  /** A medicine taken outside the establishment's prescriptions. */
+  | 'treatment'
+  | 'procedure'
+  | 'immunization'
+  | 'allergy'
+
+/** One prescribed medicine, in the prescriber's words. */
+export interface ChartMedicine {
+  label: string
+  dosage: string
+  route?: string
+  frequency?: string
+  durationDays?: number
+  quantity?: number
+  asNeeded?: boolean
+  asNeededReason?: string
+  instructions?: string
+  dose?: { amount: number; unit: string; timesPerDay: number }
+}
 
 /** One recognizable act, with the establishment kept beside it by the parent record. */
 export interface ChartFact {
@@ -170,6 +191,11 @@ export interface ChartFact {
    * A grant does not: a broad "open my other establishments" must not carry it across.
    */
   sensitive: boolean
+  /**
+   * Every medicine of a prescription, whole. `title` and `detail` say them in one text, for a
+   * workstation that does not read this list.
+   */
+  medicines?: ChartMedicine[]
   /** An allergy says here whether it can be relied on: `unconfirmed`, or `free-text` from the form. */
   status?: string
 }

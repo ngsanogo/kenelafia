@@ -1,4 +1,4 @@
-import type { ChartFact, ChartFactKind } from './ecosystem.js'
+import type { ChartFact, ChartFactKind, ChartMedicine } from './ecosystem.js'
 
 /**
  * Which facts leave an establishment for the account or a grant. Local chart visibility is
@@ -78,17 +78,26 @@ interface DraftFact {
   detail: string
   encounterId?: string
   sensitive: boolean
+  medicines?: ChartMedicine[]
   status?: string
 }
 
-/** `whole`: never cut short. An allergy past the limit would be missing with nothing to say so. */
+/**
+ * `whole`: never cut short. An allergy or a medicine past the limit would be missing with nothing to
+ * say so.
+ */
 function draft(
   row: Record<string, unknown>,
   kind: ChartFactKind,
   at: string,
   title: string,
   detail: string,
-  extra: { sensitive?: boolean; status?: string; whole?: boolean } = {},
+  extra: {
+    sensitive?: boolean
+    status?: string
+    whole?: boolean
+    medicines?: ChartMedicine[]
+  } = {},
 ): DraftFact | null {
   const entityId = text(row.id)
   if (!entityId || !at) return null
@@ -101,7 +110,51 @@ function draft(
     detail: extra.whole ? detail : clip(detail),
     ...(encounterId ? { encounterId } : {}),
     sensitive: extra.sensitive === true,
+    ...(extra.medicines ? { medicines: extra.medicines } : {}),
     ...(extra.status ? { status: extra.status } : {}),
+  }
+}
+
+function positive(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+function medicineOf(line: unknown): ChartMedicine | null {
+  if (!isRecord(line)) return null
+  // A line may hold its name in two parts, like the workstation reads it.
+  const label = text(line.label) || [text(line.dci), text(line.strength)].filter(Boolean).join(' ')
+  if (!label) return null
+  const route = text(line.route)
+  const frequency = text(line.frequency)
+  const durationDays = positive(line.durationDays)
+  const quantity = positive(line.quantity)
+  const asNeededReason = text(line.asNeededReason)
+  const instructions = text(line.instructions)
+  const dose = isRecord(line.dose) ? line.dose : {}
+  const amount = positive(dose.amount)
+  const unit = text(dose.unit)
+  const timesPerDay = positive(dose.timesPerDay)
+  return {
+    label,
+    dosage: text(line.dosage),
+    ...(route ? { route } : {}),
+    ...(frequency ? { frequency } : {}),
+    ...(durationDays ? { durationDays } : {}),
+    ...(quantity ? { quantity } : {}),
+    ...(line.asNeeded === true ? { asNeeded: true } : {}),
+    ...(asNeededReason ? { asNeededReason } : {}),
+    ...(instructions ? { instructions } : {}),
+    ...(amount && unit && timesPerDay ? { dose: { amount, unit, timesPerDay } } : {}),
+  }
+}
+
+/** A prescription in one text: each medicine beside its own posology. */
+function medicinesText(medicines: readonly ChartMedicine[]): { title: string; detail: string } {
+  const taking = (m: ChartMedicine) => [m.dosage, m.frequency].filter(Boolean).join(', ')
+  if (medicines.length === 1) return { title: medicines[0].label, detail: taking(medicines[0]) }
+  return {
+    title: '',
+    detail: medicines.map((m) => (taking(m) ? `${m.label} (${taking(m)})` : m.label)).join(' · '),
   }
 }
 
@@ -125,20 +178,26 @@ function projectOne(
     })
   }
   if (kind === 'Prescription') {
-    const lines = Array.isArray(row.lines) ? row.lines : []
-    const labels = lines
-      .map((line) => (isRecord(line) ? text(line.label) : ''))
-      .filter((label) => label.length > 0)
-    const dosages = lines
-      .map((line) => (isRecord(line) ? text(line.dosage) : ''))
-      .filter((dosage) => dosage.length > 0)
+    const medicines = (Array.isArray(row.lines) ? row.lines : [])
+      .map(medicineOf)
+      .filter((medicine) => medicine !== null)
+    const { title, detail } = medicinesText(medicines)
     // A superseded row can still be `active` on the wire; surface it as `superseded` instead.
     const status =
       row.status === 'active' && supersededPrescriptions.has(text(row.id))
         ? 'superseded'
         : text(row.status) || undefined
-    return draft(row, 'prescription', text(row.prescribedAt), labels[0] ?? '', dosages.join(' · '), {
+    return draft(row, 'prescription', text(row.prescribedAt), title, detail, {
       status,
+      whole: true,
+      medicines,
+    })
+  }
+  if (kind === 'MedicationStatement') {
+    if (row.status === 'entered-in-error') return null
+    return draft(row, 'treatment', text(row.recordedAt), text(row.label), text(row.dosage), {
+      status: text(row.status) || undefined,
+      whole: true,
     })
   }
   if (kind === 'Procedure') {

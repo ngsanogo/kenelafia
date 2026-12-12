@@ -151,6 +151,25 @@ export function isTreatmentOngoing(
   return end !== undefined && new Date(nowIso).getTime() <= new Date(end).getTime()
 }
 
+/** What a reader of a list of prescriptions is told of each. */
+export type PrescriptionStanding = 'ongoing' | 'ended' | 'dispensed' | 'cancelled' | 'superseded'
+
+/**
+ * Where a prescription stands at `nowIso`. Its `status` follows the pharmacy: `active` says that
+ * something is left to hand over, years after the last take, and `completed` that nothing is, on the
+ * first day of a treatment for life. `dispensed` is said when nothing more is known of the course.
+ */
+export function prescriptionStanding(
+  rx: Pick<Prescription, 'status' | 'prescribedAt' | 'lines'>,
+  superseded: boolean,
+  nowIso: string,
+): PrescriptionStanding {
+  if (superseded) return 'superseded'
+  if (rx.status === 'cancelled') return 'cancelled'
+  if (isTreatmentOngoing(rx, nowIso)) return 'ongoing'
+  return rx.status === 'completed' ? 'dispensed' : 'ended'
+}
+
 /**
  * Ids of the prescriptions a revision REPLACED: every `supersedes` named by a live (non-deleted)
  * prescription in `rows`. A successor of ANY status supersedes — once revised, a

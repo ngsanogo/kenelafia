@@ -90,6 +90,19 @@ describe('PatientPrescriptionsPanel', () => {
     expect(screen.queryByText(S.prescription.sealBroken)).toBeNull()
   })
 
+  it('says that a course is over, and how each medicine was to be taken', async () => {
+    const lines = [{ ...LINES[0], frequency: 'toutes les 8 h', durationDays: 5 }]
+    await prescribe(db, repos, { patientId, lines }, ctx)
+    const old = await prescribe(db, repos, { patientId, lines }, ctx)
+    await repos.prescriptions.update(old.id, { prescribedAt: '2020-01-01T09:00:00.000Z' }, ctx)
+
+    render(<PatientPrescriptionsPanel rt={{ db, repos } as never} patientId={patientId} />)
+
+    expect(await screen.findByText(S.prescription.statusEnded)).toBeInTheDocument()
+    expect(screen.getAllByText(S.prescription.statusActive)).toHaveLength(1)
+    expect(screen.getAllByText('toutes les 8 h · 5 j')).toHaveLength(2)
+  })
+
   it('flags a prescription whose lines no longer match its seal', async () => {
     const rx = await prescribe(db, repos, { patientId, lines: LINES }, ctx)
     await repos.prescriptions.update(rx.id, { lines: [{ ...rx.lines[0], dosage: '6 cp/j' }] }, ctx)

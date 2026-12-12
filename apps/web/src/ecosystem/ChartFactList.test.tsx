@@ -48,6 +48,55 @@ describe('ChartFactList', () => {
     expect(screen.queryByText(new RegExp(S.ecosystem.status.active))).toBeNull()
   })
 
+  it('names every medicine of a prescription, and says whether its course still runs', () => {
+    const medicines = [
+      {
+        label: 'Amoxicilline 500 mg',
+        dosage: '1 gélule',
+        frequency: '3 fois par jour',
+        durationDays: 7,
+      },
+      { label: 'Paracétamol 1 g', dosage: '1 comprimé', durationDays: 3, asNeeded: true },
+    ]
+    const prescribed = (prescribedAt: string, status: string) =>
+      place({
+        facts: [
+          {
+            kind: 'prescription',
+            entityId: 'rx',
+            at: prescribedAt,
+            title: '',
+            detail: '',
+            sensitive: false,
+            status,
+            medicines,
+          },
+        ],
+      })
+    const { rerender } = render(
+      <ChartFactList
+        establishments={[prescribed(new Date().toISOString(), 'completed')]}
+        showSensitive
+      />,
+    )
+    const [prescription, ...lines] = screen.getAllByRole('listitem')
+    expect(lines.map((l) => l.textContent)).toEqual([
+      'Amoxicilline 500 mg1 gélule3 fois par jour · 7 j',
+      'Paracétamol 1 g1 comprimé3 j · si besoin',
+    ])
+    expect(prescription).toHaveTextContent(
+      `${S.ecosystem.kinds.prescription} · ${S.prescription.statusActive}`,
+    )
+
+    rerender(
+      <ChartFactList
+        establishments={[prescribed('2020-01-01T09:00:00.000Z', 'active')]}
+        showSensitive
+      />,
+    )
+    expect(screen.getByText(new RegExp(S.prescription.statusEnded))).toBeInTheDocument()
+  })
+
   it('shows the allergies ahead of the acts, and what each is worth', () => {
     const allergy = (entityId: string, title: string, detail: string, status: string) =>
       ({ kind: 'allergy', entityId, at, title, detail, status, sensitive: false }) as const

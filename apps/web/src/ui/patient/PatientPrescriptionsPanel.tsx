@@ -4,22 +4,34 @@ import { Button, Card, Table, TD_CLASS, TH_CLASS, TR_CLASS } from '@/ui/common/p
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Prescription } from '@kenelafia/domain/entities'
-import { formatMedicationLabel, supersededPrescriptionIds } from '@kenelafia/domain/prescription'
+import {
+  formatMedicationLabel,
+  prescriptionStanding,
+  supersededPrescriptionIds,
+  type PrescriptionStanding,
+} from '@kenelafia/domain/prescription'
+import { nowIso } from '@/core/clock'
 import { listPatientPrescriptions, verifyPrescriptionSeal } from '@/repo/prescriptions'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { SealStatusBadge } from '@/ui/common/SealStatusBadge'
+import { medicationDetails, prescriptionStandingLabel } from './prescriptionText'
 import { StatusMark } from './registerParts'
 
-function PrescriptionStatus({ status }: { status: Prescription['status'] }) {
-  if (status === 'active') {
-    return <StatusMark icon={CircleDot}>{S.prescription.statusActive}</StatusMark>
-  }
+const STANDING_ICON = {
+  ongoing: CircleDot,
+  ended: CircleCheck,
+  dispensed: CircleCheck,
+  cancelled: CircleX,
+  superseded: Replace,
+}
+
+function Standing({ standing }: { standing: PrescriptionStanding }) {
   return (
-    <StatusMark icon={status === 'completed' ? CircleCheck : CircleX} tone="muted">
-      {status === 'completed' ? S.prescription.statusCompleted : S.prescription.statusCancelled}
+    <StatusMark icon={STANDING_ICON[standing]} tone={standing === 'ongoing' ? undefined : 'muted'}>
+      {prescriptionStandingLabel(standing)}
     </StatusMark>
   )
 }
@@ -56,6 +68,7 @@ export function PatientPrescriptionsPanel({
   }
 
   const supersededIds = supersededPrescriptionIds(rows)
+  const now = nowIso()
 
   return (
     <Card title={S.patient.prescriptionsTitle} icon={<ScrollText size={16} />}>
@@ -94,6 +107,9 @@ export function PatientPrescriptionsPanel({
                           {formatMedicationLabel(line)}
                         </span>
                         {line.dosage ? <span className="text-muted"> — {line.dosage}</span> : null}
+                        {medicationDetails(line) ? (
+                          <span className="block text-sm text-muted">{medicationDetails(line)}</span>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -107,14 +123,7 @@ export function PatientPrescriptionsPanel({
                   />
                 </td>
                 <td className={TD_CLASS}>
-                  {/* Superseded rows stay `active` for the chain; show "Remplacée" instead of status. */}
-                  {superseded ? (
-                    <StatusMark icon={Replace} tone="muted">
-                      {S.prescription.supersededBadge}
-                    </StatusMark>
-                  ) : (
-                    <PrescriptionStatus status={rx.status} />
-                  )}
+                  <Standing standing={prescriptionStanding(rx, superseded, now)} />
                 </td>
                 {onRenew ? (
                   <td className={`${TD_CLASS} text-right`}>

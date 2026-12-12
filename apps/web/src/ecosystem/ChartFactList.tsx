@@ -1,14 +1,28 @@
-import type { ChartFact, EstablishmentRecord } from '@kenelafia/api-contract'
+import type { ChartFact, ChartMedicine, EstablishmentRecord } from '@kenelafia/api-contract'
+import type { MedicationLine, Prescription } from '@kenelafia/domain/entities'
+import { prescriptionStanding } from '@kenelafia/domain/prescription'
 import { Lock } from 'lucide-react'
+import { nowIso } from '@/core/clock'
 import { S, fmt } from '@/i18n'
 import { formatRecordedDate, formatTime } from '@/ui/agenda/agendaFormat'
+import { medicationDetails, prescriptionStandingLabel } from '@/ui/patient/prescriptionText'
 
 function kindLabel(kind: ChartFact['kind']): string {
   return S.ecosystem.kinds[kind]
 }
 
-function statusLabel(status: string | undefined): string | null {
+function statusLabel({ status, medicines, at }: ChartFact): string | null {
   if (!status) return null
+  if (medicines) {
+    const prescription = {
+      status: (status === 'superseded' ? 'active' : status) as Prescription['status'],
+      prescribedAt: at,
+      lines: medicines as MedicationLine[],
+    }
+    return prescriptionStandingLabel(
+      prescriptionStanding(prescription, status === 'superseded', nowIso()),
+    )
+  }
   const labels = S.ecosystem.status as Record<string, string>
   return labels[status] ?? null
 }
@@ -54,6 +68,26 @@ function KnownAllergies({ facts }: { facts: ChartFact[] }) {
   )
 }
 
+function Medicines({ medicines }: { medicines: ChartMedicine[] }) {
+  return (
+    <ul className="mb-2 flex flex-col gap-2">
+      {medicines.map((medicine, i) => {
+        const details = medicationDetails(medicine as MedicationLine)
+        return (
+          <li key={i} className="break-words text-ink">
+            <p className="font-medium">{medicine.label}</p>
+            {medicine.dosage ? <p>{medicine.dosage}</p> : null}
+            {details ? <p className="text-sm text-muted">{details}</p> : null}
+            {medicine.instructions ? (
+              <p className="text-sm text-muted">{medicine.instructions}</p>
+            ) : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /**
  * Record facts grouped by establishment (date then act). Text size inherited from the host screen.
  */
@@ -91,7 +125,7 @@ export function ChartFactList({
             ) : acts.length === 0 ? null : (
               <ul className="flex flex-col gap-4">
                 {acts.map((fact) => {
-                  const status = statusLabel(fact.status)
+                  const status = statusLabel(fact)
                   return (
                     <li
                       key={fact.entityId}
@@ -99,10 +133,16 @@ export function ChartFactList({
                     >
                       <p className="text-sm text-muted tabular-nums">{formatRecordedDate(fact.at)}</p>
                       <div className="min-w-0">
-                        <p className="font-medium break-words text-ink">
-                          {fact.title || kindLabel(fact.kind)}
-                        </p>
-                        {fact.detail ? <p className="break-words text-ink">{fact.detail}</p> : null}
+                        {fact.medicines?.length ? (
+                          <Medicines medicines={fact.medicines} />
+                        ) : (
+                          <>
+                            <p className="font-medium break-words text-ink">
+                              {fact.title || kindLabel(fact.kind)}
+                            </p>
+                            {fact.detail ? <p className="break-words text-ink">{fact.detail}</p> : null}
+                          </>
+                        )}
                         <p className="text-sm text-muted">
                           {kindLabel(fact.kind)}
                           {status ? ` · ${status}` : ''}

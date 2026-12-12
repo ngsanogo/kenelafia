@@ -740,6 +740,36 @@ describe('a grant from the patient', () => {
     )
   })
 
+  it('the granted clinician sees every medicine prescribed there, and those taken outside', async () => {
+    const world = await patientOfTwoEstablishments()
+    const doctor = await member(world.centre, 'Physician', 'Dr Moussa')
+    const lines = [
+      { label: 'Amoxicilline 500 mg', dosage: '1 gélule x3/j', durationDays: 7 },
+      { label: 'Ibuprofène 400 mg', dosage: '1 comprimé x2/j', durationDays: 5 },
+    ]
+    for (const entity of [
+      { kind: 'Prescription', status: 'active', prescribedAt: '2026-03-01T09:30:00.000Z', lines },
+      {
+        kind: 'MedicationStatement',
+        status: 'active',
+        recordedAt: '2026-03-01T09:31:00.000Z',
+        label: 'Warfarine',
+      },
+    ]) {
+      await storeEntity(
+        world.cabinet,
+        { id: randomUUID(), patientId: world.cabinetPatient, ...entity },
+        world.cabinetPatient,
+      )
+    }
+    await grantCabinet(world, doctor.login)
+
+    const facts = (await sharedRecordFor(world, doctor)).establishments[0]?.facts
+
+    expect(facts).toContainEqual(expect.objectContaining({ kind: 'prescription', medicines: lines }))
+    expect(facts).toContainEqual(expect.objectContaining({ kind: 'treatment', title: 'Warfarine' }))
+  })
+
   it("the patient's chart shows who read an opened establishment", async () => {
     const world = await patientOfTwoEstablishments()
     const doctor = await member(world.centre, 'Physician', 'Dr Moussa')

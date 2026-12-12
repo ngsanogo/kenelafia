@@ -10,6 +10,7 @@ import {
   isTreatmentOngoing,
   prescriptionEndDate,
   prescriptionHasPendingLines,
+  prescriptionStanding,
   remainingQuantity,
   supersededPrescriptionIds,
 } from './prescription'
@@ -149,6 +150,31 @@ describe('isPrescriptionExpired', () => {
       lines: [line({ durationDays: undefined })],
     }
     expect(isPrescriptionExpired(chronic, '2030-01-01T00:00:00.000Z')).toBe(false)
+  })
+})
+
+describe('prescriptionStanding', () => {
+  const prescribedAt = '2026-01-10T00:00:00.000Z'
+  const later = '2026-06-01T00:00:00.000Z'
+  const course = [line({ durationDays: 5 })]
+  const forLife = [line()]
+  const standing = (status: 'active' | 'completed' | 'cancelled', lines = course, superseded = false) =>
+    prescriptionStanding({ status, prescribedAt, lines }, superseded, later)
+
+  it('says that a course is over, though some of it was never handed over', () => {
+    expect(standing('active')).toBe('ended')
+    expect(standing('active', forLife)).toBe('ongoing')
+  })
+
+  it('says that a treatment dispensed in full goes on, as long as its course does', () => {
+    expect(standing('completed', [line({ durationDays: 365 })])).toBe('ongoing')
+    expect(standing('completed')).toBe('dispensed')
+    expect(standing('completed', forLife)).toBe('dispensed')
+  })
+
+  it('says replaced or cancelled before anything else', () => {
+    expect(standing('active', forLife, true)).toBe('superseded')
+    expect(standing('cancelled', forLife)).toBe('cancelled')
   })
 })
 

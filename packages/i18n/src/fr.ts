@@ -4088,6 +4088,8 @@ export const fr = {
     sealBroken: 'Sceau d’ordonnance altéré',
     statusActive: 'En cours',
     statusCompleted: 'Délivrée',
+    /** Its course is over: the last day prescribed has passed. */
+    statusEnded: 'Terminée',
     statusCancelled: 'Annulée',
     /** A later prescription revises this one — kept on the chart for the chain. */
     supersededBadge: 'Remplacée',
@@ -4933,6 +4935,7 @@ export const fr = {
       encounter: 'Consultation',
       condition: 'Problème de santé',
       prescription: 'Ordonnance',
+      treatment: 'Pris en dehors des ordonnances de l’établissement',
       procedure: 'Acte réalisé',
       immunization: 'Vaccin',
       allergy: 'Allergie',
@@ -4953,6 +4956,7 @@ export const fr = {
       completed: 'Fait',
       cancelled: 'Annulé',
       superseded: 'Remplacée par une nouvelle ordonnance',
+      stopped: 'Arrêté',
     },
   },
   /** Bootstrap / facility copy for the synthetic seed — not a product Settings surface. */
