@@ -16,7 +16,10 @@ import type { CodeableConcept, Coding } from '@kenelafia/domain/coding'
 import type { ValueType } from '@kenelafia/core/valueType'
 import { FHIR_VALUE_KEY } from '@kenelafia/core/valueType'
 import { CODE_SYSTEM, FHIR_BASE } from '@kenelafia/domain/fhir/namespace'
-import { patientToFhir as sharedPatientToFhir } from '@kenelafia/domain/fhir/patientProjection'
+import {
+  allergySummaryId,
+  patientToFhir as sharedPatientToFhir,
+} from '@kenelafia/domain/fhir/patientProjection'
 import type { FhirResource } from './types.js'
 
 /**
@@ -190,6 +193,28 @@ function allergyToFhir(a: AllergyIntolerance): FhirResource {
   return res
 }
 
+/**
+ * The allergies the identity form holds as free text, as a resource of their own: an answer without
+ * them would read as a patient who has none. Nobody has checked the text against the coded list,
+ * hence `unconfirmed` and no coding. It leaves even when it repeats a coded entry: saying an allergy
+ * twice costs less than losing one.
+ */
+function allergySummaryToFhir(p: Patient): FhirResource[] {
+  const summary = p.allergiesSummary?.trim()
+  if (!summary) return []
+  return [
+    {
+      resourceType: 'AllergyIntolerance',
+      id: allergySummaryId(p.id),
+      meta: meta(p),
+      clinicalStatus: { coding: [{ system: HL7.allergyClinical, code: 'active' }] },
+      verificationStatus: { coding: [{ system: HL7.allergyVerification, code: 'unconfirmed' }] },
+      code: { text: summary },
+      patient: ref('Patient', p.id),
+    },
+  ]
+}
+
 function medicationRequestId(prescriptionId: string, lineIndex: number) {
   return `${prescriptionId}-${lineIndex}`
 }
@@ -324,8 +349,10 @@ export function projectEntityToFhir(
   ctx: FhirProjectionContext = {},
 ): FhirResource[] {
   switch (entityType) {
-    case 'Patient':
-      return [patientToFhir(payload as unknown as Patient)]
+    case 'Patient': {
+      const p = payload as unknown as Patient
+      return [patientToFhir(p), ...allergySummaryToFhir(p)]
+    }
     case 'Encounter':
       return [encounterToFhir(payload as unknown as Encounter)]
     case 'Observation':

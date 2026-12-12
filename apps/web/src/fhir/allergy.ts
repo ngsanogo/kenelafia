@@ -1,5 +1,6 @@
 import type { AllergyIntolerance } from '@kenelafia/domain/entities'
 import { CODE_SYSTEM } from '@kenelafia/domain/fhir/namespace'
+import { allergySummaryId } from '@kenelafia/domain/fhir/patientProjection'
 
 interface FhirReference {
   reference: string
@@ -78,13 +79,12 @@ export function allergyToFhir(a: AllergyIntolerance): FhirResource {
 /**
  * The allergy the record holds only as free text, on the identity form, as a resource of its own:
  * left out, a receiver would read the record as having none. Nobody has checked it against the
- * coded list, hence `unconfirmed` and no coding. The id is derived from the patient's, so that a
- * second export replaces the first.
+ * coded list, hence `unconfirmed` and no coding.
  */
 export function allergySummaryToFhir(patientId: string, summary: string): FhirResource {
   return {
     resourceType: 'AllergyIntolerance',
-    id: `${patientId}-allergy-summary`,
+    id: allergySummaryId(patientId),
     ...allergyStatuses('active', 'unconfirmed'),
     code: { text: summary },
     patient: ref('Patient', patientId),
