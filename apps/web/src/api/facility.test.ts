@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   FacilityHttpError,
   downloadEntitlementReview,
+  exportFacilityAccessAuditCsv,
   facilityLogin,
   loadSharedRecord,
   patchFacilitySiteConfig,
 } from './facility'
+import { ACCESS_AUDIT_QUERY_LIMITS } from '@kenelafia/api-contract'
 import { createSyncFetch, loadPersonSession, loadSyncToken } from '@/sync/config'
 
 /**
@@ -120,6 +122,26 @@ describe('loadSharedRecord — the patient id never travels in a URL', () => {
     expect(path).not.toContain('patient-9')
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual({ patientId: 'patient-9' })
+  })
+})
+
+describe('exportFacilityAccessAuditCsv', () => {
+  const csv = (entries: number) =>
+    `id,at\n${Array.from({ length: entries }, (_, i) => `e${i},2026-11-01`).join('\n')}\n`
+
+  it('returns the file, whole', async () => {
+    fetchSpy.mockResolvedValue(new Response(csv(2), { status: 200 }))
+    const { file, capped } = await exportFacilityAccessAuditCsv('site-a', { action: 'print' })
+    expect(await file.text()).toBe(csv(2))
+    expect(capped).toBe(false)
+  })
+
+  it.each([
+    [ACCESS_AUDIT_QUERY_LIMITS.exportMax - 1, false],
+    [ACCESS_AUDIT_QUERY_LIMITS.exportMax, true],
+  ])('says whether the server stopped at its limit (%i entries)', async (entries, capped) => {
+    fetchSpy.mockResolvedValue(new Response(csv(entries), { status: 200 }))
+    expect((await exportFacilityAccessAuditCsv('site-a')).capped).toBe(capped)
   })
 })
 

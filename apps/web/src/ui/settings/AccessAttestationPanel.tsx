@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangle, Download, Search, ShieldAlert, ShieldCheck, UserX } from 'lucide-react'
-import type { FacilityAccessAuditQuery, FacilityAccessAuditResponse } from '@kenelafia/api-contract'
+import {
+  ACCESS_AUDIT_QUERY_LIMITS,
+  type FacilityAccessAuditQuery,
+  type FacilityAccessAuditResponse,
+} from '@kenelafia/api-contract'
 import {
   FacilityHttpError,
   exportFacilityAccessAuditCsv,
@@ -26,7 +30,9 @@ import {
   TR_CLASS,
 } from '@/ui/common/primitives'
 import { formatRecordedDateTime } from '@/ui/agenda/agendaFormat'
+import { downloadBlob } from '@/ui/common/download'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
+import { formatTypedNumber } from '@/ui/common/typedNumber'
 import { runWithStepUp, useStepUp } from '@/ui/account/StepUpDialog'
 import { accessActionLabel } from './auditLabels'
 
@@ -62,6 +68,7 @@ export function AccessAttestationPanel({
   session: Session
   rt: AppRuntime
 }) {
+  const T = S.settings.accessAttestation
   const canAudit = sessionCan(session, 'admin:access')
   const hasServer = Boolean(loadSyncToken(site.siteId))
   const askStepUp = useStepUp()
@@ -76,6 +83,7 @@ export function AccessAttestationPanel({
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [exportNote, setExportNote] = useState<string | null>(null)
   /** The search on screen, which is also what an export holds. */
   const [query, setQuery] = useState<FacilityAccessAuditQuery>({ limit: PAGE_SIZE })
 
@@ -86,6 +94,7 @@ export function AccessAttestationPanel({
     setFailed(false)
     setData(null)
     setOlder('idle')
+    setExportNote(null)
     current.current = query
     let cancelled = false
     fetchFacilityAccessAudit(site.siteId, query)
@@ -132,9 +141,9 @@ export function AccessAttestationPanel({
 
   async function onExport() {
     setExporting(true)
-    setFailed(false)
+    setExportNote(null)
     try {
-      const blob = await runWithStepUp(
+      const { file, capped } = await runWithStepUp(
         askStepUp,
         () => {
           const username = session.user.username?.trim()
@@ -143,20 +152,21 @@ export function AccessAttestationPanel({
         },
         () => exportFacilityAccessAuditCsv(site.siteId, query),
       )
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'access-audit.csv'
-      a.click()
-      URL.revokeObjectURL(url)
-    } catch {
-      setFailed(true)
+      downloadBlob(file, 'access-audit.csv')
+      if (capped) {
+        setExportNote(
+          fmt(T.exportCapped, { n: formatTypedNumber(ACCESS_AUDIT_QUERY_LIMITS.exportMax, true) }),
+        )
+      }
+    } catch (err) {
+      // The journal on screen was read and stays. A password prompt that was closed is no failure.
+      const closed = err instanceof FacilityHttpError && err.code === 'auth.step_up_required'
+      if (!closed) setExportNote(T.exportFailed)
     } finally {
       setExporting(false)
     }
   }
 
-  const T = S.settings.accessAttestation
   return (
     <Card title={T.title} description={T.intro}>
       <div className="flex flex-col gap-4">
@@ -209,6 +219,11 @@ export function AccessAttestationPanel({
                 <Download size={16} aria-hidden /> {T.exportCsv}
               </Button>
             </div>
+            {exportNote ? (
+              <p role="alert" className="text-sm text-alert">
+                {exportNote}
+              </p>
+            ) : null}
           </form>
         )}
 

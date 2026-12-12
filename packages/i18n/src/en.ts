@@ -1657,6 +1657,9 @@ export const settings: Strings['settings'] = {
     filterTargetPlaceholder: 'uuid…',
     exportCsv: 'Export CSV',
     olderFailed: 'The older entries could not be loaded. Try again.',
+    exportFailed: 'The export could not be made. Try again.',
+    exportCapped:
+      'The file stops at the latest {n} entries. For older ones, choose a period, search, then export again.',
   },
   emergencyAccess: {
     title: 'Emergency accesses to review',
