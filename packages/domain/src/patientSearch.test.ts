@@ -5,6 +5,8 @@ import { answersQuery, nearnessTo, readPatientQuery, type SearchableRecord } fro
 function record(family: string, given: string, over: Partial<SearchableRecord> = {}): SearchableRecord {
   return {
     readableId: 'CSK-00042-K',
+    family,
+    given: given.split(' '),
     familyNormalized: normalizeName(family),
     givenNormalized: normalizeName(given),
     birthDate: '1990-05-02',
@@ -68,6 +70,24 @@ describe('a record answers when it has every word typed', () => {
       expect(answers(typed, fatou), typed).toBe(true)
     }
     expect(answers('Elhadj', record('Cissé', 'El Hadj'))).toBe(true)
+  })
+
+  it.each([
+    ['Inconnu2', record('Inconnu2', 'Homme')],
+    ['inconnu2 homme', record('Inconnu2', 'Homme')],
+    ['Traoré jumeau 2', record('Traoré', 'Jumeau 2')],
+    ['bebe2 traore', record('Traoré', 'Bébé2')],
+  ])('%s finds the person registered under a name that holds a number', (typed, numbered) => {
+    expect(answers(typed, numbered)).toBe(true)
+  })
+
+  it('tells two names apart by their number', () => {
+    expect(answers('Traoré jumeau 2', record('Traoré', 'Jumeau 1'))).toBe(false)
+    expect(answers('Inconnu2', record('Inconnu3', 'Homme'))).toBe(false)
+  })
+
+  it('does not take a record number for a name', () => {
+    expect(answers('BA-00012', record('Ba', 'Awa'))).toBe(false)
   })
 
   it('a birth date known by its year is found by the year, never by the day it is stored as', () => {

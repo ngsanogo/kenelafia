@@ -1,4 +1,4 @@
-import { jaroWinkler, nationalPhone, normalizeName } from '@kenelafia/core/phonetics'
+import { jaroWinkler, nationalPhone, normalizeName, stripDiacritics } from '@kenelafia/core/phonetics'
 import { matchesIdentifier, valueKey, type PatientIdentifier } from '@kenelafia/core/identifier'
 
 /**
@@ -18,6 +18,8 @@ export interface SearchableRecord {
   birthDate?: string
   birthDatePrecision?: string
   birthYear?: number
+  family: string
+  given: readonly string[]
   familyNormalized: string
   givenNormalized: string
 }
@@ -27,6 +29,7 @@ type SearchWord =
   | { kind: 'year'; year: number }
   | { kind: 'date'; date: string }
   | { kind: 'phone'; digits: string }
+  /** Holds a digit: the beginning of a record number, or a name such as "Inconnu2" or "Jumeau 2". */
   | { kind: 'number'; prefix: string }
 
 export interface PatientQuery {
@@ -52,12 +55,14 @@ function readDate(word: string): string | null {
 /** Digits alone, with what people write between the groups of a phone number. */
 const DIGITS_ONLY = /^[\d()+./-]+$/
 
+const foldCase = (text: string): string => stripDiacritics(text).toUpperCase()
+
 function readNumber(run: string): SearchWord {
   if (/^\d{4}$/.test(run)) return { kind: 'year', year: Number(run) }
   const digits = run.replace(/\D+/g, '')
   return digits.length >= PHONE_MIN_DIGITS
     ? { kind: 'phone', digits: nationalPhone(run) }
-    : { kind: 'number', prefix: run.toUpperCase() }
+    : { kind: 'number', prefix: foldCase(run) }
 }
 
 /** `null` when the input says nothing (spaces, punctuation). */
@@ -77,7 +82,7 @@ export function readPatientQuery(input: string): PatientQuery | null {
     }
     closeRun()
     if (date) words.push({ kind: 'date', date })
-    else if (/\d/.test(raw)) words.push({ kind: 'number', prefix: raw.toUpperCase() })
+    else if (/\d/.test(raw)) words.push({ kind: 'number', prefix: foldCase(raw) })
     else {
       const text = normalizeName(raw).replace(/ /g, '')
       if (text !== '') words.push({ kind: 'name', text })
@@ -130,8 +135,24 @@ function answersWord(record: SearchableRecord, word: SearchWord): boolean {
     case 'phone':
       return record.phoneDigits?.includes(word.digits) ?? false
     case 'number':
-      return record.readableId.toUpperCase().startsWith(word.prefix)
+      return (
+        record.readableId.toUpperCase().startsWith(word.prefix) || hasNumberedName(record, word.prefix)
+      )
   }
+}
+
+/**
+ * The normalized names lose their digits, so a name that holds some is read as it was written. Reading
+ * the letters alone would answer "BA-00012" with everybody whose name is Ba.
+ */
+function hasNumberedName(record: SearchableRecord, typed: string): boolean {
+  return [record.family, ...record.given].some(
+    (name) =>
+      /\d/.test(name) &&
+      foldCase(name)
+        .split(/\s+/)
+        .some((part) => part.startsWith(typed)),
+  )
 }
 
 /** The record has every word typed, or is the one whose number was typed. */
