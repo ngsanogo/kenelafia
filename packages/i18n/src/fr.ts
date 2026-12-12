@@ -3257,7 +3257,6 @@ export const fr = {
       actionError: 'Action impossible — réessayez.',
       sitesCaption: 'Établissements provisionnés',
       colStatus: 'État',
-      colVerification: 'Vérification',
       colDevices: 'Postes',
       colActions: 'Actions',
       statusActive: 'Actif',
