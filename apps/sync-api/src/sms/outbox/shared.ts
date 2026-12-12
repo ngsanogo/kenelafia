@@ -50,6 +50,12 @@ export function phoneDigest(siteId: string, phone: string, callingCode?: string)
   return keyedDigest(requirePayloadKeyring(), siteId, 'sms-phone', phoneKey(phone, callingCode))
 }
 
+/** A number as a message holds it: sealed, beside the digest an opt-out is matched by. */
+export function sealedNumber(site: SiteSms, phone: string): { toEnc: string; hash: string } | null {
+  const toEnc = encryptField(requirePayloadKeyring(), site.siteId, phone)
+  return toEnc ? { toEnc, hash: phoneDigest(site.siteId, phone, site.callingCode) } : null
+}
+
 interface PlanRow {
   kind: SmsKind
   dedupeKey: string
@@ -67,8 +73,8 @@ interface PlanRow {
 
 /** Write a planned message; a key already planned is left as it is. Returns the new id, or null. */
 export async function plan(client: pg.PoolClient, site: SiteSms, row: PlanRow): Promise<string | null> {
-  const toEnc = encryptField(requirePayloadKeyring(), site.siteId, row.phone)
-  if (!toEnc) return null
+  const number = sealedNumber(site, row.phone)
+  if (!number) return null
   const id = randomUUID()
   const { rowCount } = await client.query(
     `INSERT INTO sms_messages
@@ -86,8 +92,8 @@ export async function plan(client: pg.PoolClient, site: SiteSms, row: PlanRow): 
       row.appointmentStart ?? null,
       row.practitionerId ?? null,
       row.plannedFor,
-      toEnc,
-      phoneDigest(site.siteId, row.phone, site.callingCode),
+      number.toEnc,
+      number.hash,
       row.offerStart ?? null,
       row.subjectId ?? null,
     ],

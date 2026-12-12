@@ -4,10 +4,10 @@ import { requireIdentityKeyring } from '../config.js'
 import { deleteAllPatientIdentity, upsertPatientIdentity } from '../crypto/identityVault.js'
 import { createPool, databaseUrl, runMigrations, withTenant } from '../db/db.js'
 import { requireDatabase } from '../test/support.js'
-import { storeConfigEntity } from '../test/bookingFixture.js'
+import { storeConfigEntity, storeMergedPatient } from '../test/bookingFixture.js'
 import { demoPhoneMessages, resetSmsConfigForTests } from './gateway.js'
 import { phoneDigest, planRecalls, siteSmsOf } from './outbox.js'
-import { grantSmsCredit, sendRecalls } from './service.js'
+import { grantSmsCredit, sendAllDue, sendRecalls } from './service.js'
 
 const TEST_DB = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? databaseUrl()
 const ENV = ['SMS_DRIVER', 'CORS_ORIGIN', 'NODE_ENV'] as const
@@ -158,6 +158,28 @@ describe('recalls the desk texts to patients due for a follow-up', () => {
     expect(both.map((r) => r.outcome)).toEqual(['planned', 'recent'])
     expect((await plan(new Date(first + 6 * DAY), 'vax:VPO:3'))[0]?.outcome).toBe('recent')
     expect((await plan(new Date(first + 8 * DAY), 'vax:VPO:3'))[0]?.outcome).toBe('planned')
+  })
+
+  it('recalls a person once whichever of their merged records is due, at the number of the one that stays', async () => {
+    const kept = await patient('+223 00 00 00 06', false)
+    const duplicate = await patient('+223 00 00 00 07', true)
+    await storeMergedPatient(pool, siteId, duplicate, kept)
+    const results = await withTenant(pool, siteId, (client) =>
+      planRecalls(
+        client,
+        site(),
+        [
+          { patientId: duplicate, dueCode: 'vax:PENTA:3' },
+          { patientId: kept, dueCode: 'vax:VPO:3' },
+        ],
+        new Date(),
+      ),
+    )
+    expect(results.map((r) => r.outcome)).toEqual(['planned', 'recent'])
+    await sendAllDue(pool)
+    const numbers = demoPhoneMessages(siteId).map((m) => m.to)
+    expect(numbers).toContain('+223 00 00 00 06')
+    expect(numbers).not.toContain('+223 00 00 00 07')
   })
 
   it('refuses where the facility wrote no recall text', async () => {

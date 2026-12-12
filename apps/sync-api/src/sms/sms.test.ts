@@ -15,12 +15,13 @@ import {
   seedBookableClinician,
   storeConfigEntity,
   storeIndexedAppointment,
+  storeMergedPatient,
   utcDayAt,
 } from '../test/bookingFixture.js'
 import { requireIdentityKeyring } from '../config.js'
 import { upsertPatientIdentity } from '../crypto/identityVault.js'
 import { demoPhoneMessages, readSmsConfig, resetSmsConfigForTests } from './gateway.js'
-import { planAppliedMoves, planSiteReminders, sendDue, siteSmsOf } from './outbox.js'
+import { planAppliedMoves, planRecalls, planSiteReminders, sendDue, siteSmsOf } from './outbox.js'
 import {
   grantSmsCredit,
   recordReceipt,
@@ -260,42 +261,66 @@ describe('text messages to patients', () => {
     expect(reminder?.to).toBe('+223 00 00 00 03')
   })
 
-  it('reminds a consenting patient of a desk appointment, at the number of their chart', async () => {
-    const patientId = randomUUID()
-    const appointmentId = randomUUID()
-    const start = utcDayAt(1, '22:00')
-    await withTenant(pool, siteId, (client) =>
+  const setPhone = (patientId: string, phone: string) =>
+    withTenant(pool, siteId, (client) =>
       upsertPatientIdentity(
         client,
         siteId,
         patientId,
-        { family: 'Keita', given: ['Moussa'], phone: '+223 00 00 00 04' },
+        { family: 'Keita', given: ['Moussa'], phone },
         requireIdentityKeyring(),
       ),
     )
-    await storeConfigEntity(pool, siteId, 'Consent', randomUUID(), {
+
+  /** A decision on texts, noted on a record today. */
+  async function decide(patientId: string, decision: 'permit' | 'deny'): Promise<void> {
+    const id = randomUUID()
+    await storeConfigEntity(pool, siteId, 'Consent', id, {
       patientId,
       purpose: 'sms-reminders',
-      decision: 'permit',
+      decision,
       effectiveDate: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     })
-    await pool.query(
-      `UPDATE entities SET subject_id = $2 WHERE site_id = $1 AND entity_type = 'Consent'`,
-      [siteId, patientId],
-    )
-    await storeIndexedAppointment(pool, siteId, appointmentId, {
+    await pool.query(`UPDATE entities SET subject_id = $3 WHERE site_id = $1 AND id = $2`, [
+      siteId,
+      id,
+      patientId,
+    ])
+  }
+
+  /** A visit the desk booked on this chart. */
+  async function deskVisit(patientId: string, start: string): Promise<string> {
+    const id = randomUUID()
+    await storeIndexedAppointment(pool, siteId, id, {
       patientId,
       practitionerId: doctor,
       scheduledStart: start,
-      scheduledEnd: utcDayAt(1, '22:30'),
+      scheduledEnd: `${start.slice(0, 13)}:30:00`,
       status: 'booked',
     })
     await pool.query(`UPDATE agenda_index SET subject_id = $3 WHERE site_id = $1 AND entity_id = $2`, [
       siteId,
-      appointmentId,
+      id,
       patientId,
     ])
+    return id
+  }
+
+  async function sendRemindersNow(): Promise<void> {
+    await pool.query(
+      `UPDATE sms_messages SET planned_for = now() WHERE site_id = $1 AND kind = 'reminder'`,
+      [siteId],
+    )
+    await sendAllDue(pool)
+  }
+
+  it('reminds a consenting patient of a desk appointment, at the number of their chart', async () => {
+    const patientId = randomUUID()
+    const start = utcDayAt(1, '22:00')
+    await setPhone(patientId, '+223 00 00 00 04')
+    await decide(patientId, 'permit')
+    const appointmentId = await deskVisit(patientId, start)
     await withTenant(pool, siteId, (client) => planSiteReminders(client, site(), new Date()))
     const planned = await withTenant(pool, siteId, (client) =>
       client.query(
@@ -325,6 +350,54 @@ describe('text messages to patients', () => {
       ),
     )
     expect(after.rows.every((r) => r.status === 'cancelled' && r.suppression === 'changed')).toBe(true)
+  })
+
+  it('asks the chart again when a reminder leaves: a withdrawn consent holds it back', async () => {
+    const patientId = randomUUID()
+    await setPhone(patientId, '+223 00 00 00 21')
+    await decide(patientId, 'permit')
+    await deskVisit(patientId, utcDayAt(1, '22:00'))
+    await withTenant(pool, siteId, (client) => planSiteReminders(client, site(), new Date()))
+    await decide(patientId, 'deny')
+    await sendRemindersNow()
+    expect(demoPhoneMessages(siteId)).toEqual([])
+    const { rows } = await pool.query<{ status: string; suppression: string }>(
+      `SELECT DISTINCT status, suppression FROM sms_messages WHERE site_id = $1`,
+      [siteId],
+    )
+    expect(rows).toEqual([{ status: 'cancelled', suppression: 'changed' }])
+  })
+
+  it('asks the chart again when a reminder leaves: it goes to the number corrected since', async () => {
+    const patientId = randomUUID()
+    await setPhone(patientId, '+223 00 00 00 22')
+    await decide(patientId, 'permit')
+    await deskVisit(patientId, utcDayAt(1, '22:00'))
+    await withTenant(pool, siteId, (client) => planSiteReminders(client, site(), new Date()))
+    await setPhone(patientId, '+223 00 00 00 23')
+    await sendRemindersNow()
+    const numbers = demoPhoneMessages(siteId).map((m) => m.to)
+    expect(new Set(numbers)).toEqual(new Set(['+223 00 00 00 23']))
+  })
+
+  it('reads a visit noted on a merged record with the decisions and the number of the one that stays', async () => {
+    const [kept, duplicate] = [randomUUID(), randomUUID()]
+    await setPhone(kept, '+223 00 00 00 24')
+    await setPhone(duplicate, '+223 00 00 00 25')
+    await decide(duplicate, 'permit')
+    await deskVisit(duplicate, utcDayAt(1, '22:00'))
+    await storeMergedPatient(pool, siteId, duplicate, kept)
+    await withTenant(pool, siteId, (client) => planSiteReminders(client, site(), new Date()))
+    await decide(kept, 'deny')
+    expect(
+      await withTenant(pool, siteId, (client) =>
+        planRecalls(client, site(), [{ patientId: duplicate, dueCode: 'cpn:x' }], new Date()),
+      ),
+    ).toEqual([{ patientId: duplicate, dueCode: 'cpn:x', outcome: 'no_consent' }])
+
+    await decide(kept, 'permit')
+    await sendRemindersNow()
+    expect(new Set(demoPhoneMessages(siteId).map((m) => m.to))).toEqual(new Set(['+223 00 00 00 24']))
   })
 
   it('stops messages to a number that asked, from its manage link', async () => {

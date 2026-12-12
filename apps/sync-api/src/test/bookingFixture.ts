@@ -38,6 +38,25 @@ export async function storeConfigEntity(
   )
 }
 
+/** The record a merge leaves behind: deleted, and pointing at the one that absorbed it. */
+export async function storeMergedPatient(
+  pool: pg.Pool,
+  siteId: string,
+  id: string,
+  mergedInto: string,
+): Promise<void> {
+  const payload = { id, kind: 'Patient', siteId, del: 1, mergedInto }
+  await withTenant(pool, siteId, (client) =>
+    client.query(
+      `INSERT INTO entities (id, site_id, entity_type, payload, version, updated_at_hlc, deleted_at)
+       VALUES ($1, $2, 'Patient', $3, 1, '000000000000001:00000:server', now())
+       ON CONFLICT (site_id, entity_type, id)
+         DO UPDATE SET payload = EXCLUDED.payload, deleted_at = EXCLUDED.deleted_at`,
+      [id, siteId, JSON.stringify(encryptPayload(requirePayloadKeyring(), siteId, payload))],
+    ),
+  )
+}
+
 export function storeMotive(
   pool: pg.Pool,
   siteId: string,
