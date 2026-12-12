@@ -13,7 +13,7 @@ its technical enforcement so the legal periods can be wired in.
 
 | Setting | Effect | Code |
 |---|---|---|
-| `TOMBSTONE_RETENTION_DAYS` (no default) | After deletion, a tombstone loses its health payload and its identity-vault row; the row stays as delete bookkeeping. Refuses to run unless the window and `RETENTION_LEGAL_BASIS` are both set | `apps/sync-api/src/sites/entityPurge.ts` |
+| `TOMBSTONE_RETENTION_DAYS` (no default) | After deletion, a tombstone loses its health payload and its identity-vault row; the row stays as delete bookkeeping. A duplicate merged into another record is part of that record: it is stripped once the record that absorbed it has been. Refuses to run unless the window and `RETENTION_LEGAL_BASIS` are both set | `apps/sync-api/src/sites/entityPurge.ts` |
 | `SITE_OFFBOARDING_RETENTION_DAYS` (no default) | After a facility is offboarded (`DELETE /platform/sites/:id`), removes its entities and attachments, rows and bytes; the `sites` row (`purged_at`) and a `site.purge` platform-audit entry remain. Same refusal | `apps/sync-api/src/sites/siteOffboardingPurge.ts` |
 | `ACCESS_AUDIT_RETENTION_DAYS` (default 730, floor 90) | The hourly `access-audit-purge` job deletes journal rows older than the window, site by site. The database enforces the floor: a restrictive row-level policy lets the application role delete only rows past 90 days, so the application role cannot delete a younger row; the database owner can. A window below the floor is raised to it | `apps/sync-api/src/audit/accessAuditPurge.ts` |
 | `BACKUP_RETENTION_DAYS`, pgBackRest tiered retention | Encrypted backups age out | `infra/scripts/`, `infra/pgbackrest/` |

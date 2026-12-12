@@ -7,6 +7,7 @@
  * `TOMBSTONE_RETENTION_DAYS`. On-demand erase soft-deletes + strips immediately for one patient.
  */
 import type pg from 'pg'
+import { isUuidV4 } from '@kenelafia/api-contract'
 import { dropAgendaIndexRow } from '../agenda/agendaIndex.js'
 import { requirePayloadKeyring } from '../config.js'
 import { decryptPayload, encryptPayload } from '../crypto/payloadCrypto.js'
@@ -18,10 +19,8 @@ import { deletePatientIdentity } from '../crypto/identityVault.js'
  * domain/derived field — is dropped. These mirror `merge.ts` BOOKKEEPING_KEYS plus `id`, so a fresh
  * puller still merges the row as a delete.
  *
- * `mergedInto` is kept too. A merged duplicate is a Patient tombstone whose clinical rows
- * stay live under ITS id; the pointer is the only thing that ties them to the surviving record. It
- * is a record id, not a fact about the person — but once the retention sweep dropped it, a later
- * copy or erasure of the survivor could no longer find the duplicate's visits.
+ * `mergedInto` is kept too. It is a record id, not a fact about the person, and what still ties an
+ * erased duplicate to its record when a copy or an erasure of the survivor is asked for later.
  */
 const TOMBSTONE_BOOKKEEPING = [
   'id',
@@ -74,60 +73,99 @@ export interface TombstonePurgeResult {
   unreadable: number
 }
 
+/** Rows one sweep reads at a time, and how many it strips before leaving the rest to the next. */
+const SWEEP_PAGE = 500
+
 /**
- * Strips PHI from tombstones older than the retention window, one page at a time.
+ * Is this deleted Patient a duplicate whose record lives on? A merge deletes the duplicate and moves
+ * none of its rows: the pointer it carries is what ties its visits, its allergies and its
+ * prescriptions to the surviving record, on the server and on every workstation. It is not a deleted
+ * patient but a part of the survivor's record, and ends with it: once the survivor is purged.
+ */
+async function anchorsLivingRecord(
+  client: pg.PoolClient,
+  siteId: string,
+  entityType: string,
+  clear: Record<string, unknown>,
+): Promise<boolean> {
+  if (entityType !== 'Patient') return false
+  const survivor = clear.mergedInto
+  // A malformed pointer ties nothing, and must not reach a `::uuid` cast.
+  if (typeof survivor !== 'string' || !isUuidV4(survivor)) return false
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM entities
+      WHERE site_id = $1 AND entity_type = 'Patient' AND id = $2::uuid AND purged_at IS NOT NULL`,
+    [siteId, survivor],
+  )
+  return rowCount === 0
+}
+
+/**
+ * Strips PHI from tombstones older than the retention window, except the merged duplicates of a
+ * record that lives on ({@link anchorsLivingRecord}).
+ *
+ * Walks by key, past the rows it keeps and those it cannot read: were it to read the first page
+ * only, a site holding a page of them would never strip anything again.
  *
  * Must never throw on an unreadable row: it runs inside a `withTenant` transaction, and a throw
- * would roll that transaction back, discarding every successful strip in the batch — and with no
- * stable `ORDER BY`, the next run would re-select the same page and fail identically, freezing a
- * site's PHI retention on one corrupt row while the metric only showed a failing job. Instead: a
- * `SAVEPOINT` per row (a bad UPDATE rolls back only itself, not the transaction), a stable
- * `ORDER BY` so progress is deterministic, and the unreadable COUNT returned to the caller, which
- * surfaces it AFTER the commit so readable rows keep making progress.
+ * would roll that transaction back, discarding every successful strip in the batch, and the next run
+ * would fail identically — freezing a site's PHI retention on one corrupt row while the metric only
+ * showed a failing job. Instead: a `SAVEPOINT` per row (a bad UPDATE rolls back only itself, not the
+ * transaction) and the unreadable COUNT returned to the caller, which surfaces it AFTER the commit
+ * so readable rows keep making progress.
  */
 export async function purgeExpiredTombstones(
   client: pg.PoolClient,
   siteId: string,
   now: Date,
   retentionDays: number,
+  /** Tests only: {@link SWEEP_PAGE}. */
+  pageSize = SWEEP_PAGE,
 ): Promise<TombstonePurgeResult> {
   const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
   const keyring = requirePayloadKeyring()
-  const { rows } = await client.query<{
-    id: string
-    entity_type: string
-    payload: Record<string, unknown>
-  }>(
-    `SELECT id, entity_type, payload FROM entities
-     WHERE site_id = $1 AND deleted_at IS NOT NULL AND deleted_at < $2 AND purged_at IS NULL
-     ORDER BY entity_type, id
-     LIMIT 500`,
-    [siteId, cutoff],
-  )
-
   const nowIso = now.toISOString()
   let purged = 0
   let unreadable = 0
-  for (const row of rows) {
-    await client.query('SAVEPOINT tombstone_row')
-    try {
-      const clear = decryptPayload(keyring, siteId, row.payload)
-      const sealed = encryptPayload(keyring, siteId, stripToTombstone(clear, nowIso))
-      await client.query(
-        `UPDATE entities SET payload = $1, purged_at = now()
-         WHERE site_id = $2 AND entity_type = $3 AND id = $4`,
-        [JSON.stringify(sealed), siteId, row.entity_type, row.id],
+  let after: PurgeCandidate | null = null
+  while (purged < pageSize) {
+    const page: PurgeCandidate[] = (
+      await client.query<PurgeCandidate>(
+        `SELECT id, entity_type, payload FROM entities
+         WHERE site_id = $1 AND deleted_at IS NOT NULL AND deleted_at < $2 AND purged_at IS NULL
+           AND ($3::text IS NULL OR (entity_type, id) > ($3::text, $4::uuid))
+         ORDER BY entity_type, id
+         LIMIT $5`,
+        [siteId, cutoff, after?.entity_type ?? null, after?.id ?? null, pageSize],
       )
-      await queuePurge(client, siteId, row.entity_type, row.id)
-      // The identity half lives in the vault, not in this row: stripping the clinical
-      // stub alone would leave the person's name and contacts behind.
-      if (row.entity_type === 'Patient') await deletePatientIdentity(client, siteId, [row.id])
-      await client.query('RELEASE SAVEPOINT tombstone_row')
-      purged++
-    } catch (err) {
-      await client.query('ROLLBACK TO SAVEPOINT tombstone_row')
-      unreadable++
-      log('warn', 'tombstone_purge_skipped', { error: errorName(err), code: errorCode(err) })
+    ).rows
+    if (page.length === 0) break
+    after = page[page.length - 1]
+
+    for (const row of page) {
+      await client.query('SAVEPOINT tombstone_row')
+      try {
+        const clear = decryptPayload(keyring, siteId, row.payload)
+        const kept = await anchorsLivingRecord(client, siteId, row.entity_type, clear)
+        if (!kept) {
+          const sealed = encryptPayload(keyring, siteId, stripToTombstone(clear, nowIso))
+          await client.query(
+            `UPDATE entities SET payload = $1, purged_at = now()
+             WHERE site_id = $2 AND entity_type = $3 AND id = $4`,
+            [JSON.stringify(sealed), siteId, row.entity_type, row.id],
+          )
+          await queuePurge(client, siteId, row.entity_type, row.id)
+          // The identity half lives in the vault, not in this row: stripping the clinical
+          // stub alone would leave the person's name and contacts behind.
+          if (row.entity_type === 'Patient') await deletePatientIdentity(client, siteId, [row.id])
+        }
+        await client.query('RELEASE SAVEPOINT tombstone_row')
+        if (!kept) purged++
+      } catch (err) {
+        await client.query('ROLLBACK TO SAVEPOINT tombstone_row')
+        unreadable++
+        log('warn', 'tombstone_purge_skipped', { error: errorName(err), code: errorCode(err) })
+      }
     }
   }
   return { purged, unreadable }
