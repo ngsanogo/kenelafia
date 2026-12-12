@@ -332,6 +332,20 @@ describe('facility auth API', () => {
       return rows.map((row) => row.role)
     }
 
+    async function replaceOwnPassword(
+      session: { deviceToken: string; personSession: string },
+      account: { userId: string; username: string },
+      next: { name: string; role: string; password: string },
+    ) {
+      return postUser(session.deviceToken, session.personSession, {
+        userId: account.userId,
+        username: account.username,
+        name: next.name,
+        role: next.role,
+        passwordHash: await hashPassword(next.password),
+      })
+    }
+
     it('an ADMIN can create a physician account', async () => {
       const facility = await newFacility()
       const admin = await signIn(facility.siteId, facility.admin)
@@ -470,12 +484,10 @@ describe('facility auth API', () => {
       const session = await signIn(facility.siteId, physician, deviceId)
       const newPassword = 'NouveauMotDePasse2026!'
 
-      const res = await postUser(session.deviceToken, session.personSession, {
-        userId: physician.userId,
-        username: physician.username,
+      const res = await replaceOwnPassword(session, physician, {
         name: 'Soignant Test',
-        role: 'Physician', // role unchanged
-        passwordHash: await hashPassword(newPassword),
+        role: 'Physician',
+        password: newPassword,
       })
       const oldLogin = await loginAs(facility.siteId, physician, deviceId)
       const newLogin = await loginAs(facility.siteId, { ...physician, password: newPassword }, deviceId)
@@ -485,6 +497,47 @@ describe('facility auth API', () => {
       expect(oldLogin.status).toBe(401)
       expect(newLogin.status).toBe(200)
       expect(((await newLogin.json()) as FacilityLoginResponse).user.username).toBe(physician.username)
+    })
+
+    it('the first administrator signs in with the password they chose, never again with the first one', async () => {
+      const facility = await newFacility()
+      const session = await signIn(facility.siteId, facility.admin)
+      const chosen = { ...facility.admin, password: 'ChosenByTheAdmin2026!' }
+      const changed = await replaceOwnPassword(session, facility.admin, {
+        name: 'Admin Facility',
+        role: 'ItAdmin',
+        password: chosen.password,
+      })
+      expect(changed.status).toBe(200)
+
+      const withTheFirst = await loginAs(facility.siteId, facility.admin)
+      expect(withTheFirst.status).toBe(401)
+      expect(await codeOf(withTheFirst)).toBe('auth.invalid_credentials')
+      // Nor by identifier alone, where the server finds the facility itself.
+      const byIdentifier = await login({
+        username: facility.admin.username,
+        password: facility.admin.password,
+        deviceId: randomUUID(),
+      })
+      expect(byIdentifier.status).toBe(401)
+
+      expect((await loginAs(facility.siteId, chosen)).status).toBe(200)
+    })
+
+    it('the first administrator given another role keeps it, whatever password is tried', async () => {
+      const facility = await newFacility()
+      await pool.query(
+        `UPDATE facility_users SET role = 'Physician', password_hash = $3::jsonb
+          WHERE site_id = $1 AND user_id = $2`,
+        [
+          facility.siteId,
+          facility.admin.userId,
+          JSON.stringify(await hashPassword('ChosenByTheAdmin2026!')),
+        ],
+      )
+
+      expect((await loginAs(facility.siteId, facility.admin)).status).toBe(401)
+      expect(await storedRole(facility.siteId, facility.admin.userId)).toEqual(['Physician'])
     })
 
     it('a workstation enrolled WITHOUT a user (shared secret) can create no account', async () => {

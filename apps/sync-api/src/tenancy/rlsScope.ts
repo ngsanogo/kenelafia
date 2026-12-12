@@ -62,7 +62,7 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
   {
     file: 'facility/service/credentials.ts',
     fn: 'findSiteIdsForUsername',
-    tables: ['facility_users', 'site_bootstrap_admins'],
+    tables: ['facility_users'],
     reason:
       'sign-in by identifier alone must find which sites know the username before one ' +
       'is chosen; only site ids leave the function, and the password is then proven per site',
@@ -109,28 +109,20 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
       'activated and its sign-in identifier, which the welcome sheet hands the facility',
   },
   {
-    file: 'platform/service.ts',
-    fn: 'createSite',
+    file: 'facility/service/users.ts',
+    fn: 'insertBootstrapNote',
     tables: ['site_bootstrap_admins'],
     reason:
-      'the platform provisions the bootstrap account; the tenant role holds SELECT only on that ' +
-      'table, and the facility account it opens is written under asTenant',
-  },
-  {
-    file: 'demo/demoFacility.ts',
-    fn: 'ensureDemoFacility',
-    tables: ['site_bootstrap_admins'],
-    reason:
-      'the local demo server provisions its own facility at boot the way the platform does ' +
-      ', and only while demoSecretsAccepted; the facility account is written under asTenant',
+      'the platform and the local demo record the person they provisioned, in one place; the tenant ' +
+      'role holds nothing on that table, and the account is written under asTenant',
   },
   {
     file: 'platform/service.ts',
     fn: 'markBootstrapActivated',
     tables: ['site_bootstrap_admins'],
     reason:
-      'the tenant role holds SELECT only on the bootstrap account: a facility ' +
-      'session must not write the account the platform provisioned',
+      'the tenant role holds nothing on that table: whether a facility has been opened is the ' +
+      "platform's own note",
   },
   {
     file: 'rights/service/openList.ts',
