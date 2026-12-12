@@ -1,4 +1,5 @@
 import { PrintDocument } from './PrintDocument'
+import { PrintHandSignature } from './PrintHandSignature'
 import type { ConsultationReportData, ReportField, ReportLetter } from './consultationReport'
 import { S, fmt } from '@/i18n'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -29,21 +30,17 @@ function SignatureFooter({ data }: { data: ConsultationReportData }) {
             <span className="text-[#5c635e]">{sig.label} : </span>
             <span className="font-medium text-[#191d1a]">{sig.name}</span>
             <span className="text-[#5c635e]"> — {sig.detail}</span>
+            {sig.number ? (
+              <p className="text-[#5c635e]">
+                {fmt(S.documents.professionalNumber, { number: sig.number })}
+              </p>
+            ) : null}
           </div>
         ))}
       </div>
     )
   }
-  return (
-    <div className="mt-4 flex items-end justify-between gap-4">
-      <div className="text-[#5c635e]">
-        {S.documents.practitioner} : <span className="text-[#191d1a]">{data.practitionerName}</span>
-      </div>
-      <div className="w-56 border-t border-[#d3d6cf] pt-1 text-center text-[#5c635e]">
-        {S.documents.signature}
-      </div>
-    </div>
-  )
+  return <PrintHandSignature name={data.practitionerName} number={data.practitionerNumber} />
 }
 
 export function PrintConsultationReport({

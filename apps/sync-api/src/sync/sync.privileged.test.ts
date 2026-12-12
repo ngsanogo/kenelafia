@@ -624,6 +624,55 @@ describe('sync API (PostgreSQL integration)', () => {
       expect(twin.results[0]?.outcome).toBe('applied')
     })
 
+    it('push path: nobody writes their own professional number', async () => {
+      assertReady(token, 'token')
+      const adminUser = '00000000-0000-4000-8000-0000000000b7'
+      const doctorUser = '00000000-0000-4000-8000-0000000000b9'
+      const adminDevice = randomUUID()
+      const doctorDevice = randomUUID()
+      const admin = await bindDeviceToRole(pool, siteId, adminDevice, adminUser, 'ItAdmin')
+      const doctor = await bindDeviceToRole(pool, siteId, doctorDevice, doctorUser, 'Physician')
+      const write = async (
+        by: 'admin' | 'doctor',
+        version: number,
+        hlc: string,
+        professionalNumber: string | null,
+      ) => {
+        const [who, userId, device] =
+          by === 'admin' ? [admin, adminUser, adminDevice] : [doctor, doctorUser, doctorDevice]
+        const pushed = await pushAs(who.token, who.personSession, device, [
+          change(
+            'User',
+            doctorUser,
+            userId,
+            device,
+            'update',
+            version,
+            `${hlc}:00001:dev-${by}`,
+            { professionalNumber },
+            'system',
+          ),
+        ])
+        return pushed.results[0]
+      }
+      for (const [who, user, device, role, hlc] of [
+        [admin, adminUser, adminDevice, 'ItAdmin', '000000000000839:00001:dev-admin'],
+        [doctor, doctorUser, doctorDevice, 'Physician', '000000000000840:00001:dev-doctor'],
+      ] as const) {
+        const recorded = await pushAs(who.token, who.personSession, device, [
+          userBootstrap(user, role, device, hlc),
+        ])
+        expect(recorded.results[0]?.outcome).toBe('applied')
+      }
+
+      const refused = { outcome: 'review', reason: 'forbidden_field' }
+      expect(await write('doctor', 2, '000000000000841', 'M-0000')).toMatchObject(refused)
+      expect((await write('admin', 2, '000000000000842', 'M-1234'))?.outcome).toBe('applied')
+      // Once recorded, they neither change nor clear it; repeating it is no change.
+      expect(await write('doctor', 3, '000000000000843', null)).toMatchObject(refused)
+      expect((await write('doctor', 3, '000000000000844', 'M-1234'))?.outcome).toBe('applied')
+    })
+
     it('push path: only user:manage may set, move or clear an account last day', async () => {
       assertReady(token, 'token')
       // Distinct from the deactivation suite's e1–e3: same site, shared entity store.

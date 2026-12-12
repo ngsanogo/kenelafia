@@ -11,6 +11,7 @@ import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { ClinicalReport } from '@kenelafia/domain/entities'
 import { PrintConsultationReport } from '@/reports/PrintConsultationReport'
 import { signedReportPrintData } from '@/reports/signedReportView'
+import { signatoryNumbers } from '@/auth/practitioners'
 import { type ConsultationReportData } from '@/reports/consultationReport'
 import { SignedReportView } from './SignedReportView'
 import { DraftStatus, SupersededStatus } from './reportStatus'
@@ -68,7 +69,7 @@ export function PatientReportsPanel({
     setBusy(true)
     setError(null)
     try {
-      setPrinting(await signedReportPrintData(report))
+      setPrinting(await signedReportPrintData(report, await signatoryNumbers(rt, report)))
     } catch (e) {
       setError(userFacingError(e))
     }

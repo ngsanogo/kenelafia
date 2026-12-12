@@ -14,7 +14,7 @@ import {
   verifyPrescriptionSeal,
 } from '@/repo/prescriptions'
 import { userFacingError } from '@/ui/common/errorMessage'
-import { staffName } from '@/auth/practitioners'
+import { professionalNumber, staffName } from '@/auth/practitioners'
 import { PrintPrescription } from '@/reports/PrintPrescription'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { resolveMerged, survivorIdOf } from '@/repo/patients'
@@ -53,6 +53,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
     prescription: Prescription
     patient: Patient
     prescriberName: string
+    prescriberNumber?: string
     integrityVerified: boolean
   } | null>(null)
 
@@ -178,6 +179,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
         prescription: rx,
         patient,
         prescriberName: prescriberName ?? '—',
+        prescriberNumber: await professionalNumber(rt, rx.prescriberId),
         // Re-verified at print time, not read from the list's map: the paper is what leaves the room.
         integrityVerified: await verifyPrescriptionSeal(rx),
       })
@@ -280,6 +282,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
           prescription={printing.prescription}
           patient={printing.patient}
           prescriberName={printing.prescriberName}
+          prescriberNumber={printing.prescriberNumber}
           integrityVerified={printing.integrityVerified}
           site={site}
           onClose={() => setPrinting(null)}

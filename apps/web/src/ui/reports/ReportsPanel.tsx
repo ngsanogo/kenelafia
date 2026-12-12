@@ -19,7 +19,7 @@ import type {
 } from '@kenelafia/domain/entities'
 import { nowIso } from '@/core/clock'
 import { encounterObservations } from '@/repo/clinical'
-import { encounterPractitionerName } from '@/auth/practitioners'
+import { encounterPractitionerName, signatoryNumbers } from '@/auth/practitioners'
 import { buildConsultationReport, type ConsultationReportData } from '@/reports/consultationReport'
 import { PrintConsultationReport } from '@/reports/PrintConsultationReport'
 import { reportSnapshotFrom, signedReportPrintData } from '@/reports/signedReportView'
@@ -239,7 +239,7 @@ export function ReportsPanel({
     setBusy(true)
     setError(null)
     try {
-      setPrinting(await signedReportPrintData(report))
+      setPrinting(await signedReportPrintData(report, await signatoryNumbers(rt, report)))
     } catch (e) {
       fail(e)
       return

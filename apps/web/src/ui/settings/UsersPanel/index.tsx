@@ -43,6 +43,7 @@ import { ReactivateUserForm } from './ReactivateUserForm'
 import { RoleSelect } from './RoleSelect'
 import { ConfirmRow } from './ConfirmRow'
 import { AccessEndForm } from './AccessEndForm'
+import { ProfessionalNumberForm } from './ProfessionalNumberForm'
 import { AccessReviewForm } from './AccessReviewForm'
 import { AccessMarks, hasAccessMarks } from './AccessMarks'
 import { facilityToday } from '@/auth/accessEnd'
@@ -77,6 +78,7 @@ export function UsersPanel({
     | { kind: 'policy'; user: User }
     | { kind: 'reactivate'; user: User }
     | { kind: 'accessEnd'; user: User }
+    | { kind: 'number'; user: User }
   >('list')
   const [inactive, setInactive] = useState<User[]>([])
   const [mfaByUser, setMfaByUser] = useState<Record<string, FacilityMfaUserSummary>>({})
@@ -306,6 +308,11 @@ export function UsersPanel({
                         ) : null}
                       </p>
                       <p className="text-sm text-muted">@{u.username}</p>
+                      {u.professionalNumber ? (
+                        <p className="text-sm text-muted">
+                          {fmt(S.documents.professionalNumber, { number: u.professionalNumber })}
+                        </p>
+                      ) : null}
                       {marks ? (
                         <p className="mt-1 flex flex-wrap gap-1">
                           <AccessMarks user={u} today={today} mfa={mfa} />
@@ -384,70 +391,86 @@ export function UsersPanel({
                     <td className={TD_CLASS}>
                       {/* The words in a row; each name says whose account it acts on, and
                           contains the visible word (WCAG 2.5.3). */}
-                      {!isSelf ? (
-                        <div className="-ml-4 flex flex-wrap">
-                          {mfa?.idle ? (
+                      <div className="-ml-4 flex flex-wrap">
+                        {!isSelf ? (
+                          <>
+                            {mfa?.idle ? (
+                              <Button
+                                variant="quiet"
+                                aria-label={`${S.settings.usersReopen} — ${u.name}`}
+                                className="shrink-0"
+                                onPress={() => void reopenAccess(u)}
+                              >
+                                {S.settings.usersReopen}
+                              </Button>
+                            ) : null}
+                            {canAdminAccess ? (
+                              <Button
+                                variant="quiet"
+                                aria-label={`${S.settings.policyEdit} — ${u.name}`}
+                                className="shrink-0"
+                                onPress={() => {
+                                  setNotice(null)
+                                  setMode({ kind: 'policy', user: u })
+                                }}
+                              >
+                                {S.settings.policyEdit}
+                              </Button>
+                            ) : null}
                             <Button
                               variant="quiet"
-                              aria-label={`${S.settings.usersReopen} — ${u.name}`}
-                              className="shrink-0"
-                              onPress={() => void reopenAccess(u)}
-                            >
-                              {S.settings.usersReopen}
-                            </Button>
-                          ) : null}
-                          {canAdminAccess ? (
-                            <Button
-                              variant="quiet"
-                              aria-label={`${S.settings.policyEdit} — ${u.name}`}
-                              className="shrink-0"
-                              onPress={() => {
-                                setNotice(null)
-                                setMode({ kind: 'policy', user: u })
-                              }}
-                            >
-                              {S.settings.policyEdit}
-                            </Button>
-                          ) : null}
-                          <Button
-                            variant="quiet"
-                            aria-label={`${S.settings.usersResetPassword} — ${u.name}`}
-                            className="shrink-0"
-                            onPress={() => {
-                              setNotice(null)
-                              setMode({ kind: 'reset', user: u })
-                            }}
-                            isDisabled={!canAdminUsers}
-                          >
-                            {S.settings.usersResetPasswordShort}
-                          </Button>
-                          {canManageAccounts ? (
-                            <Button
-                              variant="quiet"
-                              aria-label={`${S.settings.usersAccessEnd} — ${u.name}`}
+                              aria-label={`${S.settings.usersResetPassword} — ${u.name}`}
                               className="shrink-0"
                               onPress={() => {
                                 setNotice(null)
-                                setMode({ kind: 'accessEnd', user: u })
+                                setMode({ kind: 'reset', user: u })
                               }}
+                              isDisabled={!canAdminUsers}
                             >
-                              {S.settings.usersAccessEnd}
+                              {S.settings.usersResetPasswordShort}
                             </Button>
-                          ) : null}
+                            {canManageAccounts ? (
+                              <Button
+                                variant="quiet"
+                                aria-label={`${S.settings.usersAccessEnd} — ${u.name}`}
+                                className="shrink-0"
+                                onPress={() => {
+                                  setNotice(null)
+                                  setMode({ kind: 'accessEnd', user: u })
+                                }}
+                              >
+                                {S.settings.usersAccessEnd}
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="quiet"
+                              aria-label={`${S.settings.usersDeactivate} — ${u.name}`}
+                              className="shrink-0"
+                              onPress={() => {
+                                setNotice(null)
+                                setConfirmOff(u.id)
+                              }}
+                              isDisabled={!canAdminUsers}
+                            >
+                              {S.settings.usersDeactivate}
+                            </Button>
+                          </>
+                        ) : null}
+                        {/* Only for who writes care: nothing is printed over a cashier's name. */}
+                        {canManageAccounts && can(u.role, 'clinical:write') ? (
                           <Button
                             variant="quiet"
-                            aria-label={`${S.settings.usersDeactivate} — ${u.name}`}
+                            aria-label={`${S.settings.usersNumber} — ${u.name}`}
                             className="shrink-0"
                             onPress={() => {
                               setNotice(null)
-                              setConfirmOff(u.id)
+                              setMode({ kind: 'number', user: u })
                             }}
-                            isDisabled={!canAdminUsers}
                           >
-                            {S.settings.usersDeactivate}
+                            {S.settings.usersNumber}
                           </Button>
-                        </div>
-                      ) : null}
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
 
@@ -602,6 +625,18 @@ export function UsersPanel({
                   ? fmt(S.settings.usersAccessEndSaved, { name, date: formatRecordedDate(day) })
                   : fmt(S.settings.usersAccessEndCleared, { name }),
               )
+              void reload()
+            }}
+            onCancel={() => setMode('list')}
+          />
+        ) : mode.kind === 'number' ? (
+          <ProfessionalNumberForm
+            rt={rt}
+            session={session}
+            target={mode.user}
+            onDone={(name) => {
+              setMode('list')
+              setNotice(fmt(S.settings.usersNumberSaved, { name }))
               void reload()
             }}
             onCancel={() => setMode('list')}

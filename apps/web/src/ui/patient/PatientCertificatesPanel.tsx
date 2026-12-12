@@ -38,6 +38,7 @@ import {
   PrintCertificate,
   type CertificatePrintData,
 } from '@/reports/PrintCertificate'
+import { professionalNumber } from '@/auth/practitioners'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
@@ -162,7 +163,9 @@ export function PatientCertificatesPanel({
     setBusy(true)
     setError(null)
     try {
-      setPrinting(await buildCertificatePrintData(cert, patient))
+      const signatory = cert.signature?.signatoryId ?? cert.authorId
+      const number = await professionalNumber(rt, signatory)
+      setPrinting(await buildCertificatePrintData(cert, patient, number))
     } catch (e) {
       setError(userFacingError(e))
     }

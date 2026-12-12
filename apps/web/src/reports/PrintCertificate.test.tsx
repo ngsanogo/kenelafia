@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+import { S, fmt } from '@/i18n'
 import { roleLabel } from '@/auth/roleLabel'
 import type { CertificateFields, MedicalCertificate, Patient } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -22,7 +23,7 @@ const patient = {
   birthDateEstimated: false,
 } as unknown as Patient
 
-function print(fields: CertificateFields) {
+function print(fields: CertificateFields, professionalNumber?: string) {
   const certificate = {
     id: 'cert-1',
     patientId: patient.id,
@@ -41,7 +42,7 @@ function print(fields: CertificateFields) {
   } as unknown as MedicalCertificate
   const { container } = render(
     <PrintCertificate
-      data={{ certificate, patient, integrityVerified: true }}
+      data={{ certificate, patient, integrityVerified: true, professionalNumber }}
       site={site}
       onClose={() => {}}
     />,
@@ -57,6 +58,14 @@ describe('PrintCertificate', () => {
 
     expect(screen.getByText(new RegExp(roleLabel('Physician')))).toBeInTheDocument()
     expect(text).not.toContain('Physician')
+  })
+
+  it('prints the professional number of the signatory, and no empty line without one', () => {
+    const fields: CertificateFields = { templateId: 'attendance', presenceDate: '2026-07-13' }
+    const line = fmt(S.documents.professionalNumber, { number: 'M-1234' })
+    expect(print(fields, 'M-1234')).toContain(line)
+    cleanup()
+    expect(print(fields)).not.toContain(fmt(S.documents.professionalNumber, { number: '' }).trim())
   })
 
   it('writes the dates of every certificate as a person reads them', () => {

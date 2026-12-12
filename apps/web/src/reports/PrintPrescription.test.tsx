@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { PrintPrescription } from './PrintPrescription'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import type { Patient, Prescription } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 
@@ -54,12 +54,16 @@ describe('PrintPrescription (render)', () => {
         prescription={prescription}
         patient={patient}
         prescriberName="Dr Test"
+        prescriberNumber="M-1234"
         integrityVerified
         site={site}
         onClose={() => {}}
       />,
     )
     expect(screen.getByText('CSCOM Test')).toBeInTheDocument()
+    expect(
+      screen.getByText(fmt(S.documents.professionalNumber, { number: 'M-1234' })),
+    ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Ordonnance/ })).toBeInTheDocument()
     expect(screen.getByText(/Amoxicilline 500 mg/)).toBeInTheDocument()
     expect(screen.getByText('1 gélule matin et soir')).toBeInTheDocument()

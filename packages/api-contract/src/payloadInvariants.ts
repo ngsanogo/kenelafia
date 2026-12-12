@@ -872,6 +872,10 @@ function userViolation(patch: Record<string, unknown>): PayloadViolation | null 
     () => roleIfPresent(patch, 'role', 'role'),
     () =>
       patch.accessEndsOn === null ? null : calendarDayIfPresent(patch, 'accessEndsOn', 'accessEndsOn'),
+    () =>
+      patch.professionalNumber === null
+        ? null
+        : blankIfPresent(patch, 'professionalNumber', 'professionalNumber'),
   ])
 }
 

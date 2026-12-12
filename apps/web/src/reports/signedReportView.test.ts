@@ -24,6 +24,14 @@ function report(over: Partial<ClinicalReport>): ClinicalReport {
 }
 
 describe('reportSignatureLines — a co-signature renders only when server-policed (#audit)', () => {
+  it('gives each signatory their own professional number', () => {
+    const lines = reportSignatureLines(
+      report({ coSignature: co, coSignedBy: 'senior' }),
+      new Map([['senior', 'M-77']]),
+    )
+    expect(lines.map((l) => l.number)).toEqual([undefined, 'M-77'])
+  })
+
   it('renders a co-signature backed by the clear coSignedBy marker', () => {
     const lines = reportSignatureLines(report({ coSignature: co, coSignedBy: 'senior' }))
     expect(lines.some((l) => l.name === 'Dr Sénior')).toBe(true)

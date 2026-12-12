@@ -1314,6 +1314,7 @@ export const documents: Strings['documents'] = {
   signedBy: 'Signed by',
   coSignedBy: 'Co-signed by',
   signedAtBy: '{date} · {role}',
+  professionalNumber: 'Professional no.: {number}',
   integrityVerified: 'Integrity verified',
   integrityFailed: 'ALERT: content altered since signing',
 }
@@ -1791,6 +1792,11 @@ export const settings: Strings['settings'] = {
   usersResetPasswordShort: 'Password',
   usersResetPasswordFor: 'New password for {name}',
   usersDeactivate: 'Deactivate',
+  usersNumber: 'Professional number',
+  usersNumberFor: 'Professional number of {name}',
+  usersNumberHint:
+    'The registration number with the professional order or register. It is printed under the name on prescriptions, certificates and reports. Leave it empty if there is none.',
+  usersNumberSaved: 'Professional number of “{name}” saved.',
   usersAccessEnd: 'Access end',
   usersAccessEndFor: 'Access end for {name}',
   usersAccessEndHint:

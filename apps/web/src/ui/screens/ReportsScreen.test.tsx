@@ -33,6 +33,7 @@ vi.mock('@/ui/common/ConfirmDialog', () => ({
   useConfirm: () => confirmSpy,
 }))
 
+import { ReadGuard } from '@/auth/readGuard'
 import { ReportsScreen } from './ReportsScreen'
 
 function draft(i: number, encounterId = `enc-${i}`): ClinicalReport {
@@ -62,7 +63,14 @@ function finalReport(i: number, authorId = 'author-1'): ClinicalReport {
 
 function props(): ModuleScreenProps {
   return {
-    rt: { db: {}, repos: { patients: { getIncludingDeleted: vi.fn().mockResolvedValue(undefined) } } },
+    rt: {
+      db: {},
+      repos: {
+        patients: { getIncludingDeleted: vi.fn().mockResolvedValue(undefined) },
+        users: { getIncludingDeleted: vi.fn().mockResolvedValue({ professionalNumber: 'M-1234' }) },
+      },
+      readGuard: new ReadGuard(),
+    },
     site: { siteId: 'site-1', name: 'Cabinet' },
     session: {
       user: { id: 'reviewer-1', name: 'Dr Rev', role: 'Physician' },
@@ -147,7 +155,13 @@ describe('ReportsScreen — row actions', () => {
     render(<ReportsScreen {...props()} />)
 
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(S.reports.print) }))
-    await waitFor(() => expect(signedReportPrintData).toHaveBeenCalled())
+    // The sheet is given the number of each signatory, read from their account.
+    await waitFor(() =>
+      expect(signedReportPrintData).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'f-1' }),
+        new Map([['author-1', 'M-1234']]),
+      ),
+    )
 
     const coSignBtn = await screen.findByRole('button', { name: new RegExp(S.reports.coSign) })
     fireEvent.click(coSignBtn)

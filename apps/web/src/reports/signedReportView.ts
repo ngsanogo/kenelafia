@@ -90,7 +90,10 @@ function parseSnapshot(raw: string | undefined): ReportSnapshot {
  * Signature lines for print. Co-signature renders only when server-policed `coSignedBy` matches
  * the sealed `signatoryId`.
  */
-export function reportSignatureLines(report: ClinicalReport): ReportSignatureLine[] {
+export function reportSignatureLines(
+  report: ClinicalReport,
+  numbers: ReadonlyMap<string, string> = new Map(),
+): ReportSignatureLine[] {
   const lines: ReportSignatureLine[] = []
   const sig = report.signature
   if (sig) {
@@ -101,6 +104,7 @@ export function reportSignatureLines(report: ClinicalReport): ReportSignatureLin
         date: formatRecordedDate(sig.signedAt),
         role: roleLabel(sig.signatoryRole),
       }),
+      number: numbers.get(sig.signatoryId),
     })
   }
   const co = report.coSignature
@@ -114,13 +118,20 @@ export function reportSignatureLines(report: ClinicalReport): ReportSignatureLin
         date: formatRecordedDate(co.signedAt),
         role: roleLabel(co.signatoryRole),
       }),
+      number: numbers.get(co.signatoryId),
     })
   }
   return lines
 }
 
-/** Printable signed report from the entity alone — no live observations. */
-export async function signedReportPrintData(report: ClinicalReport): Promise<ConsultationReportData> {
+/**
+ * Printable signed report from the entity alone — no live observations. `numbers` gives the
+ * professional number of each signatory, read from their account: it is not part of what is sealed.
+ */
+export async function signedReportPrintData(
+  report: ClinicalReport,
+  numbers?: ReadonlyMap<string, string>,
+): Promise<ConsultationReportData> {
   const snap = parseSnapshot(report.contentSnapshot)
   const integrityVerified = report.signature ? await verifyReportIntegrity(report) : undefined
   return {
@@ -132,7 +143,7 @@ export async function signedReportPrintData(report: ClinicalReport): Promise<Con
     generatedAt: localCalendarDate(report.finalizedAt ?? report.updatedAt),
     contentApproved: snap.contentApproved,
     narrative: report.narrative,
-    signatures: reportSignatureLines(report),
+    signatures: reportSignatureLines(report, numbers),
     integrityVerified,
     ...(snap.letter ? { letter: snap.letter } : {}),
   }
