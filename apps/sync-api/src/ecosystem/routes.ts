@@ -24,9 +24,11 @@ import {
 } from '../runtime/rateLimit.js'
 import { isSubjectRequestKind } from '@kenelafia/api-contract'
 import {
+  confirmWorkplace,
   enterEstablishment,
   grantChartAccess,
   homeForPersonId,
+  leaveWorkplace,
   loginPerson,
   logoutPerson,
   proveAccountPassword,
@@ -386,6 +388,42 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
         webauthnAvailable: 'webauthnAvailable' in result ? result.webauthnAvailable : undefined,
       })
     }
+    return c.json(result.body)
+  })
+
+  // A workplace opens only on its holder's word, with the password — paced like login.
+  ecosystem.post('/memberships/:siteId/confirm', async (c) => {
+    const limited = ecosystemLoginRateLimiter.take(
+      `ecosystem-confirm-workplace:${clientIpFromRequest(c.req.raw.headers)}`,
+    )
+    if (!limited.allowed) {
+      c.header('Retry-After', String(limited.retryAfterSec))
+      return problem(c, 'rate.limited')
+    }
+    const claims = await requireEcosystemSession(c, pool)
+    if (claims instanceof Response) return claims
+    const siteId = c.req.param('siteId').trim()
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(siteId)) {
+      return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
+    }
+    const raw: unknown = await c.req.json().catch(() => undefined)
+    const password = isPlainObject(raw) && typeof raw.password === 'string' ? raw.password : ''
+    if (!password) return validationProblem(c, [{ field: 'password', code: 'validation.required' }])
+    const result = await confirmWorkplace(pool, claims.sub, { siteId, password })
+    if (!result.ok) return problem(c, result.code)
+    return c.json(result.body)
+  })
+
+  // Declines a workplace that waits, or leaves a confirmed one.
+  ecosystem.delete('/memberships/:siteId', async (c) => {
+    const claims = await requireEcosystemSession(c, pool)
+    if (claims instanceof Response) return claims
+    const siteId = c.req.param('siteId').trim()
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(siteId)) {
+      return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
+    }
+    const result = await leaveWorkplace(pool, claims.sub, siteId)
+    if (!result.ok) return problem(c, result.code)
     return c.json(result.body)
   })
 

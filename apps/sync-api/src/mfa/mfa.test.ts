@@ -771,9 +771,15 @@ describe('facility MFA (PostgreSQL integration)', () => {
     })
     expect(registered.status).toBe(201)
     const accountSession = ((await registered.json()) as { session: string }).session
-    expect(
-      (await linkMembership(pool, siteId, { login: accountLogin, facilityUserId: member.userId })).ok,
-    ).toBe(true)
+    const named = { login: accountLogin, facilityUserId: member.userId }
+    const desk = { userId: member.userId, deviceId: randomUUID() }
+    expect((await linkMembership(pool, siteId, named, desk)).ok).toBe(true)
+    const confirmed = await app.request(`/api/v1/ecosystem/memberships/${siteId}/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [ECOSYSTEM_SESSION_HEADER]: accountSession },
+      body: JSON.stringify({ password: PASSWORD }),
+    })
+    expect(confirmed.status).toBe(200)
 
     const workstation = randomUUID()
     const enter = (extra: Record<string, unknown> = {}) =>

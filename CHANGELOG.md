@@ -12,6 +12,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - An exception grants a person one of four rights (the till, merging records, exporting a record, the
   research counts), to a role that can use it. The form offers no other; for the rest, change the role
   ([ADR 0015](docs/adr/0015-an-exception-grants-from-a-closed-list.md)).
+- A clinician confirms, from My account and with their password, each facility that names them as
+  its staff, and can decline or leave it. A link opens nothing before that, existing links included,
+  and it waits again when somebody else sets the person's password at that facility
+  ([ADR 0014](docs/adr/0014-a-workplace-is-confirmed-by-its-holder.md)).
 
 ### Fixed
 

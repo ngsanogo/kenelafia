@@ -289,6 +289,7 @@ export const PROBLEMS = {
   'ecosystem.grant_refused': { status: 403, title: 'Chart access was not granted' },
   // Entering an establishment and asking for access.
   'ecosystem.membership_required': { status: 403, title: 'No active membership in this establishment' },
+  'ecosystem.invitation_not_found': { status: 404, title: 'No workplace is waiting for this answer' },
   'ecosystem.portal_closed': {
     status: 403,
     title: 'This establishment does not take part in the patient account',

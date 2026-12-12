@@ -25,6 +25,7 @@ import { bindDeviceToRole, bootSyncApiFixture, syncAuthHeaders } from '../sync/t
 const KEYRING = singleKeyring('test-payload-secret-min32-characters!!')
 const PASSWORD = 'SecurePass2024!'
 const HLC = '0000000300:0000:dev'
+const STAFF = { userId: randomUUID(), deviceId: randomUUID() }
 
 function problemCode(body: unknown): string {
   if (typeof body !== 'object' || body === null || !('code' in body)) return ''
@@ -345,9 +346,9 @@ describe('data-subject requests', () => {
       const ownVisit = await encounter(survivor)
       const absorbedVisit = await encounter(duplicate)
       const person = await register('Erasure Patient')
-      expect((await linkPatient(pool, siteId, { login: person.login, patientId: survivor })).ok).toBe(
-        true,
-      )
+      expect(
+        (await linkPatient(pool, siteId, { login: person.login, patientId: survivor }, STAFF)).ok,
+      ).toBe(true)
 
       const opened = (await (await open('erasure', survivor)).json()) as { request: SubjectRequest }
       const res = await fulfil(opened.request.requestId)
@@ -443,7 +444,9 @@ describe('data-subject requests', () => {
     it('files a copy and an erasure where their record is, lists them, and is audited', async () => {
       const pid = await patient('CSK-R00080')
       const person = await register('Account Patient')
-      expect((await linkPatient(pool, siteId, { login: person.login, patientId: pid })).ok).toBe(true)
+      expect((await linkPatient(pool, siteId, { login: person.login, patientId: pid }, STAFF)).ok).toBe(
+        true,
+      )
 
       const file = (kind: string, site = siteId) =>
         app().request('/api/v1/ecosystem/requests', {
@@ -533,9 +536,12 @@ describe('data-subject requests', () => {
          VALUES ($1, $2, $3, 'Dr Rights', 'Physician', '{}')`,
         [siteId, workAccount, `rights-doctor-${workAccount.slice(0, 8)}`],
       )
-      expect((await linkPatient(pool, siteId, { login: person.login, patientId: record })).ok).toBe(true)
       expect(
-        (await linkMembership(pool, siteId, { login: person.login, facilityUserId: workAccount })).ok,
+        (await linkPatient(pool, siteId, { login: person.login, patientId: record }, STAFF)).ok,
+      ).toBe(true)
+      expect(
+        (await linkMembership(pool, siteId, { login: person.login, facilityUserId: workAccount }, STAFF))
+          .ok,
       ).toBe(true)
       await pool.query(
         `INSERT INTO chart_grants (id, patient_person_id, grantee_person_id, site_id) VALUES ($1, $2, $3, $4)`,

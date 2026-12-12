@@ -1760,6 +1760,8 @@ export const fr = {
       'ecosystem.shared_read': 'Dossier partagé lu par un autre établissement',
       'ecosystem.link_patient': 'Dossier relié à un compte patient',
       'ecosystem.link_membership': 'Compte du personnel relié à un compte personnel',
+      'ecosystem.confirm_membership': 'Lieu de travail confirmé par la personne',
+      'ecosystem.leave_membership': 'Lieu de travail refusé ou quitté par la personne',
       'ecosystem.unlink': 'Lien avec un compte retiré',
       'ecosystem.grant': 'Partage de dossier accordé',
       'ecosystem.revoke': 'Partage de dossier retiré',
@@ -4651,6 +4653,21 @@ export const fr = {
     organizations: 'Les établissements où vous travaillez',
     orgHint:
       'Entrez dans un établissement pour y travailler. Ce poste ouvre alors le dossier de cet établissement, et seulement celui-là.',
+    invitationsTitle: 'Établissements qui attendent votre confirmation',
+    invitationsHint:
+      'Ces établissements disent que vous travaillez chez eux. Rien ne s’ouvre avant votre réponse. Ne confirmez que si c’est vrai : ce que des patients vous ont ouvert pourra alors y être lu avec votre compte de cet établissement.',
+    invitationConfirm: 'J’y travaille',
+    invitationConfirmNamed: 'Confirmer que je travaille à {site}',
+    invitationPassword: 'Pour confirmer que vous travaillez à {site}, saisissez votre mot de passe.',
+    invitationConfirmed: '{site} fait maintenant partie des établissements où vous travaillez.',
+    invitationDecline: 'Refuser',
+    invitationDeclineNamed: 'Refuser la demande de {site}',
+    invitationGone:
+      'Cette demande n’est plus valable. Demandez à l’établissement de vous rattacher à nouveau.',
+    leaveSite: 'Ne plus y travailler',
+    leaveSiteNamed: 'Ne plus travailler à {site}',
+    leaveSiteConfirm:
+      'Retirer {site} de votre compte ? Vous n’y entrerez plus depuis ce compte, et ce que des patients vous ont ouvert n’y sera plus lisible. Pour revenir, l’établissement devra vous rattacher à nouveau.',
     enterSite: 'Entrer',
     enterSiteNamed: 'Entrer dans {site}',
     enterConfirm: 'Pour entrer dans {site}, confirmez votre mot de passe.',
@@ -4793,7 +4810,7 @@ export const fr = {
     sharedGrantedUntilRevoked: 'Accès jusqu’à ce que le patient le retire.',
     sharedEmpty: 'Ce patient ne vous a pas ouvert d’autre établissement.',
     sharedUnlinkedClinician:
-      'Votre compte de cet établissement n’est pas rattaché à votre compte unique.',
+      'Votre compte de cet établissement n’est pas rattaché à votre compte unique, ou vous ne l’avez pas encore confirmé sur Mon compte.',
     sharedUnlinkedPatient: 'Ce dossier n’est pas encore rattaché au compte du patient.',
     sharedOffline: 'Les autres établissements ne sont pas joignables pour le moment.',
     linkPatientTitle: 'Rattacher au compte du patient',
@@ -4803,9 +4820,10 @@ export const fr = {
     linkPatientDone: 'Dossier rattaché à ce compte.',
     linkMembershipTitle: 'Rattacher un soignant à son compte unique',
     linkMembershipHint:
-      'Le soignant a créé son compte. Choisissez son compte dans cet établissement, puis saisissez son identifiant.',
+      'Le soignant a créé son compte. Choisissez son compte dans cet établissement, puis saisissez son identifiant. Le rattachement attend ensuite sa confirmation sur Mon compte ; il la redemande si vous changez son mot de passe ici.',
     linkMembership: 'Rattacher',
-    linkMembershipDone: 'Ce soignant voit maintenant cet établissement dans son compte.',
+    linkMembershipDone:
+      'Demande envoyée. Le rattachement prend effet quand ce soignant le confirme sur Mon compte.',
     facilityUser: 'Compte dans cet établissement',
     unknownAccount: 'Aucun compte ne porte cet identifiant.',
     conflict: 'Ce rattachement existe déjà pour quelqu’un d’autre.',

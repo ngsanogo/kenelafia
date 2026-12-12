@@ -23,4 +23,10 @@ export {
   revokeChartAccess,
 } from './service/grants.js'
 export { readOwnChart, sharedRecord } from './service/chart.js'
-export { unlinkRecord, linkMembership, linkPatient } from './service/links.js'
+export {
+  confirmWorkplace,
+  leaveWorkplace,
+  linkMembership,
+  linkPatient,
+  unlinkRecord,
+} from './service/links.js'

@@ -156,6 +156,7 @@ export function createFacilitySessionUsersRoutes(pool: pg.Pool): Hono {
       name: body.name,
       role: body.role,
       passwordHash,
+      bySelf: isSelf,
     })
     if (!saved.ok) return problem(c, saved.code)
     return c.json({ ok: true, serverTime: new Date().toISOString() })

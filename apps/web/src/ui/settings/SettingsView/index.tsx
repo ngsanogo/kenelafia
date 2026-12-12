@@ -121,6 +121,8 @@ export function SettingsView({
   const seedBench = demoTools && !isDemoBootstrapEnabled()
   const [auditRefresh, setAuditRefresh] = useState(0)
   const bumpAudit = useCallback(() => setAuditRefresh((n) => n + 1), [])
+  const [accountsRead, setAccountsRead] = useState(0)
+  const bumpAccounts = useCallback(() => setAccountsRead((n) => n + 1), [])
 
   async function handleSessionPolicyRefresh() {
     await onSessionPolicyRefresh?.()
@@ -237,6 +239,7 @@ export function SettingsView({
           session={session}
           onSessionPolicyRefresh={handleSessionPolicyRefresh}
           onPolicySaved={bumpAudit}
+          onAccountsRead={bumpAccounts}
         />
       ),
     },
@@ -244,7 +247,9 @@ export function SettingsView({
       id: 'membership',
       page: 'team',
       show: modules.portal && sessionCan(session, 'user:manage'),
-      content: <EcosystemMembershipCard rt={rt} siteId={initialSite.siteId} />,
+      content: (
+        <EcosystemMembershipCard rt={rt} siteId={initialSite.siteId} accountsRead={accountsRead} />
+      ),
     },
     {
       id: 'programs',

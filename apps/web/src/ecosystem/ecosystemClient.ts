@@ -70,6 +70,10 @@ export interface EcosystemClient {
   }): Promise<EcosystemGrant>
   revoke(grantId: string): Promise<void>
   unlink(siteId: string): Promise<void>
+  /** Confirm working at an establishment that named this account; the password is proven again. */
+  confirmWorkplace(siteId: string, password: string): Promise<void>
+  /** Decline a workplace that waits for an answer, or leave a confirmed one. */
+  leaveWorkplace(siteId: string): Promise<void>
   /** Enter one of the account's establishments: the workstation session a facility login mints. */
   enter(input: EcosystemEntryRequest): Promise<FacilityLoginResponse>
   /** Answer a clinician's request; an empty list declines. */
@@ -199,6 +203,15 @@ export function createEcosystemClient(): EcosystemClient {
     },
     async unlink(siteId) {
       await send(`/records/${encodeURIComponent(siteId)}`, { method: 'DELETE' })
+    },
+    async confirmWorkplace(siteId, password) {
+      await send(`/memberships/${encodeURIComponent(siteId)}/confirm`, {
+        method: 'POST',
+        body: JSON.stringify({ password }),
+      })
+    },
+    async leaveWorkplace(siteId) {
+      await send(`/memberships/${encodeURIComponent(siteId)}`, { method: 'DELETE' })
     },
     enter: (input) =>
       send<FacilityLoginResponse>('/enter', { method: 'POST', body: JSON.stringify(input) }),

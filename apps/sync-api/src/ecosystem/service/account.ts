@@ -43,19 +43,23 @@ import {
 } from './common.js'
 
 /**
- * Every establishment the person is an active member of, with the live role there. Account
- * directory: it spans tenants by definition, so it reads `facility_users` as the owner — a named
- * exception in `../../rlsScope.ts`.
+ * Every establishment the person works at (`active`), or that says so and waits for their answer
+ * (`invited`), with the live role there. Account directory: it spans tenants by definition, so it
+ * reads `facility_users` as the owner — a named exception in `../../rlsScope.ts`.
  */
-async function membershipsOf(pool: pg.Pool, personId: string): Promise<EcosystemMembership[]> {
+async function membershipsOf(
+  pool: pg.Pool,
+  personId: string,
+  status: 'active' | 'invited',
+): Promise<EcosystemMembership[]> {
   const { rows } = await pool.query<{ site_id: string; name: string; role: string }>(
     `SELECT m.site_id, s.name, fu.role
      FROM person_memberships m
      JOIN sites s ON s.id = m.site_id
      JOIN facility_users fu ON fu.site_id = m.site_id AND fu.user_id = m.facility_user_id
-     WHERE m.person_id = $1 AND m.status = 'active'
+     WHERE m.person_id = $1 AND m.status = $2
      ORDER BY s.name`,
-    [personId],
+    [personId, status],
   )
   return rows.map((row) => ({ siteId: row.site_id, siteName: row.name, role: row.role }))
 }
@@ -109,12 +113,13 @@ async function pendingRequestsOf(pool: pg.Pool, patientPersonId: string): Promis
 }
 
 async function accountOf(pool: pg.Pool, row: PersonRow): Promise<EcosystemAccount> {
-  const [memberships, records, accessRequests] = await Promise.all([
-    membershipsOf(pool, row.id),
+  const [memberships, invitations, records, accessRequests] = await Promise.all([
+    membershipsOf(pool, row.id, 'active'),
+    membershipsOf(pool, row.id, 'invited'),
     recordsOf(pool, row.id),
     pendingRequestsOf(pool, row.id),
   ])
-  return { person: toPerson(row), memberships, records, accessRequests }
+  return { person: toPerson(row), memberships, invitations, records, accessRequests }
 }
 
 async function homeOf(pool: pg.Pool, row: PersonRow): Promise<EcosystemHome> {
@@ -219,7 +224,8 @@ export async function readAccount(
 }
 
 /**
- * The account's password, proven again before an irreversible act (deleting the account).
+ * The account's password, proven again before an act an open tab must not be enough for: deleting
+ * the account, confirming a workplace.
  * Same constant-time check and same refusal as entering an establishment: a stale or
  * stolen tab token is not enough.
  */
