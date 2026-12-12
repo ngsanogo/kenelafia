@@ -17,6 +17,7 @@ import {
 import { exportableDiagnosisObservations } from '@/repo/researchData'
 import { withoutSuperseded } from '@/repo/clinical'
 import { patientsExcludedFromQualityReporting } from '@/repo/consent'
+import { survivorLookup } from '@/repo/patients'
 import { diagnosisCodesSupplied, diagnosisIcd10 } from '@/clinical/registry'
 import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
 import { downloadTextFile } from '@/ui/common/download'
@@ -44,14 +45,18 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
       // Hydrate, then read sealed fields: the raw rows carry `type`, `status`, `conceptCode` and
       // `value` only inside `enc`, so `e.type.text` below needs the hydrated row. `del` / `deletedAt`
       // stay cleartext, so the pre-filter is correct and keeps decryption bounded to live rows.
-      const [rawEncounters, rawObservations, excludedPatients] = await Promise.all([
+      const [rawEncounters, rawObservations, excludedPatients, survivorOf] = await Promise.all([
         rt.db.encounters.where('del').equals(0).toArray(),
         rt.db.observations.filter((o) => o.deletedAt == null).toArray(),
         patientsExcludedFromQualityReporting(rt.db, rt.repos),
+        survivorLookup(rt.db),
       ])
+      // A person counts once, and a refusal covers all their visits, those of a merged record included.
+      const ofPerson = <T extends { patientId: string }>(rows: T[]): T[] =>
+        rows.map((row) => ({ ...row, patientId: survivorOf(row.patientId) }))
       const [allEncounters, allObservations] = await Promise.all([
-        rt.repos.encounters.hydrateRows(rawEncounters),
-        rt.repos.observations.hydrateRows(rawObservations),
+        rt.repos.encounters.hydrateRows(rawEncounters).then(ofPerson),
+        rt.repos.observations.hydrateRows(rawObservations).then(ofPerson),
       ])
       // The `quality` consent gates inclusion (opt-out, see `isExcludedFromQualityReporting`): the
       // report stays complete by default — it is a public-health obligation — but an explicit

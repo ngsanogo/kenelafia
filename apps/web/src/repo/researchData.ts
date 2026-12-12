@@ -1,7 +1,7 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { ReadGuard, ReadScope } from '@/auth/readGuard'
 import type { Repositories } from './repositories'
-import { mergedAliasIds } from './patients'
+import { survivorLookup } from './patients'
 import type {
   AllergyIntolerance,
   Condition,
@@ -175,13 +175,7 @@ async function readBundles(
   // would then drop those rows from every cohort / FHIR / OMOP export, under-reporting the
   // survivor's history — so attribute each dependent row to its living survivor. `mergedInto` is a
   // clear, indexed field, so this walks the index without decryption.
-  const survivorByAlias = new Map<string, string>()
-  for (const survivor of rawPatients) {
-    for (const aliasId of await mergedAliasIds(db, survivor.id)) {
-      survivorByAlias.set(aliasId, survivor.id)
-    }
-  }
-  const survivorOf = (patientId: string): string => survivorByAlias.get(patientId) ?? patientId
+  const survivorOf = await survivorLookup(db)
 
   const obsBy = groupBy(observations, (o) => survivorOf(o.patientId))
   const encBy = groupBy(encounters, (e) => survivorOf(e.patientId))

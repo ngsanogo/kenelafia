@@ -10,7 +10,7 @@ import {
   type ResearchEligibilityTally,
 } from '@kenelafia/domain/consent'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
-import { mergedAliasIds } from './patients'
+import { mergedAliasIds, survivorLookup } from './patients'
 import { nowIso } from '@/core/clock'
 
 /**
@@ -80,6 +80,22 @@ export async function recordConsent(
   )
 }
 
+/**
+ * Every live decision, by the person it is about: what was noted on a record merged since speaks for
+ * the one that stays, and the latest of all counts.
+ */
+async function consentsByPerson(db: KenelafiaDB, repos: Repositories): Promise<Map<string, Consent[]>> {
+  const [consents, survivorOf] = await Promise.all([repos.consents.listActive(), survivorLookup(db)])
+  const byPerson = new Map<string, Consent[]>()
+  for (const consent of consents) {
+    const person = survivorOf(consent.patientId)
+    const list = byPerson.get(person)
+    if (list) list.push(consent)
+    else byPerson.set(person, [consent])
+  }
+  return byPerson
+}
+
 /** Aggregated research consent summary (never a nominal list — absolute export rule). */
 export interface ResearchConsentSummary extends ResearchEligibilityTally {
   /** Target study (undefined = general research consent). */
@@ -101,42 +117,30 @@ export async function summarizeResearchConsent(
   // `decision` and `studyId` are sealed, so counting raw rows would read zero eligible patients
   // regardless of actual grants. `patients.count()` stays a legitimate raw read: it touches no
   // sealed field.
-  const [consents, patientsTotal] = await Promise.all([
-    repos.consents.listActive(),
+  const [byPerson, patientsTotal] = await Promise.all([
+    consentsByPerson(db, repos),
     db.patients.where('del').equals(0).count(),
   ])
-  const byPatient = new Map<string, Consent[]>()
-  for (const c of consents) {
-    const list = byPatient.get(c.patientId)
-    if (list) list.push(c)
-    else byPatient.set(c.patientId, [c])
-  }
-  const tally = tallyResearchEligibility(byPatient.values(), studyId)
+  const tally = tallyResearchEligibility(byPerson.values(), studyId)
   return { ...tally, studyId, patientsTotal }
 }
 
 /**
  * Patients who have explicitly refused the `quality` purpose — excluded from every management
- * report (SNIS/DHIS2). See `isExcludedFromQualityReporting` for the opt-out choice.
+ * report (SNIS/DHIS2). See `isExcludedFromQualityReporting` for the opt-out choice. Their surviving
+ * record's id: compare a row through {@link survivorLookup}.
  *
  * Goes through `listActive()`, never raw rows: `decision` and `purpose` are sealed, so counting
  * raw rows would read zero refusals regardless of how many were recorded — the dangerous kind of
  * bug, since an empty set looks like a healthy one.
  */
 export async function patientsExcludedFromQualityReporting(
-  _db: KenelafiaDB,
+  db: KenelafiaDB,
   repos: Repositories,
 ): Promise<Set<string>> {
-  const consents = await repos.consents.listActive()
-  const byPatient = new Map<string, Consent[]>()
-  for (const c of consents) {
-    const list = byPatient.get(c.patientId)
-    if (list) list.push(c)
-    else byPatient.set(c.patientId, [c])
-  }
   const excluded = new Set<string>()
-  for (const [patientId, records] of byPatient) {
-    if (isExcludedFromQualityReporting(records)) excluded.add(patientId)
+  for (const [person, records] of await consentsByPerson(db, repos)) {
+    if (isExcludedFromQualityReporting(records)) excluded.add(person)
   }
   return excluded
 }

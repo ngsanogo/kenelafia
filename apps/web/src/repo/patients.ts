@@ -260,6 +260,41 @@ export async function survivorIdOf(db: KenelafiaDB, id: string): Promise<string>
 }
 
 /**
+ * {@link survivorIdOf} for many rows at once: who each of them is about. Whatever counts people, or
+ * applies to a row what one of them decided, groups by this and never by the id the row carries.
+ * Reads the merged records alone, through their index, and no sealed field.
+ */
+export async function survivorLookup(db: KenelafiaDB): Promise<(patientId: string) => string> {
+  const mergedInto = new Map<string, string>()
+  await db.patients
+    .where('mergedInto')
+    .above('')
+    .each((row) => {
+      if (row.mergedInto) mergedInto.set(row.id, row.mergedInto)
+    })
+  return (patientId) => {
+    const seen = new Set<string>()
+    let id = patientId
+    for (let into = mergedInto.get(id); into !== undefined; into = mergedInto.get(id)) {
+      if (seen.has(id)) return patientId
+      seen.add(id)
+      id = into
+    }
+    return id
+  }
+}
+
+/** These records' ids, and those of every record they absorbed: what holds for a person holds for both. */
+export async function withAbsorbedIds(
+  db: KenelafiaDB,
+  ids: ReadonlySet<string>,
+): Promise<ReadonlySet<string>> {
+  const survivorOf = await survivorLookup(db)
+  const absorbed = await db.patients.where('mergedInto').above('').primaryKeys()
+  return new Set([...ids, ...absorbed.filter((id) => ids.has(survivorOf(id)))])
+}
+
+/**
  * Every id one person's rows may carry: the surviving record and all it absorbed, whichever of them
  * is asked for. Clinical rows stay under the loser's `patientId` (append-only), so reads must scan
  * this alias set or the absorbed history disappears; asked with the loser's id, read off one of its

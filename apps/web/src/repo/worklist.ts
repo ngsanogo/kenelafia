@@ -9,6 +9,7 @@ import { listActiveEnrollmentsByProgram, readCurrentStates, sweepInactivePathway
 import { listPatientImmunizations } from './immunizations'
 import { getProgram } from '@/clinical/catalog'
 import { hideContactedRecalls, recentlyContactedKeys } from './contactAttempt'
+import { withAbsorbedIds } from './patients'
 
 /**
  * Worklist "Follow-ups & reminders" — aggregated offline queries for reception.
@@ -275,7 +276,9 @@ export async function loadWorklistData(
   repos: Repositories,
   input: WorklistQueryInput,
 ): Promise<WorklistData> {
-  const { agenda, billing, clinicalRead, sweepCtx, excludePatientIds, patients, nowIso, today } = input
+  const { agenda, billing, clinicalRead, sweepCtx, patients, nowIso, today } = input
+  // A visit booked on a record merged since still names it: nobody calls that person either.
+  const excludePatientIds = await withAbsorbedIds(db, input.excludePatientIds)
   const horizon = new Date(nowIso)
   horizon.setDate(horizon.getDate() + WORKLIST_CONFIRM_HORIZON_DAYS)
 

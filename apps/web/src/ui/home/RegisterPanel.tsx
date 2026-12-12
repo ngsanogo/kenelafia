@@ -8,6 +8,7 @@ import { PrintRegister } from '@/reports/PrintRegister'
 import { nowIso, todayLocalIso } from '@/core/clock'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { withoutSuperseded } from '@/repo/clinical'
+import { survivorLookup } from '@/repo/patients'
 
 /** Periodic ANC register generation (CSCOM supervision). */
 export function RegisterPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton }) {
@@ -28,17 +29,22 @@ export function RegisterPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleto
       // (`status === 'finished'`) false for every row — a blank register with no error or warning,
       // which reads as a facility with no activity. `del` / `deletedAt` stay cleartext, so filtering
       // on those before hydrating keeps the decryption bounded to live rows.
-      const [rawPatients, rawPregnancies, rawEncounters, rawObservations] = await Promise.all([
-        rt.db.patients.where('del').equals(0).toArray(),
-        rt.db.pregnancies.where('del').equals(0).toArray(),
-        rt.db.encounters.where('del').equals(0).toArray(),
-        rt.db.observations.filter((o) => o.deletedAt == null).toArray(),
-      ])
+      const [rawPatients, rawPregnancies, rawEncounters, rawObservations, survivorOf] =
+        await Promise.all([
+          rt.db.patients.where('del').equals(0).toArray(),
+          rt.db.pregnancies.where('del').equals(0).toArray(),
+          rt.db.encounters.where('del').equals(0).toArray(),
+          rt.db.observations.filter((o) => o.deletedAt == null).toArray(),
+          survivorLookup(rt.db),
+        ])
+      // One line per woman: what was noted on a record merged since belongs to the one that stays.
+      const ofPerson = <T extends { patientId: string }>(rows: T[]): T[] =>
+        rows.map((row) => ({ ...row, patientId: survivorOf(row.patientId) }))
       const [patients, pregnancies, encounters, observations] = await Promise.all([
         rt.repos.patients.hydrateRows(rawPatients),
-        rt.repos.pregnancies.hydrateRows(rawPregnancies),
-        rt.repos.encounters.hydrateRows(rawEncounters),
-        rt.repos.observations.hydrateRows(rawObservations),
+        rt.repos.pregnancies.hydrateRows(rawPregnancies).then(ofPerson),
+        rt.repos.encounters.hydrateRows(rawEncounters).then(ofPerson),
+        rt.repos.observations.hydrateRows(rawObservations).then(ofPerson),
       ])
       setRegister(
         buildRegister({
