@@ -4,16 +4,19 @@ import { nowIso } from '@/core/clock'
 import { buildPatientSummary, type FhirDocument } from '@/fhir/patientSummary'
 import { S, getActiveLocale } from '@/i18n'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
-import { isSensitiveEncounter } from '@kenelafia/domain/sensitiveEncounter'
 import type { Patient } from '@kenelafia/domain/entities'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { listActivePatientAllergies } from './allergies'
 import { isActiveCondition, listPatientConditions } from './conditions'
 import { requireExportReason } from './exportReason'
-import { tracePatientExport, type FhirExportContext } from './fhirExport'
+import {
+  sensitiveVisitIds,
+  tracePatientExport,
+  withoutVisits,
+  type FhirExportContext,
+} from './fhirExport'
 import { listPatientImmunizations } from './immunizations'
 import { listActivePatientMedicationStatements } from './medicationStatements'
-import { mergedAliasIds } from './patients'
 import { getCurrentPregnancy } from './pregnancy'
 import { listPatientCurrentPrescriptions } from './prescriptions'
 import type { Repositories } from './repositories'
@@ -53,8 +56,7 @@ export async function exportPatientSummary(
       listPatientImmunizations(db, repos, patientId),
       getCurrentPregnancy(db, repos, patientId),
     ])
-  const mayLeave = <T extends { encounterId?: string }>(rows: readonly T[]): T[] =>
-    rows.filter((row) => row.encounterId == null || !sensitive.has(row.encounterId))
+  const mayLeave = withoutVisits(sensitive)
 
   const problems = mayLeave(conditions)
   const disclose = mayDiscloseDiagnosisCodes()
@@ -83,19 +85,4 @@ export async function exportPatientSummary(
 
   await tracePatientExport(db, repos, ctx.actor, patient, justification)
   return { patient, document }
-}
-
-/** Visits marked sensitive in the merged record, deleted ones included: their rows may remain. */
-async function sensitiveVisitIds(db: KenelafiaDB, patientId: string): Promise<ReadonlySet<string>> {
-  const aliasIds = await mergedAliasIds(db, patientId)
-  const visits = await db.encounters
-    .where('[del+patientId]')
-    .anyOf(
-      aliasIds.flatMap((id): [number, string][] => [
-        [0, id],
-        [1, id],
-      ]),
-    )
-    .toArray()
-  return new Set(visits.filter(isSensitiveEncounter).map((v) => v.id))
 }

@@ -90,6 +90,29 @@ describe('PatientExportButton — who exports', () => {
   })
 })
 
+describe('PatientExportButton — sensitive visits', () => {
+  afterEach(cleanup)
+
+  const factsSeenBy = async (overrides?: Session['permissionOverrides']) => {
+    render(
+      <ExportConfirmProvider>
+        <PatientExportButton rt={rt} session={session('ItAdmin', overrides)} patient={patient} />
+      </ExportConfirmProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+    await screen.findByRole('radio', { name: /Dossier complet/ })
+    return screen.queryByText(S.exportGate.factSensitiveWithheld)
+  }
+
+  it('says before the export that they stay out, to whoever may not open them', async () => {
+    expect(await factsSeenBy({ grant: [], revoke: ['clinical:read:sensitive'] })).toBeInTheDocument()
+  })
+
+  it('says nothing of it to who may', async () => {
+    expect(await factsSeenBy()).toBeNull()
+  })
+})
+
 describe('PatientExportButton — 1.9 barrier (UI)', () => {
   afterEach(() => {
     cleanup()
