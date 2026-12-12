@@ -13,7 +13,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
 import { passwordProblem } from '@/auth/passwordPolicy'
 import { sanitizeUsername, usernameProblem } from '@kenelafia/api-contract'
 import type { User } from '@kenelafia/domain/entities'
-import { BackLink, CenteredLayout, ScreenTitle } from './doorChrome'
+import { BackLink, CenteredLayout, DoorCard, ScreenTitle } from './doorChrome'
 
 export function EnrollmentScreen({
   rt,
@@ -119,110 +119,112 @@ export function EnrollmentScreen({
       {onBack ? <BackLink onPress={onBack}>{S.workspaces.switch}</BackLink> : null}
       <ScreenTitle title={S.enrollment.title} subtitle={S.enrollment.subtitle} />
 
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-        <Field
-          label={S.enrollment.siteName}
-          value={siteName}
-          onChange={setSiteName}
-          placeholder={S.enrollment.siteNamePlaceholder}
-          autoComplete="off"
-          isRequired
-          autoFocus={invalid === null || invalid === 'site'}
-          isInvalid={invalid === 'site'}
-          errorMessage={invalid === 'site' ? (error ?? undefined) : undefined}
-        />
-        <Field
-          label={S.enrollment.codePrefix}
-          value={codePrefix}
-          onChange={(v) => setCodePrefix(sanitizeCodePrefix(v))}
-          placeholder={S.enrollment.codePrefixPlaceholder}
-          description={S.enrollment.codePrefixDesc}
-          autoComplete="off"
-          autoFocus={invalid === 'prefix'}
-          isInvalid={invalid === 'prefix'}
-          errorMessage={invalid === 'prefix' ? (error ?? undefined) : undefined}
-        />
-        <Field
-          label={S.enrollment.userName}
-          value={userName}
-          onChange={setUserName}
-          placeholder={S.enrollment.userNamePlaceholder}
-          autoComplete="off"
-          isRequired
-          autoFocus={invalid === 'user'}
-          isInvalid={invalid === 'user'}
-          errorMessage={invalid === 'user' ? (error ?? undefined) : undefined}
-        />
-        <Field
-          label={S.enrollment.username}
-          value={username}
-          onChange={(v) => {
-            setUsernameTouched(true)
-            setUsername(sanitizeUsername(v))
-          }}
-          placeholder={S.enrollment.usernamePlaceholder}
-          description={S.enrollment.usernameDesc}
-          autoComplete="username"
-          isRequired
-          autoFocus={invalid === 'username'}
-          isInvalid={invalid === 'username'}
-          errorMessage={invalid === 'username' ? (error ?? undefined) : undefined}
-        />
-
-        <p className="text-sm text-muted">{S.settings.productBody}</p>
-
-        <SelectField
-          label={S.enrollment.cpnSchedule}
-          options={[
-            { key: 'FANC4', label: S.enrollment.scheduleFanc4 },
-            { key: 'WHO8', label: S.enrollment.scheduleWho8 },
-          ]}
-          selectedKey={cpnSchedule}
-          onChange={(k) => setCpnSchedule(k as 'FANC4' | 'WHO8')}
-        />
-        <SelectField
-          label={S.enrollment.termDays}
-          options={[
-            { key: '280', label: S.enrollment.term280 },
-            { key: '287', label: S.enrollment.term287 },
-          ]}
-          selectedKey={String(termDays)}
-          onChange={(k) => setTermDays(Number(k) as 280 | 287)}
-        />
-
-        <div className="grid gap-6 sm:grid-cols-2 sm:gap-3">
+      <DoorCard>
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
           <Field
-            label={S.enrollment.password}
-            type="password"
-            value={password}
-            onChange={setPassword}
-            autoComplete="new-password"
-            autoFocus={invalid === 'password'}
-            isInvalid={invalid === 'password'}
-            errorMessage={invalid === 'password' ? (error ?? undefined) : undefined}
+            label={S.enrollment.siteName}
+            value={siteName}
+            onChange={setSiteName}
+            placeholder={S.enrollment.siteNamePlaceholder}
+            autoComplete="off"
+            isRequired
+            autoFocus={invalid === null || invalid === 'site'}
+            isInvalid={invalid === 'site'}
+            errorMessage={invalid === 'site' ? (error ?? undefined) : undefined}
           />
           <Field
-            label={S.enrollment.passwordConfirm}
-            type="password"
-            value={passwordConfirm}
-            onChange={setPasswordConfirm}
-            autoComplete="new-password"
-            autoFocus={invalid === 'confirm'}
-            isInvalid={invalid === 'confirm'}
-            errorMessage={invalid === 'confirm' ? (error ?? undefined) : undefined}
+            label={S.enrollment.codePrefix}
+            value={codePrefix}
+            onChange={(v) => setCodePrefix(sanitizeCodePrefix(v))}
+            placeholder={S.enrollment.codePrefixPlaceholder}
+            description={S.enrollment.codePrefixDesc}
+            autoComplete="off"
+            autoFocus={invalid === 'prefix'}
+            isInvalid={invalid === 'prefix'}
+            errorMessage={invalid === 'prefix' ? (error ?? undefined) : undefined}
           />
-        </div>
+          <Field
+            label={S.enrollment.userName}
+            value={userName}
+            onChange={setUserName}
+            placeholder={S.enrollment.userNamePlaceholder}
+            autoComplete="off"
+            isRequired
+            autoFocus={invalid === 'user'}
+            isInvalid={invalid === 'user'}
+            errorMessage={invalid === 'user' ? (error ?? undefined) : undefined}
+          />
+          <Field
+            label={S.enrollment.username}
+            value={username}
+            onChange={(v) => {
+              setUsernameTouched(true)
+              setUsername(sanitizeUsername(v))
+            }}
+            placeholder={S.enrollment.usernamePlaceholder}
+            description={S.enrollment.usernameDesc}
+            autoComplete="username"
+            isRequired
+            autoFocus={invalid === 'username'}
+            isInvalid={invalid === 'username'}
+            errorMessage={invalid === 'username' ? (error ?? undefined) : undefined}
+          />
 
-        {error ? (
-          <Alert tone="error" role="alert" icon={<AlertTriangle size={16} aria-hidden />}>
-            {error}
-          </Alert>
-        ) : null}
+          <p className="text-sm text-muted">{S.settings.productBody}</p>
 
-        <Button type="submit" variant="primary" size="lg" isDisabled={busy} className="w-full">
-          {busy ? S.enrollment.submitBusy : S.enrollment.submit}
-        </Button>
-      </form>
+          <SelectField
+            label={S.enrollment.cpnSchedule}
+            options={[
+              { key: 'FANC4', label: S.enrollment.scheduleFanc4 },
+              { key: 'WHO8', label: S.enrollment.scheduleWho8 },
+            ]}
+            selectedKey={cpnSchedule}
+            onChange={(k) => setCpnSchedule(k as 'FANC4' | 'WHO8')}
+          />
+          <SelectField
+            label={S.enrollment.termDays}
+            options={[
+              { key: '280', label: S.enrollment.term280 },
+              { key: '287', label: S.enrollment.term287 },
+            ]}
+            selectedKey={String(termDays)}
+            onChange={(k) => setTermDays(Number(k) as 280 | 287)}
+          />
+
+          <div className="grid gap-6 sm:grid-cols-2 sm:gap-3">
+            <Field
+              label={S.enrollment.password}
+              type="password"
+              value={password}
+              onChange={setPassword}
+              autoComplete="new-password"
+              autoFocus={invalid === 'password'}
+              isInvalid={invalid === 'password'}
+              errorMessage={invalid === 'password' ? (error ?? undefined) : undefined}
+            />
+            <Field
+              label={S.enrollment.passwordConfirm}
+              type="password"
+              value={passwordConfirm}
+              onChange={setPasswordConfirm}
+              autoComplete="new-password"
+              autoFocus={invalid === 'confirm'}
+              isInvalid={invalid === 'confirm'}
+              errorMessage={invalid === 'confirm' ? (error ?? undefined) : undefined}
+            />
+          </div>
+
+          {error ? (
+            <Alert tone="error" role="alert" icon={<AlertTriangle size={16} aria-hidden />}>
+              {error}
+            </Alert>
+          ) : null}
+
+          <Button type="submit" variant="primary" size="lg" isDisabled={busy} className="w-full">
+            {busy ? S.enrollment.submitBusy : S.enrollment.submit}
+          </Button>
+        </form>
+      </DoorCard>
     </CenteredLayout>
   )
 }
@@ -246,41 +248,43 @@ export function RecoveryKeyStep({
     <CenteredLayout brand>
       <ScreenTitle title={S.enrollment.recoveryTitle} />
 
-      {serverOutcome ? (
-        <Alert tone={serverOk ? 'success' : 'warn'}>
-          {serverOk
-            ? S.enrollment.serverEnrolled
-            : serverOutcome === 'offline'
-              ? S.enrollment.serverRequired
-              : S.enrollment.serverFailed}
-        </Alert>
-      ) : null}
-      {recoveryKey ? (
-        <>
-          <p className="text-base text-muted">{S.enrollment.recoveryIntro}</p>
-          <RecoveryKeyReveal recoveryKey={recoveryKey} />
-          <label className="flex items-start gap-3 text-base text-ink">
-            <input
-              type="checkbox"
-              checked={ack}
-              onChange={(e) => setAck(e.target.checked)}
-              className="mt-1 size-4 shrink-0 accent-ink"
-            />
-            <span>{S.enrollment.recoveryAck}</span>
-          </label>
-        </>
-      ) : null}
+      <DoorCard>
+        {serverOutcome ? (
+          <Alert tone={serverOk ? 'success' : 'warn'}>
+            {serverOk
+              ? S.enrollment.serverEnrolled
+              : serverOutcome === 'offline'
+                ? S.enrollment.serverRequired
+                : S.enrollment.serverFailed}
+          </Alert>
+        ) : null}
+        {recoveryKey ? (
+          <>
+            <p className="text-base text-muted">{S.enrollment.recoveryIntro}</p>
+            <RecoveryKeyReveal recoveryKey={recoveryKey} />
+            <label className="flex items-start gap-3 text-base text-ink">
+              <input
+                type="checkbox"
+                checked={ack}
+                onChange={(e) => setAck(e.target.checked)}
+                className="mt-1 size-4 shrink-0 accent-ink"
+              />
+              <span>{S.enrollment.recoveryAck}</span>
+            </label>
+          </>
+        ) : null}
 
-      <Button
-        type="button"
-        variant="primary"
-        size="lg"
-        onPress={onContinue}
-        isDisabled={needsRecoveryAck && !ack}
-        className="w-full"
-      >
-        {S.enrollment.recoveryContinue}
-      </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          onPress={onContinue}
+          isDisabled={needsRecoveryAck && !ack}
+          className="w-full"
+        >
+          {S.enrollment.recoveryContinue}
+        </Button>
+      </DoorCard>
     </CenteredLayout>
   )
 }

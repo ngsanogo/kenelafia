@@ -7,7 +7,7 @@ import { P } from './strings'
 
 // text-lg + semibold qualifies as large text (WCAG 1.4.3) so accent/on-accent clears AA.
 const BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-center text-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 
 export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -29,18 +29,21 @@ export function SecondaryButton({ className = '', ...props }: ButtonHTMLAttribut
   )
 }
 
+const LINK_TONES = {
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover',
+  secondary: 'bg-fill text-ink hover:bg-fill-strong',
+  /** On tinted paper, where the fill of `secondary` cannot be seen. */
+  outline: 'border border-edge bg-surface text-ink hover:bg-fill',
+} as const
+
 export function ButtonLink({
   tone,
   className = '',
   children,
   ...props
-}: AnchorHTMLAttributes<HTMLAnchorElement> & { tone: 'primary' | 'secondary'; children: ReactNode }) {
-  const colors =
-    tone === 'primary'
-      ? 'bg-accent text-on-accent hover:bg-accent-hover'
-      : 'bg-fill text-ink hover:bg-fill-strong'
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { tone: keyof typeof LINK_TONES; children: ReactNode }) {
   return (
-    <a {...props} className={`${BUTTON} ${colors} ${className}`}>
+    <a {...props} className={`${BUTTON} ${LINK_TONES[tone]} ${className}`}>
       {children}
     </a>
   )

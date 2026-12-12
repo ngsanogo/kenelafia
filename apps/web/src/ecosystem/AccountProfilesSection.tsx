@@ -90,7 +90,11 @@ function ProfileForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-md bg-fill px-4 py-4">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-4 rounded-md border border-line px-4 py-4"
+    >
       {self ? null : (
         <NativeSelect
           label={S.ecosystem.relationshipLabel}

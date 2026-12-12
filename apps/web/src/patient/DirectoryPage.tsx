@@ -337,7 +337,7 @@ function Card({ entry, highlight }: { entry: DirectoryEntry; highlight?: Special
         ) : null}
       </div>
 
-      <div className="flex w-full shrink-0 flex-col gap-2 sm:w-56">
+      <div className="flex w-full shrink-0 flex-col gap-2 sm:w-64">
         {bookable && entry.firstOpening ? (
           <>
             <a

@@ -58,6 +58,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
   those already recorded included.
 - The statistics name each clinician and write the days out. They showed the account's identifier and the
   raw date.
+- The patient account, every sign-in page and a few panels show their fields and buttons. Filled with the
+  colour of what they stand on, "Add a relative" or "Turn on" looked like plain text. "My record" and
+  "Delete my account" have a heading of their own.
 - The chart's timeline says an imaging request in words ("Radiography — chest"); it showed an internal
   code, after the body site.
 - The partogram refuses a dilation outside 0 to 10 cm, a descent outside 0 to 5, and a negative number,

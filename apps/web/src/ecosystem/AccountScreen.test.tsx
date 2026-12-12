@@ -143,12 +143,22 @@ describe('AccountScreen', () => {
     expect(screen.getByRole('button', { name: S.appearance.title })).toBeInTheDocument()
   })
 
+  it('stands on the page once signed in: a filled button has the colour of the door’s paper', async () => {
+    const { container } = render(<AccountScreen client={makeClient()} onClose={() => {}} />)
+    await signIn()
+    expect(container.firstChild).toHaveClass('bg-page')
+    expect(container.firstChild).not.toHaveClass('bg-fill')
+    for (const title of [S.ecosystem.myRecord, S.ecosystem.deleteAccount]) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    }
+  })
+
   it('signs in, lists the organisation, and opens the record with its place', async () => {
     const client = makeClient()
     render(<AccountScreen client={client} onClose={() => {}} />)
     expect(screen.getByRole('heading', { name: 'Mon compte' })).toBeInTheDocument()
     await signIn()
-    const recordForm = screen.getByRole('button', { name: 'Mon dossier' }).closest('form')
+    const recordForm = screen.getByRole('button', { name: 'Ouvrir mon dossier' }).closest('form')
     if (!recordForm) throw new Error('record button is not in a form')
     fireEvent.submit(recordForm)
     expect(await screen.findByRole('heading', { name: 'Cabinet Nord' })).toBeInTheDocument()
@@ -208,7 +218,7 @@ describe('AccountScreen', () => {
     })
     render(<AccountScreen client={client} onClose={() => {}} />)
     await signIn()
-    const recordForm = screen.getByRole('button', { name: 'Mon dossier' }).closest('form')
+    const recordForm = screen.getByRole('button', { name: 'Ouvrir mon dossier' }).closest('form')
     if (!recordForm) throw new Error('record button is not in a form')
     fireEvent.submit(recordForm)
     expect(
@@ -524,7 +534,7 @@ describe('AccountScreen — requests about the record and the account', () => {
     const client = makeClient({}, patientOnly)
     render(<AccountScreen client={client} onClose={() => {}} />)
     await signIn()
-    const section = screen.getByRole('region', { name: 'Votre dossier dans les établissements' })
+    const section = screen.getByRole('region', { name: 'Mon dossier dans les établissements' })
     expect(within(section).getByText('Cabinet Nord')).toBeInTheDocument()
     expect(
       within(section).getByRole('button', { name: 'Demander une copie du dossier à Cabinet Nord' }),

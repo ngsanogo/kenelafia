@@ -51,7 +51,7 @@ export function BookingPage({ api }: { api: BookingApi | null }) {
       </header>
 
       {error ? (
-        <div className="flex flex-col gap-4 rounded-lg border border-line bg-fill px-5 py-6">
+        <div className="flex flex-col gap-4 rounded-lg border border-line px-5 py-6">
           <Notice tone="error">{errorText(error)}</Notice>
           {error === 'site.not_found' || error === 'missing-link' ? (
             <p className="text-sm text-muted">{P.errors.siteUnknownHint}</p>

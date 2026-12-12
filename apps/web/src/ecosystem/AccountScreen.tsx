@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, CircleCheck } from 'lucide-react'
 import { ChromeUtilities } from '@/app/ChromeUtilities'
 import type { EcosystemAccount, EcosystemChart, EcosystemMembership } from '@kenelafia/api-contract'
-import { Alert, Button } from '@/ui/common/primitives'
+import { Alert, Button, SectionHeading } from '@/ui/common/primitives'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
+import { DoorCard } from '@/ui/screens/doorChrome'
 import { S, fmt } from '@/i18n'
 import { closeAccount, leaveAccount } from './accountRoute'
 import { setPendingEntry, type EntryIntent } from './entryIntent'
@@ -160,7 +161,8 @@ export function AccountScreen({
   )
 
   return (
-    <div className="min-h-dvh bg-fill text-base text-ink">
+    // The door's paper, then the page the rest of the app stands on: a filled button shows on it.
+    <div className={`min-h-dvh text-base text-ink ${account ? 'bg-page' : 'bg-fill'}`}>
       <main className="mx-auto flex w-full max-w-lg flex-col gap-8 px-4 py-8 sm:py-12">
         <div className="flex items-center justify-between gap-3">
           <a
@@ -210,7 +212,7 @@ export function AccountScreen({
         </div>
 
         {!account ? (
-          <div className="rounded-lg border border-line bg-surface px-5 py-6 shadow-overlay">
+          <DoorCard>
             <AccountAuthForm
               client={client}
               busy={busy}
@@ -219,7 +221,7 @@ export function AccountScreen({
               onWeakPassword={() => setError(S.ecosystem.weakPassword)}
               onAuthenticated={onAuthenticated}
             />
-          </div>
+          </DoorCard>
         ) : chart ? (
           <AccountRecordPanel
             chart={chart}
@@ -243,9 +245,13 @@ export function AccountScreen({
                 void openRecord()
               }}
             >
-              <p className="text-muted">{S.ecosystem.recordIntro}</p>
+              <SectionHeading
+                size="lg"
+                title={S.ecosystem.myRecord}
+                description={S.ecosystem.recordIntro}
+              />
               <Button type="submit" variant="primary" size="lg" isDisabled={busy}>
-                {S.ecosystem.myRecord}
+                {S.ecosystem.openRecord}
               </Button>
             </form>
 

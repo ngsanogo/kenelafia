@@ -179,7 +179,7 @@ export function RescheduleAppointmentModal({
         ) : null}
         <RoomField value={resourceId} onChange={setResourceId} />
         {isSeries ? (
-          <div className="flex flex-col gap-2 rounded-md border border-line bg-fill p-3">
+          <div className="flex flex-col gap-2 rounded-md border border-line p-3">
             <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"

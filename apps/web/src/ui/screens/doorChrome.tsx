@@ -37,6 +37,15 @@ export function CenteredLayout({ children, brand = false }: { children: ReactNod
   )
 }
 
+/** The sheet a door's form stands on: a field or a button filled like the paper cannot be seen on it. */
+export function DoorCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6 rounded-lg border border-line bg-surface px-5 py-6 shadow-overlay">
+      {children}
+    </div>
+  )
+}
+
 export function BrandLockup() {
   return (
     <a

@@ -145,7 +145,7 @@ export function ProfessionalsPage({ api }: { api: CommercialApi }) {
                 <ButtonLink tone="primary" href="#demo">
                   {P.pro.askDemo}
                 </ButtonLink>
-                <ButtonLink tone="secondary" href={clinicalAppHref()}>
+                <ButtonLink tone="outline" href={clinicalAppHref()}>
                   {P.pro.signIn}
                 </ButtonLink>
               </div>

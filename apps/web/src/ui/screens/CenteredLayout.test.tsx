@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { BrandLockup, CenteredLayout } from './doorChrome'
+import { BrandLockup, CenteredLayout, DoorCard } from './doorChrome'
 import { S } from '@/i18n'
 
 afterEach(() => cleanup())
@@ -36,6 +38,28 @@ describe('CenteredLayout', () => {
       </CenteredLayout>,
     )
     expect(container.firstChild).toHaveClass('pb-28')
+  })
+})
+
+describe('DoorCard', () => {
+  it('is a sheet of its own colour', () => {
+    const { container } = render(
+      <DoorCard>
+        <p>form</p>
+      </DoorCard>,
+    )
+    expect(container.firstChild).toHaveClass('bg-surface')
+  })
+
+  it('holds the form of every branded door: its fields and buttons are filled like the paper', () => {
+    const doors = readdirSync(__dirname)
+      .filter((file) => file.endsWith('Screen.tsx'))
+      .map((file) => ({ file, source: readFileSync(join(__dirname, file), 'utf8') }))
+      .filter(({ source }) => source.includes('<CenteredLayout brand>'))
+    expect(doors.length).toBeGreaterThan(2)
+    expect(doors.filter(({ source }) => !source.includes('<DoorCard>')).map(({ file }) => file)).toEqual(
+      [],
+    )
   })
 })
 

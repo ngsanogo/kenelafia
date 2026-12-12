@@ -247,7 +247,7 @@ export function UnavailabilityModal({
         )}
 
         <form
-          className="flex flex-col gap-3 rounded-md border border-line bg-fill p-3"
+          className="flex flex-col gap-3 rounded-md border border-line p-3"
           onSubmit={(e) => {
             e.preventDefault()
             void declare()

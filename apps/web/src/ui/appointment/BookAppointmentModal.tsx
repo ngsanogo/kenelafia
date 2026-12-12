@@ -265,7 +265,7 @@ export function BookAppointmentModal({
           placeholder={S.appointment.reasonPlaceholder}
         />
         <RoomField value={resourceId} onChange={setResourceId} />
-        <div className="flex flex-col gap-3 rounded-md border border-line bg-fill p-3">
+        <div className="flex flex-col gap-3 rounded-md border border-line p-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
