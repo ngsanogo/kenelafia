@@ -37,21 +37,49 @@ The internal compact model is the source of truth; FHIR is a **boundary format, 
 
 Each `meta.profile` canonical is `<local CodeSystem>/ig/<name>|<version>`, with
 `<local CodeSystem>` = `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local` and `<version>` = `IG_VERSION`.
-The two names are `IG_PROFILE_NAME` in `namespace.ts`.
+The names are `IG_PROFILE_NAME` in `namespace.ts`.
 
 | Profile | Builder | `meta.profile` | Contents |
 | --- | --- | --- | --- |
-| Complete patient chart | `buildPatientBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/patient-record-bundle|0.1.6` | The canonical record for one patient, duplicates merged into it included (every resource is under the surviving `Patient`): demographics, pregnancies, visits, observations, problems, acts, deliveries, immunisations, documents, scheduling, billing, medication circuit, consent history, and filled forms |
-| ANC visit | `buildEncounterBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/cpn-encounter-bundle|0.1.6` | "1 antenatal visit = 1 bundle": the `Encounter` and its `Observation`s (+ optionally the upstream `Patient`/`EpisodeOfCare`) |
+| Complete patient chart | `buildPatientBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/patient-record-bundle|0.1.7` | The canonical record for one patient, duplicates merged into it included (every resource is under the surviving `Patient`): demographics, pregnancies, visits, observations, problems, acts, deliveries, immunisations, documents, scheduling, billing, medication circuit, consent history, and filled forms |
+| ANC visit | `buildEncounterBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/cpn-encounter-bundle|0.1.7` | "1 antenatal visit = 1 bundle": the `Encounter` and its `Observation`s (+ optionally the upstream `Patient`/`EpisodeOfCare`) |
+| Patient summary | `buildPatientSummary` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/patient-summary-document|0.1.7` | An [International Patient Summary](#international-patient-summary): what a clinician who does not know the person needs first |
 
-Both are FHIR R4 **transaction** Bundles whose entries are idempotent `PUT` by stable client UUID (no
+The first two are FHIR R4 **transaction** Bundles whose entries are idempotent `PUT` by stable client UUID (no
 placeholder resolution). Structural references (patient / visit / pregnancy) must resolve **inside**
 the bundle or the build fails loudly; provenance links to soft-deleted rows are pruned so the bundle
 stays self-consistent.
 
+## International Patient Summary
+
+The same `data:export` right, reason and trace as the whole record, for another purpose: a FHIR R4
+**document** Bundle built to the HL7 International Patient Summary 2.0
+(`http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips`, asserted beside ours in
+`meta.profile`). It has not been run through HL7's validator.
+
+- **Contents.** A `Composition` first (LOINC `60591-5`), then one `Patient`, the facility as an
+  `Organization`, and the resources its sections list: allergies (`48765-2`), current treatments
+  (`10160-0`), active problems (`11450-4`), and, when there are any, resolved problems (`11348-0`), the
+  ongoing pregnancy with its due date (`10162-6`, in words only: the profile codes it in SNOMED CT, which
+  the product does not ship) and immunisations given (`11369-6`). Each section carries a text a person can read, in the language of the
+  workstation.
+- **Nothing recorded is not « none ».** The record does not hold that a clinician asked and that there is
+  nothing. A required section without an entry says so in its text and carries `emptyReason`
+  `unavailable`, never a « no known allergy ».
+- **A sensitive visit never leaves.** What was noted during a visit marked sensitive is left out, whoever
+  exports. The dialog says so before the export. Every summary says it may be incomplete, so that its
+  text does not tell one that left something out from one that did not.
+- **It stands alone.** Every entry is addressed by `urn:uuid:` and every reference resolves inside the
+  document. Visits, staff, devices and the sync extensions are not in it. The author is the facility; no
+  one signs it, hence `status` `preliminary`.
+- **Treatments.** A prescription whose course still runs is `active` even when everything was handed over.
+  A treatment taken outside the facility's prescriptions says that its start is unknown
+  (`data-absent-reason`): the record knows when it was told, not since when it is taken.
+- Codings are the local ones: candidate standard codes wait behind the same gate as on the whole record.
+
 ## Resources emitted
 
-The projection emits exactly the resource types below. Every one is a **pure projection** built at
+The whole record emits exactly the resource types below. Every one is a **pure projection** built at
 export time; none is stored.
 
 <!-- fhir-profile:resources-start -->

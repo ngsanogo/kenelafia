@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { PatientExportButton } from './PatientExportButton'
+import { ExportConfirmProvider } from '@/ui/common/ExportConfirmDialog'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -13,11 +14,18 @@ import type { Patient } from '@kenelafia/domain/entities'
  * `diagnosisCodesWithheld > 0`. Service guard is tested in `repo/fhirExport.test.ts`.
  */
 
-const { mockExport } = vi.hoisted(() => ({
+const { mockExport, mockSummary, mockDownload } = vi.hoisted(() => ({
   mockExport: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  mockSummary: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  mockDownload: vi.fn<(...args: unknown[]) => void>(),
 }))
 vi.mock('@/repo/fhirExport', () => ({ exportPatientFhir: (...args: unknown[]) => mockExport(...args) }))
-vi.mock('@/ui/common/download', () => ({ downloadTextFile: vi.fn() }))
+vi.mock('@/repo/patientSummaryExport', () => ({
+  exportPatientSummary: (...args: unknown[]) => mockSummary(...args),
+}))
+vi.mock('@/ui/common/download', () => ({
+  downloadTextFile: (...args: unknown[]) => mockDownload(...args),
+}))
 
 const rt = {} as unknown as AppRuntime
 const patient = {
@@ -121,5 +129,38 @@ describe('PatientExportButton — 1.9 barrier (UI)', () => {
       .replace('{r}', '2')
       .replace('{d}', '3')}`
     expect(await screen.findByText(expected)).toBeInTheDocument()
+  })
+})
+
+describe('PatientExportButton — the International Patient Summary', () => {
+  afterEach(() => {
+    cleanup()
+    mockExport.mockReset()
+    mockSummary.mockReset()
+    mockDownload.mockReset()
+  })
+
+  it('says a sensitive visit stays out, then exports the summary and not the record', async () => {
+    mockSummary.mockResolvedValue({ patient, document: { type: 'document' } })
+    render(
+      <ExportConfirmProvider>
+        <PatientExportButton rt={rt} session={session('ItAdmin')} patient={patient} />
+      </ExportConfirmProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+    expect(await screen.findByRole('radio', { name: /Dossier complet/ })).toBeChecked()
+    expect(screen.queryByText(S.exportGate.factSummarySensitive)).toBeNull()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Résumé patient international/ }))
+    expect(screen.getByText(S.exportGate.factSummarySensitive)).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText(S.exportGate.reasonPlaceholderIdentifying), {
+      target: { value: 'transfert' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: S.exportGate.confirm }))
+
+    expect(await screen.findByText(S.patient.exportSummaryDone)).toBeInTheDocument()
+    expect(mockSummary.mock.calls[0]?.[3]).toMatchObject({ reason: 'transfert' })
+    expect(mockExport).not.toHaveBeenCalled()
+    expect(mockDownload.mock.calls[0]?.[1]).toMatch(/^patient-summary-CSK-1-/)
   })
 })

@@ -7,11 +7,22 @@ import { PROTOCOL_REF_MIN_LENGTH } from '@kenelafia/domain/researchWarehouse'
 /** How identifying the payload that is about to leave is. */
 type ExportSensitivity = 'identifying' | 'deidentified' | 'encrypted'
 
+/** One of the things that can leave, when the person has the choice. */
+interface ExportOption {
+  id: string
+  label: string
+  hint: string
+  /** What this choice adds to the facts of the request. */
+  facts: readonly string[]
+}
+
 export interface ExportConfirmRequest {
   sensitivity: ExportSensitivity
   title: string
   /** Short facts shown as a checklist — what leaves, in plain language. */
   facts: readonly string[]
+  /** What can leave; the first is chosen at first. */
+  options?: readonly [ExportOption, ...ExportOption[]]
   /**
    * `identifying` — free-text reason required.
    * `research` — protocol reference + forbidden-uses acknowledgement.
@@ -25,6 +36,8 @@ export type ExportConfirmResult =
   | {
       ok: true
       reason: string
+      /** Id of the chosen `options` entry, when there were any. */
+      option?: string
       protocolRef?: string
       forbiddenUsesAcknowledged?: true
     }
@@ -44,6 +57,7 @@ export function ExportConfirmProvider({ children }: { children: ReactNode }) {
   const [reason, setReason] = useState('')
   const [protocolRef, setProtocolRef] = useState('')
   const [forbiddenAck, setForbiddenAck] = useState(false)
+  const [option, setOption] = useState<string | undefined>()
   const resolveRef = useRef<((r: ExportConfirmResult) => void) | null>(null)
 
   const ask = useCallback<Ask>(
@@ -53,6 +67,7 @@ export function ExportConfirmProvider({ children }: { children: ReactNode }) {
         setReason('')
         setProtocolRef('')
         setForbiddenAck(false)
+        setOption(req.options?.[0].id)
         setPending(req)
       }),
     [],
@@ -88,8 +103,10 @@ export function ExportConfirmProvider({ children }: { children: ReactNode }) {
       })
       return
     }
-    settle({ ok: true, reason: reason.trim() })
+    settle({ ok: true, reason: reason.trim(), option })
   }
+
+  const chosen = pending?.options?.find((o) => o.id === option)
 
   return (
     <ExportConfirmContext.Provider value={ask}>
@@ -98,8 +115,11 @@ export function ExportConfirmProvider({ children }: { children: ReactNode }) {
         <ModalShell onClose={() => settle({ ok: false })} title={pending.title} size="md">
           <div className="flex flex-col gap-4">
             <SensitivityBadge sensitivity={pending.sensitivity} />
+            {pending.options ? (
+              <OptionChoice options={pending.options} selected={option} onSelect={setOption} />
+            ) : null}
             <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-              {pending.facts.map((fact) => (
+              {[...(chosen?.facts ?? []), ...pending.facts].map((fact) => (
                 <li key={fact}>{fact}</li>
               ))}
             </ul>
@@ -157,6 +177,45 @@ export function ExportConfirmProvider({ children }: { children: ReactNode }) {
   )
 }
 
+function OptionChoice({
+  options,
+  selected,
+  onSelect,
+}: {
+  options: readonly ExportOption[]
+  selected: string | undefined
+  onSelect: (id: string) => void
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-ink">{S.exportGate.whatLabel}</legend>
+      <div className="flex flex-col gap-1">
+        {options.map((o) => (
+          <label
+            key={o.id}
+            className={`flex min-h-10 cursor-pointer items-start gap-3 rounded-md px-3 py-2 text-sm text-ink transition-colors ${
+              o.id === selected ? 'bg-fill-strong' : 'hover:bg-fill'
+            }`}
+          >
+            <input
+              type="radio"
+              name="export-option"
+              value={o.id}
+              checked={o.id === selected}
+              onChange={() => onSelect(o.id)}
+              className="mt-1 size-4 shrink-0 accent-ink"
+            />
+            <span className="min-w-0 flex-1 font-semibold">
+              {o.label}
+              <span className="block font-normal text-muted">{o.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 /** What leaves, said first: an icon and a sentence; the tone repeats how identifying it is. */
 function SensitivityBadge({ sensitivity }: { sensitivity: ExportSensitivity }) {
   const copy =
@@ -191,6 +250,8 @@ const autoConfirmFallback: Ask = async (req) => {
       forbiddenUsesAcknowledged: true,
     }
   }
-  if (req.mode === 'identifying') return { ok: true, reason: 'test-export-justification' }
+  if (req.mode === 'identifying') {
+    return { ok: true, reason: 'test-export-justification', option: req.options?.[0].id }
+  }
   return { ok: true, reason: '' }
 }

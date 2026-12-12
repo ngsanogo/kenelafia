@@ -6,6 +6,7 @@ import {
   nowIso,
   nowLocalDateTimeIso,
   nowMillis,
+  recordedCalendarDay,
   todayLocalIso,
 } from './clock'
 
@@ -64,6 +65,19 @@ describe('calendar days', () => {
 
   it('keeps the date part of a value it cannot read as an instant', () => {
     expect(localCalendarDate('2026-07-15 then something unreadable')).toBe('2026-07-15')
+  })
+
+  it('reads a stored stamp as its day: an instant in the local zone, the rest as written', () => {
+    // 00:30 local is still the day before in UTC east of Greenwich: the prefix would be wrong.
+    const halfPastMidnight = new Date(2026, 7, 1, 0, 30, 0)
+    expect(recordedCalendarDay(halfPastMidnight.toISOString())).toBe('2026-08-01')
+    expect(recordedCalendarDay('2026-08-01T23:30')).toBe('2026-08-01')
+    expect(recordedCalendarDay(' 2026-08-01 ')).toBe('2026-08-01')
+  })
+
+  it('hands back what is not a date rather than half of it', () => {
+    expect(recordedCalendarDay('autrefois, en 1990')).toBe('autrefois, en 1990')
+    expect(recordedCalendarDay('  ')).toBe('')
   })
 
   it('moves a day given with its time of day', () => {

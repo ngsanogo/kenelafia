@@ -81,6 +81,34 @@ export const common: Strings['common'] = {
   actions: 'Actions',
 }
 
+export const patientSummaryDocument: Strings['patientSummaryDocument'] = {
+  title: 'Patient summary',
+  intro:
+    'Summary written on {date} from the record kept by {facility}. It may be incomplete: if in doubt, ask that facility.',
+  problems: 'Active problems',
+  pastProblems: 'Resolved problems',
+  allergies: 'Allergies and intolerances',
+  medications: 'Current treatments',
+  pregnancy: 'Pregnancy',
+  immunizations: 'Immunisations',
+  pregnancyOngoing: 'Ongoing pregnancy, due date not recorded',
+  pregnancyDue: 'Ongoing pregnancy — due on {date}',
+  noProblem:
+    'No active problem is recorded in the list of this record. This does not mean the person has none.',
+  noAllergy: 'No allergy is recorded in this record. This does not mean the person has none.',
+  noMedication:
+    'No current treatment is recorded in this record. This does not mean the person takes none.',
+  freeTextAllergy: '{allergy} — noted as free text, not confirmed',
+  unconfirmedAllergy: '{allergy} — not confirmed',
+  since: '{label} — since {date}',
+  recordedOn: '{label} — recorded on {date}',
+  resolvedOn: '{label} — resolved on {date}',
+  prescribedOn: '{label} — {dosage}, prescribed on {date}',
+  takenOutside: '{label} — taken outside the facility’s prescriptions, recorded on {date}',
+  dose: 'dose {n}',
+  lot: 'batch {lot}',
+}
+
 export const exportGate: Strings['exportGate'] = {
   titleIdentifying: 'Export the record (identifying)',
   titleDeidentified: 'Export the research cohort',
@@ -103,6 +131,15 @@ export const exportGate: Strings['exportGate'] = {
   factBackup: 'Encrypted file from this workstation (includes unsynced patients and measurements).',
   factDxWithheld: 'Coded diagnoses will not be included in this export.',
   reasonRequired: 'Enter the reason for the export.',
+  whatLabel: 'What do you want to export?',
+  factSummary: 'Record {id} — identifying summary, in FHIR R4.',
+  factSummarySensitive:
+    'What was noted during a sensitive visit is not part of it: pass it on another way if whoever takes over needs to know.',
+  whatRecord: 'Complete record',
+  whatRecordHint: 'Everything the record holds, for a transfer.',
+  whatSummary: 'International Patient Summary (IPS)',
+  whatSummaryHint:
+    'Problems, allergies, current treatments, pregnancy and immunisations, as a document other health software can read.',
 }
 
 export const nav: Strings['nav'] = {
@@ -525,6 +562,7 @@ export const patient: Strings['patient'] = {
   open: 'Open record',
   exportFhir: 'Export (FHIR)',
   exportingFhir: 'Exporting…',
+  exportSummaryDone: 'Summary exported.',
   exportFhirDone: 'Record exported ({n} measurement(s)). FHIR R4 file downloaded.',
   exportFhirDocuments: 'Included: {r} report(s) and {d} document(s).',
   exportFhirDxWithheld: 'Coded diagnoses not included in this export.',
@@ -4735,6 +4773,7 @@ export const en: Strings = {
   install,
   pwa,
   common,
+  patientSummaryDocument,
   exportGate,
   nav,
   topBar,

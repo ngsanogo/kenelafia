@@ -132,6 +132,36 @@ export const fr = {
    * Shared sensitive-export gate — same dialog shape for FHIR chart, research, backup.
    * Facts are built by the caller; these strings are the chrome around them.
    */
+  // Written into the exported International Patient Summary itself: read by another facility, outside
+  // the product. An empty section says that nothing is recorded, never that there is nothing.
+  patientSummaryDocument: {
+    title: 'Résumé patient',
+    intro:
+      'Résumé établi le {date} à partir du dossier tenu par {facility}. Il peut être incomplet : en cas de doute, demandez à cet établissement.',
+    problems: 'Problèmes actifs',
+    pastProblems: 'Problèmes résolus',
+    allergies: 'Allergies et intolérances',
+    medications: 'Traitements en cours',
+    pregnancy: 'Grossesse',
+    immunizations: 'Vaccinations',
+    pregnancyOngoing: 'Grossesse en cours, terme non renseigné',
+    pregnancyDue: 'Grossesse en cours — terme prévu le {date}',
+    noProblem:
+      'Aucun problème actif n’est enregistré dans la liste du dossier. Cela ne veut pas dire que la personne n’en a pas.',
+    noAllergy:
+      'Aucune allergie n’est enregistrée dans le dossier. Cela ne veut pas dire que la personne n’en a pas.',
+    noMedication:
+      'Aucun traitement en cours n’est enregistré dans le dossier. Cela ne veut pas dire que la personne n’en prend pas.',
+    freeTextAllergy: '{allergy} — noté en texte libre, non confirmé',
+    unconfirmedAllergy: '{allergy} — non confirmée',
+    since: '{label} — depuis {date}',
+    recordedOn: '{label} — noté le {date}',
+    resolvedOn: '{label} — résolu le {date}',
+    prescribedOn: '{label} — {dosage}, prescrit le {date}',
+    takenOutside: '{label} — pris hors des ordonnances de l’établissement, noté le {date}',
+    dose: 'dose {n}',
+    lot: 'lot {lot}',
+  },
   exportGate: {
     titleIdentifying: 'Exporter le dossier (nominatif)',
     titleDeidentified: 'Exporter la cohorte de recherche',
@@ -154,6 +184,15 @@ export const fr = {
     factBackup: 'Fichier chiffré de ce poste (patients et mesures non encore synchronisés inclus).',
     factDxWithheld: 'Les diagnostics codés ne seront pas inclus dans cet export.',
     reasonRequired: 'Indiquez le motif de l’export.',
+    whatLabel: 'Que voulez-vous exporter ?',
+    factSummary: 'Dossier {id} — résumé nominatif, au format FHIR R4.',
+    factSummarySensitive:
+      'Ce qui a été noté pendant une visite sensible n’en fait pas partie : transmettez-le autrement si la personne qui prend le relais doit le savoir.',
+    whatRecord: 'Dossier complet',
+    whatRecordHint: 'Tout ce que contient le dossier, pour un transfert.',
+    whatSummary: 'Résumé patient international (IPS)',
+    whatSummaryHint:
+      'Problèmes, allergies, traitements en cours, grossesse et vaccinations, en un document qu’un autre logiciel de santé sait lire.',
   },
   // Libellés des onglets de navigation (registre de modules, src/ui/modules). Distincts des titres
   // d'écran : un onglet est court. Le module core « dossier » s'affiche « Patients » côté soignant.
@@ -583,6 +622,7 @@ export const fr = {
     // Export FHIR réel du dossier (étape 1.10) — réservé à l’administrateur (data:export), tracé.
     exportFhir: 'Exporter (FHIR)',
     exportingFhir: 'Export…',
+    exportSummaryDone: 'Résumé exporté.',
     exportFhirDone: 'Dossier exporté ({n} mesure(s)). Fichier FHIR R4 téléchargé.',
     // Suffixe ajouté quand des documents cliniques sont inclus (comptes-rendus + pièces jointes).
     exportFhirDocuments: 'Inclus : {r} compte(s)-rendu(s) et {d} document(s).',

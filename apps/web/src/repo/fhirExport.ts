@@ -175,20 +175,7 @@ export async function exportPatientFhir(
     ? 0
     : codedDiagnoses(liveObservations).filter((d) => d.icd10).length
 
-  // An identifying export is a traceable action (§7.2); fail-closed — if the trace cannot be
-  // recorded, the record is not exported.
-  await logAccess(
-    db,
-    {
-      actor: ctx.actor,
-      action: 'export',
-      targetType: 'Patient',
-      targetId: patient.id,
-      targetLabel: patient.readableId,
-      reason: justification,
-    },
-    repos.keyProvider,
-  )
+  await tracePatientExport(db, repos, ctx.actor, patient, justification)
 
   return {
     patient,
@@ -199,6 +186,31 @@ export async function exportPatientFhir(
     formResponseCount: forms.length,
     diagnosisCodesWithheld,
   }
+}
+
+/**
+ * An identifying export is a traceable action (§7.2); fail-closed — if the trace cannot be recorded,
+ * nothing is exported.
+ */
+export async function tracePatientExport(
+  db: KenelafiaDB,
+  repos: Repositories,
+  actor: AccessActor,
+  patient: Patient,
+  reason: string,
+): Promise<void> {
+  await logAccess(
+    db,
+    {
+      actor,
+      action: 'export',
+      targetType: 'Patient',
+      targetId: patient.id,
+      targetLabel: patient.readableId,
+      reason,
+    },
+    repos.keyProvider,
+  )
 }
 
 /** Total string comparator (returns 0 on equality) for stable deterministic sort. */

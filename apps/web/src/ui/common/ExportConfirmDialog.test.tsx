@@ -57,6 +57,32 @@ function ResearchHarness() {
   )
 }
 
+function ChoiceHarness() {
+  const ask = useExportConfirm()
+  const [result, setResult] = useState('')
+  return (
+    <div>
+      <Button
+        onPress={() => {
+          void ask({
+            sensitivity: 'identifying',
+            title: S.exportGate.titleIdentifying,
+            facts: ['Common fact'],
+            options: [
+              { id: 'all', label: 'Everything', hint: 'All of it', facts: ['Fact of everything'] },
+              { id: 'short', label: 'Short', hint: 'A part', facts: ['Fact of the short one'] },
+            ],
+            mode: 'identifying',
+          }).then((r) => setResult(r.ok ? `ok:${r.option}` : 'cancel'))
+        }}
+      >
+        Open choice
+      </Button>
+      <span data-testid="result">{result}</span>
+    </div>
+  )
+}
+
 /** What the dialog answered: a promise later than the press, in an element that is there from the start. */
 const answer = () => screen.getByTestId('result')
 
@@ -103,6 +129,29 @@ describe('ExportConfirmDialog', () => {
     expect(confirm).not.toBeDisabled()
     fireEvent.click(confirm)
     await waitFor(() => expect(answer()).toHaveTextContent('ok:MR-004:ack'))
+  })
+
+  it('says what each choice takes out, starts on the first and answers with the one chosen', async () => {
+    render(
+      <ExportConfirmProvider>
+        <ChoiceHarness />
+      </ExportConfirmProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Open choice' }))
+    expect(await screen.findByRole('radio', { name: /Everything/ })).toBeChecked()
+    expect(screen.getByText('Fact of everything')).toBeInTheDocument()
+    expect(screen.getByText('Common fact')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Short/ }))
+    expect(screen.getByText('Fact of the short one')).toBeInTheDocument()
+    expect(screen.queryByText('Fact of everything')).toBeNull()
+    expect(screen.getByText('Common fact')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText(S.exportGate.reasonPlaceholderIdentifying), {
+      target: { value: 'transfert' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: S.exportGate.confirm }))
+    await waitFor(() => expect(answer()).toHaveTextContent('ok:short'))
   })
 
   it('cancel settles as not ok', async () => {
