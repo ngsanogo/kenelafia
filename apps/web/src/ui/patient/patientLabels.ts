@@ -112,3 +112,20 @@ export function birthLine(
 export function patientAgeLine(p: Pick<Patient, 'birthDate' | 'birthDateEstimated'>): string {
   return formatAge(p.birthDate, p.birthDateEstimated)
 }
+
+/** Under the name of somebody to call: who they are among their namesakes, and the number. */
+export function patientContactLine(
+  p: Pick<Patient, 'gender' | 'birthDate' | 'birthDateEstimated' | 'phone'>,
+  /** For a young child without a number: the mother to call instead. */
+  mother?: Patient,
+): string {
+  const number =
+    p.phone?.trim() ||
+    (mother
+      ? fmt(S.patient.motherPhone, {
+          name: formatPatientName(mother),
+          phone: mother.phone?.trim() ?? '',
+        })
+      : S.patient.noPhone)
+  return [genderLabel(p.gender), patientAgeLine(p), number].join(', ')
+}

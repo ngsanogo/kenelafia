@@ -23,11 +23,12 @@ import { markNoShowAppointment } from '@/repo/appointments'
 import { recordContactAttempt } from '@/repo/contactAttempt'
 import { RecallsRefused, recallDueCode, sendRecalls } from '@/sms/recalls'
 import type { RecallItem, RecallOutcome } from '@kenelafia/api-contract'
-import { formatPatientName } from '@/ui/patient/patientLabels'
+import { formatPatientName, patientContactLine } from '@/ui/patient/patientLabels'
 import { getProgram } from '@/clinical/catalog'
 import { nowIso, nowLocalDateTimeIso, todayLocalIso } from '@/core/clock'
 import { mayMarkNoShow } from '@kenelafia/domain/appointmentActs'
 import { ListSkeleton } from '../common/ListSkeleton'
+import { resolveMother } from '@/repo/patientFamily'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { useMoney } from '@/ui/common/money'
 
@@ -95,6 +96,10 @@ export function WorklistPanel({
       ...epi.map((e) => e.patientId),
     ]
     const patients = await hydratePatientsById(rt.repos, ids)
+    const mothers = await mothersToCall(
+      rt,
+      epi.slice(0, MAX_ROWS).flatMap((e) => patients.get(e.patientId) ?? []),
+    )
     return {
       overdue: ovLive,
       toConfirm: tcLive,
@@ -102,6 +107,7 @@ export function WorklistPanel({
       lost,
       epi,
       patients,
+      mothers,
       contacted,
     }
   }, [rt, session, agenda, billing])
@@ -163,6 +169,7 @@ export function WorklistPanel({
   const lost = data?.lost ?? []
   const epi = data?.epi ?? []
   const patients = data?.patients ?? new Map<string, Patient>()
+  const mothers = data?.mothers
   const contacted = data?.contacted ?? new Set<string>()
   const lostItems = lost.slice(0, MAX_ROWS).map((row) => ({
     patientId: row.patientId,
@@ -200,10 +207,6 @@ export function WorklistPanel({
         <MessageSquare size={16} aria-hidden /> {fmt(S.worklist.recallAll, { n: pending.length })}
       </Button>
     )
-  }
-  const name = (id: string) => {
-    const p = patients.get(id)
-    return p ? formatPatientName(p) : id.slice(0, 8)
   }
   const loading = overdue == null
   const nothing =
@@ -244,7 +247,7 @@ export function WorklistPanel({
               {lost.slice(0, MAX_ROWS).map((row, i) => (
                 <Row
                   key={row.enrollmentId}
-                  name={name(row.patientId)}
+                  patient={patients.get(row.patientId)}
                   sub={`${row.programLabel} · ${S.worklist.lostSince} ${formatRecordedDay(row.since)}`}
                   onOpen={() => onOpenPatient(row.patientId)}
                 >
@@ -265,7 +268,8 @@ export function WorklistPanel({
               {epi.slice(0, MAX_ROWS).map((row, i) => (
                 <Row
                   key={row.patientId}
-                  name={name(row.patientId)}
+                  patient={patients.get(row.patientId)}
+                  mother={mothers?.get(patients.get(row.patientId)?.id ?? '')}
                   sub={fmt(S.worklist.immunizationOverdue, {
                     n: row.overdueCount,
                     date: formatRecordedDate(row.oldest.dueDate),
@@ -288,7 +292,7 @@ export function WorklistPanel({
               {overdue.slice(0, MAX_ROWS).map((a) => (
                 <Row
                   key={a.id}
-                  name={name(a.patientId)}
+                  patient={patients.get(a.patientId)}
                   sub={`${S.worklist.scheduledFor} ${formatRecordedDay(a.scheduledStart)} · ${getProgram(a.programId)?.frLabel ?? a.programId}`}
                   onOpen={() => onOpenPatient(a.patientId)}
                 >
@@ -319,7 +323,7 @@ export function WorklistPanel({
               {toConfirm.slice(0, MAX_ROWS).map((a) => (
                 <Row
                   key={a.id}
-                  name={name(a.patientId)}
+                  patient={patients.get(a.patientId)}
                   sub={`${formatRecordedDay(a.scheduledStart)} ${formatTime(a.scheduledStart)} · ${getProgram(a.programId)?.frLabel ?? a.programId}`}
                   onOpen={() => onOpenPatient(a.patientId)}
                 >
@@ -344,7 +348,7 @@ export function WorklistPanel({
               {unpaid.slice(0, MAX_ROWS).map(({ invoice, balanceXof }) => (
                 <Row
                   key={invoice.id}
-                  name={name(invoice.patientId)}
+                  patient={patients.get(invoice.patientId)}
                   sub={`${invoice.readableId} · ${S.worklist.balanceDue} ${money(balanceXof)}`}
                   onOpen={() =>
                     onOpenInvoice ? onOpenInvoice(invoice.id) : onOpenPatient(invoice.patientId)
@@ -357,6 +361,27 @@ export function WorklistPanel({
         </div>
       )}
     </Card>
+  )
+}
+
+/**
+ * Whom to call for young children who have no number of their own, by child. Only for the overdue
+ * vaccinations, whose list stops at early childhood: an older child's appointment is not their
+ * mother's to hear of from a list.
+ */
+async function mothersToCall(
+  rt: AppRuntime,
+  children: readonly Patient[],
+): Promise<ReadonlyMap<string, Patient>> {
+  const found = await Promise.all(
+    children
+      .filter((child) => !child.phone?.trim())
+      .map(async (child) => ({ child, mother: await resolveMother(rt.repos, child) })),
+  )
+  return new Map(
+    found.flatMap(({ child, mother }) =>
+      mother?.phone?.trim() && !mother.deceasedBoolean ? [[child.id, mother] as const] : [],
+    ),
   )
 }
 
@@ -381,14 +406,16 @@ function Section({
   )
 }
 
-/** One person to follow up: the name opens the record; the actions trace the call. */
+/** One person to follow up: who, at which number; the name opens the record, the actions trace the call. */
 function Row({
-  name,
+  patient,
+  mother,
   sub,
   onOpen,
   children,
 }: {
-  name: string
+  patient: Patient | undefined
+  mother?: Patient
   sub: string
   onOpen: () => void
   children?: ReactNode
@@ -401,8 +428,13 @@ function Row({
           onClick={onOpen}
           className="text-left text-sm font-semibold break-words text-ink underline-offset-2 hover:underline"
         >
-          {name}
+          {patient ? formatPatientName(patient) : S.agenda.unknownPatient}
         </button>
+        {patient ? (
+          <p className="text-sm break-words text-ink tabular-nums">
+            {patientContactLine(patient, mother)}
+          </p>
+        ) : null}
         <p className="text-sm break-words text-muted">{sub}</p>
       </div>
       {children ? <div className="flex flex-wrap gap-1">{children}</div> : null}

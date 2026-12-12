@@ -6,7 +6,7 @@ import type { Session } from '@/auth/session'
 import type { Appointment, Patient, User, WaitlistEntry } from '@kenelafia/domain/entities'
 import type { StaffBooking } from '@kenelafia/api-contract'
 import { getProgram } from '@/clinical/catalog'
-import { formatPatientName } from '@kenelafia/domain/patientDisplay'
+import { formatPatientName, patientContactLine } from '@/ui/patient/patientLabels'
 import { BookAppointmentModal } from '../appointment/BookAppointmentModal'
 import { useBookingMotives } from '../appointment/useBookingMotives'
 import { slotConflictViews } from '../appointment/slotConflicts'
@@ -95,10 +95,6 @@ export function FreedSlotModal({
             const program = getProgram(e.programId)
             return (
               <li key={e.id}>
-                {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- the button IS labelled: it
-                    contains the patient name and the programme line below. The rule cannot see through two
-                    levels of JSX expression, and an `aria-label` here would REPLACE that richer announcement
-                    with a shorter one. */}
                 <button
                   type="button"
                   onClick={() => setPicked(e)}
@@ -109,6 +105,11 @@ export function FreedSlotModal({
                     <span className="block break-words font-medium text-ink">
                       {patient ? formatPatientName(patient) : S.agenda.unknownPatient}
                     </span>
+                    {patient ? (
+                      <span className="block break-words text-ink tabular-nums">
+                        {patientContactLine(patient)}
+                      </span>
+                    ) : null}
                     <span className="block break-words text-xs text-muted">
                       {[program?.frLabel ?? e.programId, e.note].filter(Boolean).join(' · ')}
                     </span>

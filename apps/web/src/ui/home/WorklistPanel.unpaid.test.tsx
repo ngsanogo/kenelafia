@@ -78,7 +78,7 @@ describe('WorklistPanel — unpaid invoices', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: S.worklist.unpaidTitle })).toBeInTheDocument(),
     )
-    fireEvent.click(screen.getByRole('button', { name: /pat-1/i }))
+    fireEvent.click(screen.getByRole('button', { name: S.agenda.unknownPatient }))
     expect(onOpenInvoice).toHaveBeenCalledWith('inv-99')
     expect(onOpenPatient).not.toHaveBeenCalled()
   })

@@ -32,7 +32,8 @@ import { enabledPrograms, getProgram } from '@/clinical/catalog'
 import type { ProgramDef, ProgramId } from '@kenelafia/domain/programs'
 import { recordedCalendarDay, todayLocalIso } from '@/core/clock'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
-import { formatPatientName } from '@kenelafia/domain/patientDisplay'
+import { formatPatientName, patientContactLine } from '@/ui/patient/patientLabels'
+import { useConfirm } from '@/ui/common/ConfirmDialog'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { BookAppointmentModal, type BookAppointmentDraft } from '../appointment/BookAppointmentModal'
 import { useBookingMotives } from '../appointment/useBookingMotives'
@@ -46,7 +47,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
  * The waiting list: who waits for a slot, FIFO. Booking an entry opens the shared
  * booking form; on success the entry flips to `booked` with the appointment as its trace — the
  * repo does both, this panel only orchestrates. Removal (patient no longer wants it) is a soft
- * delete behind a two-step confirm.
+ * delete, asked first.
  */
 export function WaitlistPanel({
   rt,
@@ -66,7 +67,8 @@ export function WaitlistPanel({
   const [adding, setAdding] = useState(false)
   const [bookingEntry, setBookingEntry] = useState<WaitlistEntry | null>(null)
   const { motives, findNextFree } = useBookingMotives(rt)
-  const [confirmingRemoveId, setConfirmingRemoveId] = useState<string | null>(null)
+  const confirm = useConfirm()
+  const [removeError, setRemoveError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const waiting = await listWaitingEntries(rt.db, rt.repos)
@@ -83,9 +85,23 @@ export function WaitlistPanel({
   const entries = data?.entries ?? null
   const patients = data?.patients ?? new Map<string, Patient>()
 
-  async function removeEntry(id: string) {
-    await removeFromWaitlist(rt.db, rt.repos, id, session.ctx)
-    setConfirmingRemoveId(null)
+  async function removeEntry(entry: WaitlistEntry) {
+    const patient = patients.get(entry.patientId)
+    setRemoveError(null)
+    const agreed = await confirm({
+      title: S.waitlist.removeTitle,
+      message: patient
+        ? `${formatPatientName(patient)} (${patientContactLine(patient)})`
+        : S.agenda.unknownPatient,
+      confirmLabel: S.waitlist.remove,
+      danger: true,
+    })
+    if (!agreed) return
+    try {
+      await removeFromWaitlist(rt.db, rt.repos, entry.id, session.ctx)
+    } catch (e) {
+      setRemoveError(userFacingError(e, S.errors.generic))
+    }
     await reload()
   }
 
@@ -110,6 +126,11 @@ export function WaitlistPanel({
           </Button>
         </div>
 
+        {removeError ? (
+          <p className="mt-3 text-sm text-alert" role="alert">
+            {removeError}
+          </p>
+        ) : null}
         {loadError ? (
           <p className="mt-3 text-sm text-alert" role="alert">
             {loadError}
@@ -139,6 +160,11 @@ export function WaitlistPanel({
                     <p className="break-words text-sm font-medium text-ink">
                       {patient ? formatPatientName(patient) : S.agenda.unknownPatient}
                     </p>
+                    {patient ? (
+                      <p className="text-sm break-words text-ink tabular-nums">
+                        {patientContactLine(patient)}
+                      </p>
+                    ) : null}
                     <p className="break-words text-xs text-muted">
                       {[waitsFor, preferred, e.note].filter(Boolean).join(' · ')}
                     </p>
@@ -149,23 +175,13 @@ export function WaitlistPanel({
                         : ''}
                     </p>
                   </div>
-                  {confirmingRemoveId === e.id ? (
-                    <Button
-                      variant="danger"
-                      className="px-3 py-1 text-sm"
-                      onPress={() => void removeEntry(e.id)}
-                    >
-                      {S.waitlist.confirmRemove}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      className="px-3 py-1 text-sm"
-                      onPress={() => setConfirmingRemoveId(e.id)}
-                    >
-                      {S.waitlist.remove}
-                    </Button>
-                  )}
+                  <Button
+                    variant="secondary"
+                    className="px-3 py-1 text-sm"
+                    onPress={() => void removeEntry(e)}
+                  >
+                    {S.waitlist.remove}
+                  </Button>
                   <Button
                     className="px-3 py-1 text-sm"
                     isDisabled={getProgram(e.programId) == null}

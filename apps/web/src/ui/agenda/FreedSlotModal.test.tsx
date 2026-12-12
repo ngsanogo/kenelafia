@@ -104,7 +104,8 @@ describe('FreedSlotModal', () => {
     const onClose = vi.fn()
     renderModal(() => {}, onClose)
     expect(await screen.findByText('Créneau libéré')).toBeInTheDocument()
-    expect(screen.getByText(/Coulibaly/)).toBeInTheDocument()
+    // Whoever is offered the slot is called: the number, or that there is none.
+    expect(screen.getByRole('button', { name: /Coulibaly Fanta/ })).toHaveTextContent(S.patient.noPhone)
 
     fireEvent.click(screen.getByRole('button', { name: 'Ne proposer à personne' }))
     expect(onClose).toHaveBeenCalled()

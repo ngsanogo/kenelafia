@@ -225,3 +225,46 @@ describe('recalls by text message from the worklist', () => {
     ])
   })
 })
+
+describe('whom to call for a child behind on vaccinations', () => {
+  const ctx = { siteId: 's1', deviceId: 'd1', userId: 'u1', role: 'ItAdmin' as const }
+  const born = (birthDate: string) => ({
+    birthDate,
+    birthDatePrecision: 'day' as const,
+    birthDateEstimated: false,
+    gender: 'female' as const,
+  })
+
+  /** The line of a child without a number, whose mother is `mother`. */
+  async function lineOfChild(mother: { deceasedBoolean?: boolean; phone?: string }) {
+    const { id: motherId } = await rt.repos.patients.create(
+      { ...born('1998-01-01'), family: 'Kanté', given: ['Hawa'], ...mother },
+      ctx,
+    )
+    const child = await rt.repos.patients.create(
+      { ...born('2026-01-01'), family: 'Doumbia', given: ['Awa'], motherId },
+      ctx,
+    )
+    const data = await loadWorklistData()
+    loadWorklistData.mockResolvedValue({
+      ...data,
+      lost: [],
+      epi: [{ ...data.epi[0], patientId: child.id }],
+    })
+    renderPanel(sessionAs('Nurse'))
+    return (await screen.findByRole('button', { name: 'Doumbia Awa' })).closest('li')
+  }
+
+  it("gives the mother's number when the child has none", async () => {
+    expect(await lineOfChild({ phone: '00 43 21 09' })).toHaveTextContent(
+      fmt(S.patient.motherPhone, { name: 'Kanté Hawa', phone: '00 43 21 09' }),
+    )
+  })
+
+  it('never sends to the number of a mother who died', async () => {
+    const line = await lineOfChild({ phone: '00 43 21 09', deceasedBoolean: true })
+
+    expect(line).toHaveTextContent(S.patient.noPhone)
+    expect(line).not.toHaveTextContent('Kanté')
+  })
+})

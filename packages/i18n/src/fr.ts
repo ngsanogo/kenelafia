@@ -675,6 +675,9 @@ export const fr = {
     village: 'Village / quartier',
     commune: 'Commune',
     phone: 'Téléphone',
+    noPhone: 'pas de téléphone',
+    // {name}, {phone}: the mother's, for a child without a number
+    motherPhone: 'mère : {name}, {phone}',
     phonePlaceholder: '00 00 11 22',
     email: 'Courriel',
     address: 'Adresse',
@@ -1226,7 +1229,7 @@ export const fr = {
     note: 'Note (optionnelle, chiffrée)',
     book: 'Planifier',
     remove: 'Retirer',
-    confirmRemove: 'Confirmer ?',
+    removeTitle: 'Retirer de la liste d’attente ?',
     freedSlotTitle: 'Créneau libéré',
     freedSlotBody: (slot: string) =>
       `Le créneau du ${slot} vient d'être libéré. Patients en liste d'attente pouvant le prendre :`,
@@ -1347,7 +1350,7 @@ export const fr = {
     empty: 'Rien à relancer pour le moment.',
     scheduledFor: 'prévu le',
     andMore: 'et {n} de plus',
-    contactReached: 'Jointe',
+    contactReached: 'A répondu',
     contactNoAnswer: 'Sans réponse',
     recallSms: 'Rappel SMS',
     recallAll: 'Rappeler par SMS ({n})',

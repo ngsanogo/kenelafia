@@ -66,6 +66,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
   import leaves a line out only when a record says the same on every point.
 - A request for a copy or an erasure, filed from the patient's account, covers every record the facility
   keeps for that person. It covered one of them only. Requests already closed are worth reading again.
+- The lists that ask the desk to call somebody give the number to call, with the sex and the age: the
+  follow-ups of the home page, the waiting list and the freed slot showed a name alone. A young child
+  behind on vaccinations and without a number shows the mother's. Removing somebody from the waiting
+  list asks first, naming them, and says so when it fails.
 - The time of a partogram measure follows the clock until someone types one, and cannot be in the future.
   It used to stay at the last measure recorded: with the screen left open, the next one was filed at that
   time, and the table showed it in place of the first. Measures taken at the same time are now all shown,
