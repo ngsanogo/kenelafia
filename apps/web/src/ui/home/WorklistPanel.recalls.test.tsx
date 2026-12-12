@@ -124,6 +124,7 @@ describe('recalls by text message from the worklist', () => {
 
     const buttons = await screen.findAllByRole('button', { name: S.worklist.recallSms })
     expect(buttons).toHaveLength(2)
+    expect(screen.getByText(S.worklist.smsHint)).toBeInTheDocument()
     fireEvent.click(buttons[0])
 
     expect(await screen.findByText(S.worklist.recallSent)).toBeInTheDocument()
@@ -181,6 +182,7 @@ describe('recalls by text message from the worklist', () => {
     expect(await screen.findByRole('heading', { name: S.worklist.lostTitle })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: S.worklist.immunizationTitle })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: S.worklist.recallSms })).toBeNull()
+    expect(screen.queryByText(S.worklist.smsHint)).toBeNull()
   })
 
   it('texts every line of a section at once', async () => {
