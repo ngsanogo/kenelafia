@@ -47,6 +47,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 - Pressing Patients in the menu comes back to the list from an open chart, and the patient at hand
   opens though another chart is on screen.
+- A request for a copy or an erasure, filed from the patient's account, covers every record the facility
+  keeps for that person. It covered one of them only. Requests already closed are worth reading again.
 - The time of a partogram measure follows the clock until someone types one, and cannot be in the future.
   It used to stay at the last measure recorded: with the screen left open, the next one was filed at that
   time, and the table showed it in place of the first. Measures taken at the same time are now all shown,

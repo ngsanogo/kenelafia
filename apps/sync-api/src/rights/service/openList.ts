@@ -9,6 +9,7 @@ import type {
 import { withTenant } from '../../db/db.js'
 import { emitIntegrationEvent } from '../../integrations/service.js'
 import { PORTAL_DEVICE_ID } from '../../ecosystem/service.js'
+import { linkedRecordsOf } from '../../ecosystem/service/linkedRecords.js'
 import {
   auditOrAbort,
   insertOrFindOpen,
@@ -71,67 +72,80 @@ export async function openStaffSubjectRequest(
   }
 }
 
-/** Person files from `/pro/compte`; refuse `ecosystem.not_linked` when the site has no link or membership. */
+/**
+ * Person files from `/pro/compte`; refuse `ecosystem.not_linked` when the site has no link or
+ * membership. A copy or an erasure is asked of the person's whole file: one request per record the
+ * establishment linked to the account, since staff answer record by record. The request returned is
+ * the first filed now, or the one already open.
+ */
 export async function openPersonSubjectRequest(
   pool: pg.Pool,
   personId: string,
   siteId: string,
   kind: SubjectRequestKind,
 ): Promise<({ ok: true } & SubjectRequestOpened<PersonSubjectRequest>) | Fail> {
-  const link = await pool.query<{ patient_id: string }>(
-    `SELECT patient_id FROM patient_links WHERE person_id = $1 AND site_id = $2`,
-    [personId, siteId],
-  )
-  const patientId = link.rows[0]?.patient_id ?? null
-  if (kind === 'account_deletion') {
-    if (!patientId) {
-      const member = await pool.query(
-        `SELECT 1 FROM person_memberships WHERE person_id = $1 AND site_id = $2 AND status = 'active'`,
-        [personId, siteId],
-      )
-      if (member.rowCount === 0) return { ok: false, code: 'ecosystem.not_linked' }
-    }
-  } else if (!patientId) {
-    return { ok: false, code: 'ecosystem.not_linked' }
-  }
+  const targets = await requestTargets(pool, personId, siteId, kind)
+  if (targets.length === 0) return { ok: false, code: 'ecosystem.not_linked' }
 
   const opened = await withTenant(pool, siteId, async (client) => {
-    const result = await insertOrFindOpen(client, {
-      siteId,
-      kind,
-      // Account deletion is keyed by ecosystem account, not patient id.
-      patientId: kind === 'account_deletion' ? null : patientId,
-      ecosystemAccountId: personId,
-      requestedBy: 'patient',
-      actorUserId: null,
-    })
-    if (result.created) {
-      await auditOrAbort(client, {
+    const results = []
+    for (const patientId of targets) {
+      const result = await insertOrFindOpen(client, {
         siteId,
-        userId: personId,
-        deviceId: PORTAL_DEVICE_ID,
-        action: 'subject-request.open',
-        targetType: 'SubjectRequest',
-        targetId: result.requestId,
+        kind,
+        patientId,
+        ecosystemAccountId: personId,
+        requestedBy: 'patient',
+        actorUserId: null,
       })
+      if (result.created) {
+        await auditOrAbort(client, {
+          siteId,
+          userId: personId,
+          deviceId: PORTAL_DEVICE_ID,
+          action: 'subject-request.open',
+          targetType: 'SubjectRequest',
+          targetId: result.requestId,
+        })
+      }
+      results.push(result)
     }
-    return result
+    return results
   })
-  if (opened.created) {
-    await emitIntegrationEvent(pool, siteId, 'subject_request.opened', {
-      requestId: opened.requestId,
-      kind,
-    })
+  for (const { requestId, created } of opened) {
+    if (created) await emitIntegrationEvent(pool, siteId, 'subject_request.opened', { requestId, kind })
   }
+  const answer = opened.find((result) => result.created) ?? opened[0]
   const { rows } = await withTenant(pool, siteId, (client) =>
     client.query<Parameters<typeof toPersonRequest>[0]>(
       `SELECT r.request_id, r.site_id, s.name, r.kind, r.status, r.created_at, r.closed_at
          FROM subject_requests r JOIN sites s ON s.id = r.site_id
         WHERE r.site_id = $1 AND r.request_id = $2`,
-      [siteId, opened.requestId],
+      [siteId, answer.requestId],
     ),
   )
-  return { ok: true, created: opened.created, request: toPersonRequest(rows[0]) }
+  return { ok: true, created: answer.created, request: toPersonRequest(rows[0]) }
+}
+
+/** The records a person's request is about; one `null` for an account, which is not a record. */
+async function requestTargets(
+  pool: pg.Pool,
+  personId: string,
+  siteId: string,
+  kind: SubjectRequestKind,
+): Promise<(string | null)[]> {
+  if (kind !== 'account_deletion') {
+    const records = await linkedRecordsOf(pool, personId, (id) => id === siteId)
+    return records.map((record) => record.recordId)
+  }
+  const known = await pool.query(
+    `SELECT 1 FROM patient_links WHERE person_id = $1 AND site_id = $2
+     UNION ALL
+     SELECT 1 FROM person_memberships WHERE person_id = $1 AND site_id = $2 AND status = 'active'
+     LIMIT 1`,
+    [personId, siteId],
+  )
+  return known.rowCount === 0 ? [] : [null]
 }
 
 /** Cross-site list for the account; table-owner read (RLS exception in `../../tenancy/rlsScope.ts`). */
