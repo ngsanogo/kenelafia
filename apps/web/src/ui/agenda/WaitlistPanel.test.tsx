@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { makeRepositories, type Repositories } from '@/repo/repositories'
@@ -12,6 +12,7 @@ import { nowIso, todayLocalIso } from '@/core/clock'
 import { addToWaitlist, listWaitingEntries } from '@/repo/waitlist'
 import { createMotive } from '@/repo/visitMotives'
 import { S } from '@/i18n'
+import { ConfirmProvider } from '@/ui/common/ConfirmDialog'
 import { WaitlistPanel, bookWaitlistEntry } from './WaitlistPanel'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -70,6 +71,7 @@ beforeEach(async () => {
       birthDate: '1990-01-01',
       birthDatePrecision: 'day',
       birthDateEstimated: false,
+      phone: '00 11 22 33',
     },
     ctx,
   )
@@ -83,12 +85,14 @@ afterEach(async () => {
 
 function renderPanel(onChanged = () => {}) {
   return render(
-    <WaitlistPanel
-      rt={makeRt()}
-      session={makeSession()}
-      practitioners={PRACTITIONERS}
-      onChanged={onChanged}
-    />,
+    <ConfirmProvider>
+      <WaitlistPanel
+        rt={makeRt()}
+        session={makeSession()}
+        practitioners={PRACTITIONERS}
+        onChanged={onChanged}
+      />
+    </ConfirmProvider>,
   )
 }
 
@@ -124,13 +128,36 @@ describe('WaitlistPanel', () => {
     expect(screen.getByText('1 patient en attente de créneau')).toBeInTheDocument()
   })
 
-  it('removes an entry behind a two-step confirm', async () => {
+  it('gives the number to call, and what tells one namesake from another', async () => {
+    await addToWaitlist(db, repos, { patientId: patient.id, programId: 'general-medicine' }, ctx)
+    renderPanel()
+
+    const line = (await screen.findByText('Traoré Awa')).closest('li')
+    expect(line).toHaveTextContent(/Féminin, \d+ ans, 00 11 22 33/)
+  })
+
+  it('says so when a removal fails, and keeps the line', async () => {
+    await addToWaitlist(db, repos, { patientId: patient.id, programId: 'general-medicine' }, ctx)
+    renderPanel()
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer' }))
+    const question = await screen.findByRole('dialog', { name: S.waitlist.removeTitle })
+    vi.spyOn(repos.waitlistEntries, 'softDelete').mockRejectedValue(new Error('disk full'))
+    fireEvent.click(within(question).getByRole('button', { name: 'Retirer' }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('Traoré Awa')).toBeInTheDocument()
+  })
+
+  it('removes an entry once the person agreed', async () => {
     await addToWaitlist(db, repos, { patientId: patient.id, programId: 'general-medicine' }, ctx)
     renderPanel()
     expect(await screen.findByText(/Traoré/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retirer' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer ?' }))
+    const question = await screen.findByRole('dialog', { name: S.waitlist.removeTitle })
+    expect(question).toHaveTextContent('Traoré Awa')
+    expect(await listWaitingEntries(db, repos)).toHaveLength(1)
+    fireEvent.click(within(question).getByRole('button', { name: 'Retirer' }))
 
     await waitFor(async () => {
       expect(await listWaitingEntries(db, repos)).toHaveLength(0)

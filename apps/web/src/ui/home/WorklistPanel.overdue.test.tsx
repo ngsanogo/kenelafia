@@ -56,7 +56,7 @@ beforeEach(async () => {
   const ctx = { siteId: 's1', deviceId: 'd1', userId: 'u1', role: 'ItAdmin' as const }
   const base = { gender: 'female' as const, birthDate: '1990-01-01', birthDatePrecision: 'day' as const }
   const never = await repos.patients.create(
-    { ...base, family: 'Traoré', given: ['Awa'], birthDateEstimated: false },
+    { ...base, family: 'Traoré', given: ['Awa'], birthDateEstimated: false, phone: '00 11 22 33' },
     ctx,
   )
   const arrived = await repos.patients.create(
@@ -100,6 +100,9 @@ describe('overdue appointments on the home worklist', () => {
     const neverRow = (await screen.findByText(/Traoré Awa/)).closest('li') as HTMLElement
     const arrivedRow = screen.getByText(/Diarra Fanta/).closest('li') as HTMLElement
     expect(within(neverRow).getByRole('button', { name: S.appointment.markNoShow })).toBeInTheDocument()
+    // The line asks for a call: it gives the number, or says that there is none.
+    expect(neverRow).toHaveTextContent('Féminin, 36 ans, 00 11 22 33')
+    expect(arrivedRow).toHaveTextContent(`Féminin, 36 ans, ${S.patient.noPhone}`)
     expect(within(arrivedRow).queryByRole('button', { name: S.appointment.markNoShow })).toBeNull()
     // The arrived patient's line still shows, with its other acts.
     expect(

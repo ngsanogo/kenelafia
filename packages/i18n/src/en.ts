@@ -609,6 +609,8 @@ export const patient: Strings['patient'] = {
   village: 'Village / neighbourhood',
   commune: 'Commune',
   phone: 'Phone',
+  noPhone: 'no phone number',
+  motherPhone: 'mother: {name}, {phone}',
   phonePlaceholder: '00 00 11 22',
   email: 'Email',
   address: 'Address',
@@ -1141,7 +1143,7 @@ export const waitlist: Strings['waitlist'] = {
   note: 'Note (optional, encrypted)',
   book: 'Schedule',
   remove: 'Remove',
-  confirmRemove: 'Confirm?',
+  removeTitle: 'Remove from the waiting list?',
   freedSlotTitle: 'Freed slot',
   freedSlotBody: (slot: string) =>
     `The ${slot} slot has just been freed. Waiting patients who can take it:`,
