@@ -34,7 +34,7 @@ as clinically reliable until a qualified health professional has signed it off.
 | Diagnosis lists (primary care, obstetric) | `apps/web/src/clinical/diagnosisCatalogGeneral.ts`, `diagnosisContent.ts` | `draft-pack` | The project's own lists under local codes, grouped for the picker; selection, labels, groups and sex reservations await sign-off (`clinical-content-to-validate.md` §9, §10). No ICD-10 code ships |
 | Growth curves | `packages/domain/src/growth.ts` | `blocked-§7` | No reference table ships, so no z-score and no malnutrition label; entered measurements still chart. A clinician must accept that absence before care use |
 | Partogram concepts | `apps/web/src/clinical/partogramContent.ts` + `apps/web/src/ui/delivery/PartogramPanel.tsx` | `draft-pack` | UI records only; no WHO alert/action line (§7) |
-| SNIS / DHIS2 indicator mappings | `apps/web/src/reports/snis.ts` | `engine-unvalidated` | Aggregates only; mappings to be validated by a supervisor |
+| SNIS / DHIS2 indicator mappings | `apps/web/src/reports/snis.ts` | `engine-unvalidated` | Aggregates only; screenings, anaemia and referrals are counted for the women seen in the period, on what was measured or decided in it; mappings to be validated by a supervisor |
 | OMOP / FHIR projection | `apps/web/src/omop/`, `apps/web/src/fhir/` | `display-only` | Coding coverage is a metric, not clinical truth |
 
 ## When you change a row above

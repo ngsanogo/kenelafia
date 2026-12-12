@@ -37,8 +37,8 @@ const input: SnisInput = {
     { patientId: 'b', typeText: 'CPN1', date: '2026-07-05', finished: true },
   ],
   observations: [
-    { patientId: 'a', conceptCode: 'taux-hemoglobine', value: 8 }, // < 9 → anaemic under the mocked pack
-    { patientId: 'b', conceptCode: 'taux-hemoglobine', value: 10 }, // ≥ 9 (anaemic only under a hardcoded 11)
+    { patientId: 'a', conceptCode: 'taux-hemoglobine', value: 8, date: '2026-07-03' }, // < 9 → anaemic under the mocked pack
+    { patientId: 'b', conceptCode: 'taux-hemoglobine', value: 10, date: '2026-07-05' }, // ≥ 9 (anaemic only under a hardcoded 11)
   ],
   diagnoses: [],
 }

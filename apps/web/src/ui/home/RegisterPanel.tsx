@@ -54,11 +54,7 @@ export function RegisterPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleto
           patients,
           pregnancies,
           encounters,
-          observations: withoutSuperseded(observations).map((o) => ({
-            patientId: o.patientId,
-            conceptCode: o.conceptCode,
-            value: o.value,
-          })),
+          observations: withoutSuperseded(observations),
           at: nowIso(),
         }),
       )

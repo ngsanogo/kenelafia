@@ -27,11 +27,15 @@ const input: SnisInput = {
     enc('p7', 'Pédiatrie', '2026-07-12'), // general activity
   ],
   observations: [
-    { patientId: 'p1', conceptCode: 'taux-hemoglobine', value: 9 }, // anaemia
-    { patientId: 'p2', conceptCode: 'taux-hemoglobine', value: 12 },
-    { patientId: 'p1', conceptCode: 'serologie-vih', value: 'NEGATIF' }, // screened
-    { patientId: 'p3', conceptCode: 'reference-evacuation', value: true }, // referred
-    { patientId: 'p4', conceptCode: 'taux-hemoglobine', value: 8 }, // out of period → ignored
+    { patientId: 'p1', conceptCode: 'taux-hemoglobine', value: 9, date: '2026-07-03' }, // anaemia
+    { patientId: 'p2', conceptCode: 'taux-hemoglobine', value: 12, date: '2026-07-10' },
+    { patientId: 'p1', conceptCode: 'serologie-vih', value: 'NEGATIF', date: '2026-07-03' }, // screened
+    { patientId: 'p3', conceptCode: 'reference-evacuation', value: true, date: '2026-07-15' }, // referred
+    { patientId: 'p4', conceptCode: 'taux-hemoglobine', value: 8, date: '2026-06-30' }, // not seen → ignored
+    // Seen this month, but measured, screened and referred during an earlier pregnancy → ignored
+    { patientId: 'p2', conceptCode: 'taux-hemoglobine', value: 7, date: '2023-02-01' },
+    { patientId: 'p2', conceptCode: 'serologie-vih', value: 'NEGATIF', date: '2023-02-01' },
+    { patientId: 'p2', conceptCode: 'reference-evacuation', value: true, date: '2023-02-01' },
   ],
   diagnoses: [
     // Made-up codes from U90–U99 (assigned to no diagnosis), as an operator's coding pack sets them.

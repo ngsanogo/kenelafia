@@ -303,6 +303,7 @@ describe('Demo — aggregated SNIS REPORTING on the cohort', () => {
           patientId: o.patientId,
           conceptCode: o.conceptCode,
           value: o.value,
+          date: o.effectiveDateTime,
         })),
         diagnoses,
       },

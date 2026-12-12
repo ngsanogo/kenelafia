@@ -23,6 +23,7 @@ export interface SnisObservation {
   patientId: string
   conceptCode: string
   value: unknown
+  date: string // effectiveDateTime (ISO or YYYY-MM-DD)
 }
 
 /**
@@ -145,9 +146,9 @@ export function buildSnisReport(
   // Contact count per ANC (CPN) rank.
   const rankCount = (r: number) => cpn.filter((e) => e.rank === r).length
 
-  // Observations of only the women seen over the period (approximation: the record does not date
-  // each measurement independently of the visit). Deduplicated per patient.
-  const obsOfSeen = input.observations.filter((o) => womenSeen.has(o.patientId))
+  // What was measured or decided over the period, for the women seen in it: a referral or a screening
+  // of an earlier pregnancy is not this month's activity. Deduplicated per patient.
+  const obsOfSeen = input.observations.filter((o) => womenSeen.has(o.patientId) && inRange(o.date))
   const patientsWith = (pred: (o: SnisObservation) => boolean) =>
     new Set(obsOfSeen.filter(pred).map((o) => o.patientId)).size
 
