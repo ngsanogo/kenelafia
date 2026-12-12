@@ -21,6 +21,7 @@ import {
 } from './worklist'
 import { enrollPatient } from './programs'
 import { startEncounter } from './clinical'
+import { mergePatients } from './patients'
 import { recordImmunization } from './immunizations'
 
 let db: KenelafiaDB
@@ -328,5 +329,31 @@ describe('overdueImmunizationRecalls — EPI children on Accueil', () => {
     })
     expect(counts.overdue).toBe(1)
     expect(worklistBadgeCount(counts)).toBe(1)
+  })
+
+  it('calls nobody back about a visit booked on a record merged into one that is followed no more', async () => {
+    const kept = await repos.patients.create(
+      {
+        family: 'Diarra',
+        given: ['Seydou'],
+        gender: 'male',
+        birthDate: '1950-01-01',
+        birthDatePrecision: 'day',
+        birthDateEstimated: false,
+      },
+      ctx,
+    )
+    await createAppointment(db, repos, { patientId, programId: 'vitals', scheduledStart: PAST }, ctx)
+    await mergePatients(db, repos, kept.id, patientId, ctx)
+    const counts = await worklistCounts(db, repos, {
+      agenda: true,
+      billing: false,
+      clinicalRead: false,
+      excludePatientIds: new Set([kept.id]),
+      patients: [],
+      nowIso: NOW,
+      today: NOW.slice(0, 10),
+    })
+    expect(counts.overdue).toBe(0)
   })
 })

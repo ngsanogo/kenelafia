@@ -2,6 +2,7 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { formatPatientName } from '@kenelafia/domain/patientDisplay'
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { PatientIndex } from '@/repo/patientIndex'
+import { survivorLookup } from '@/repo/patients'
 import type { Repositories } from '@/repo/repositories'
 
 /**
@@ -17,20 +18,6 @@ export async function journalPatientNames(
 ): Promise<(targetId: string) => string | undefined> {
   const patients: readonly Patient[] = index.isOpen ? index.all() : await repos.patients.listActive()
   const names = new Map(patients.map((p) => [p.id, `${formatPatientName(p)} (${p.readableId})`]))
-  const mergedInto = new Map<string, string>()
-  await db.patients
-    .where('mergedInto')
-    .above('')
-    .each((row) => {
-      if (row.mergedInto) mergedInto.set(row.id, row.mergedInto)
-    })
-  return (targetId) => {
-    const seen = new Set<string>()
-    let id: string | undefined = targetId
-    while (id !== undefined && !names.has(id) && !seen.has(id)) {
-      seen.add(id)
-      id = mergedInto.get(id)
-    }
-    return id === undefined ? undefined : names.get(id)
-  }
+  const survivorOf = await survivorLookup(db)
+  return (targetId) => names.get(survivorOf(targetId))
 }

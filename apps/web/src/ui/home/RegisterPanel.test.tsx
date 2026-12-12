@@ -9,6 +9,7 @@ import { generateDek, importDek } from '@/core/keyvault'
 import type { WriteContext } from '@/repo/repository'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { nowIso, todayLocalIso } from '@/core/clock'
+import { mergePatients } from '@/repo/patients'
 import { RegisterPanel } from './RegisterPanel'
 import type { AppRuntime } from '@/app/runtime'
 
@@ -90,6 +91,34 @@ describe('RegisterPanel', () => {
     // `type.text` is sealed too — its presence proves the visit itself was decrypted, not just
     // the patient row.
     expect(screen.getByText(/CPN 1/)).toBeInTheDocument()
+  })
+
+  it('gives one line to a woman seen on two records merged since', async () => {
+    const today = todayLocalIso()
+    const form = { family: 'Keïta', given: ['Mariam'], birthDate: '1997-05-02' }
+    const kept = await repos.patients.create(form as never, ctx)
+    const duplicate = await repos.patients.create(form as never, ctx)
+    for (const [patientId, text] of [
+      [duplicate.id, 'CPN 1'],
+      [kept.id, 'CPN 2'],
+    ]) {
+      await repos.encounters.create(
+        {
+          patientId,
+          periodStart: `${today}T09:00:00.000Z`,
+          status: 'finished',
+          type: { text },
+        } as never,
+        ctx,
+      )
+    }
+    await mergePatients(db, repos, kept.id, duplicate.id, ctx)
+
+    render(<RegisterPanel rt={makeRt()} site={site} />)
+    fireEvent.click(screen.getByRole('button', { name: /Générer/i }))
+
+    expect(await screen.findAllByText(/Keïta/)).toHaveLength(1)
+    expect(screen.getByText(/CPN 1/)).toHaveTextContent('CPN 2')
   })
 
   it('leaves an unfinished visit out of the register', async () => {

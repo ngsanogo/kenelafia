@@ -44,6 +44,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
   allergies known at each facility, ahead of what was done there: recorded ones with their reaction,
   and those written on the form as free text, marked as such. They said none, with nothing to show it.
   An allergy recorded during a sensitive visit stays at its facility, like the visit.
+- The activity report counts a person once, whichever of their merged records a visit was noted on, and
+  the antenatal register lists the visits noted on both, where it left out the duplicate's. A refusal
+  to appear in the reports, or a decision on research, noted on one of them holds for both, and the
+  latest counts: the visits noted on the duplicate were still reported.
+  Nobody is called back about a visit booked on the duplicate of a patient who died or is followed no
+  more.
 - What was noted on a duplicate before a merge (an appointment, a prescription, an exam, an invoice, a
   labour) names the patient again wherever it is listed, opens the record that stays and can be acted
   on. It showed a piece of an internal number, opened an empty chart, and its visit or its renewal

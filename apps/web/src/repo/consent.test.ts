@@ -267,6 +267,35 @@ describe('stewardship reporting exclusion (quality purpose)', () => {
     expect((await patientsExcludedFromQualityReporting(db, repos)).has(p.id)).toBe(false)
   })
 
+  it('reads the decisions of merged records together, and the latest counts', async () => {
+    const kept = await repos.patients.create(patientDraft('Fusion'), ctx)
+    const duplicate = await repos.patients.create(patientDraft('Doublon'), ctx)
+    await recordConsent(
+      db,
+      repos,
+      {
+        patientId: duplicate.id,
+        purpose: 'quality',
+        decision: 'deny',
+        effectiveDate: '2026-01-01T08:00:00.000Z',
+      },
+      ctx,
+    )
+    await recordConsent(
+      db,
+      repos,
+      { patientId: duplicate.id, purpose: 'research', decision: 'permit' },
+      ctx,
+    )
+    await mergePatients(db, repos, kept.id, duplicate.id, ctx)
+    expect([...(await patientsExcludedFromQualityReporting(db, repos))]).toEqual([kept.id])
+
+    await recordConsent(db, repos, { patientId: kept.id, purpose: 'quality', decision: 'permit' }, ctx)
+    await recordConsent(db, repos, { patientId: kept.id, purpose: 'research', decision: 'deny' }, ctx)
+    expect((await patientsExcludedFromQualityReporting(db, repos)).size).toBe(0)
+    expect(await summarizeResearchConsent(db, repos)).toMatchObject({ eligible: 0, patientsTotal: 1 })
+  })
+
   it('reads UNDER key: a refusal stays visible although `decision` is sealed', async () => {
     // The oracle that really counts. `decision` and `purpose` are sealed: counting them off the raw
     // row would return "nobody declined" whatever the number of refusals collected — an empty set
