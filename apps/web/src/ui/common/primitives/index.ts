@@ -10,7 +10,7 @@
  * - nothing truncates: text wraps.
  */
 
-export { Button, Spinner, IconButton, Kbd } from './buttons'
+export { Button, FileButton, Spinner, IconButton, Kbd } from './buttons'
 export {
   FIELD_LABEL_CLASS,
   FIELD_CLASS,

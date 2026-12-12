@@ -165,14 +165,25 @@ export function NativeSelect({
   )
 }
 
+type BrowserRefusal = ValidationResult['validationDetails']
+
+/** What the browser refuses in any field, in our words: it speaks its own language, not the screen's. */
+function refusalInWords(details: BrowserRefusal): string | undefined {
+  if (details.valueMissing) return S.common.required
+  // `email` is the only type that mismatches here, and `time` the only one left half typed.
+  if (details.typeMismatch) return S.validation.emailIncomplete
+  if (details.badInput) return S.validation.timeIncomplete
+  return undefined
+}
+
 /** The line under a field when its value is refused: an icon and a sentence that says what to do. */
 function FieldErrorLine({
   children,
   refusal,
 }: {
   children?: ReactNode
-  /** Our words for what the browser refuses; without them it speaks, in its own language. */
-  refusal?: (details: ValidationResult['validationDetails']) => string | undefined
+  /** Words closer to this field than {@link refusalInWords}. */
+  refusal?: (details: BrowserRefusal) => string | undefined
 }) {
   return (
     <FieldError className="flex items-start gap-1 text-sm text-alert">
@@ -181,7 +192,12 @@ function FieldErrorLine({
           <span className="flex h-5 shrink-0 items-center">
             <AlertTriangle size={16} aria-hidden />
           </span>
-          <span>{children ?? refusal?.(validationDetails) ?? validationErrors.join(' ')}</span>
+          <span>
+            {children ??
+              refusal?.(validationDetails) ??
+              refusalInWords(validationDetails) ??
+              validationErrors.join(' ')}
+          </span>
         </>
       )}
     </FieldError>

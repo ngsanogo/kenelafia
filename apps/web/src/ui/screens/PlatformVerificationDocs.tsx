@@ -1,9 +1,13 @@
-import { useCallback, useRef, useState } from 'react'
-import { AlertTriangle, CircleCheck, Clock, Download, Upload } from 'lucide-react'
-import type { VerificationDocumentSummary } from '@kenelafia/api-contract'
+import { useCallback, useState } from 'react'
+import { AlertTriangle, CircleCheck, Clock, Download } from 'lucide-react'
+import {
+  ACCEPTED_VERIFICATION_CONTENT_TYPES,
+  type VerificationDocumentSummary,
+} from '@kenelafia/api-contract'
 import {
   Alert,
   Button,
+  FileButton,
   SectionHeading,
   Table,
   TD_CLASS,
@@ -44,7 +48,6 @@ export function PlatformVerificationDocs({
 }) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   const loadDocuments = useCallback(async (): Promise<VerificationDocumentSummary[]> => {
     try {
@@ -63,13 +66,11 @@ export function PlatformVerificationDocs({
     describeError: describeListError,
   })
 
-  async function onPick(fileList: FileList | null) {
-    const file = fileList?.[0]
-    if (!file || verified) return
+  async function onPick(file: File) {
+    if (verified) return
     const problem = verificationFileProblem(file)
     if (problem) {
       setActionError(problem)
-      if (inputRef.current) inputRef.current.value = ''
       return
     }
     setBusy(true)
@@ -97,7 +98,6 @@ export function PlatformVerificationDocs({
       setActionError(S.booking.verificationError)
     } finally {
       setBusy(false)
-      if (inputRef.current) inputRef.current.value = ''
     }
   }
 
@@ -189,18 +189,13 @@ export function PlatformVerificationDocs({
       )}
       {!verified ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button isDisabled={busy} onPress={() => inputRef.current?.click()}>
-            <Upload size={16} aria-hidden />
+          <FileButton
+            accept={ACCEPTED_VERIFICATION_CONTENT_TYPES}
+            isDisabled={busy}
+            onPick={(file) => void onPick(file)}
+          >
             {S.platform.console.documentsUpload}
-          </Button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp"
-            aria-label={S.platform.console.documentsUpload}
-            className="sr-only"
-            onChange={(e) => void onPick(e.target.files)}
-          />
+          </FileButton>
           {documents ? (
             <p className="text-muted">
               {fmt(S.platform.console.documentsReady, {

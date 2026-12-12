@@ -105,6 +105,7 @@ export const fr = {
      */
     listLoadFailed: 'La liste n’a pas pu être chargée — ce n’est PAS une liste vide. Réessayez.',
     required: 'Champ obligatoire',
+    chooseFile: 'Choisir un fichier…',
     retry: 'Réessayer',
     yes: 'Oui',
     no: 'Non',
@@ -4409,6 +4410,8 @@ export const fr = {
     dateRequired: 'Indiquez la date.',
     dateIncomplete: 'Complétez la date : le jour, le mois et l’année.',
     dateTooLate: 'Cette date ne peut pas dépasser le {date}.',
+    timeIncomplete: 'Complétez l’heure : les heures et les minutes.',
+    emailIncomplete: 'Écrivez l’adresse e-mail en entier, par exemple nom@example.org.',
   },
   privacy: {
     title: 'Informations sur vos données',

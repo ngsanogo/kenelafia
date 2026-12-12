@@ -1,11 +1,15 @@
-import { useCallback, useRef, useState } from 'react'
-import { AlertTriangle, CircleCheck, Clock, Trash2, Upload } from 'lucide-react'
-import type { VerificationDocumentKind, VerificationDocumentSummary } from '@kenelafia/api-contract'
+import { useCallback, useState } from 'react'
+import { AlertTriangle, CircleCheck, Clock, Trash2 } from 'lucide-react'
+import {
+  ACCEPTED_VERIFICATION_CONTENT_TYPES,
+  type VerificationDocumentKind,
+  type VerificationDocumentSummary,
+} from '@kenelafia/api-contract'
 import { stripImageMetadata } from '@kenelafia/domain/attachmentSanitize'
 import {
   Alert,
-  Button,
   Card,
+  FileButton,
   IconButton,
   NativeSelect,
   Table,
@@ -54,7 +58,6 @@ export function VerificationDocumentsPanel({ siteId, verified }: { siteId: strin
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [kind, setKind] = useState<VerificationDocumentKind>('practice_authorization')
-  const inputRef = useRef<HTMLInputElement>(null)
 
   const loadDocuments = useCallback(
     async (): Promise<VerificationDocumentSummary[]> =>
@@ -69,13 +72,10 @@ export function VerificationDocumentsPanel({ siteId, verified }: { siteId: strin
     describeError: describeListError,
   })
 
-  async function onPick(fileList: FileList | null) {
-    const file = fileList?.[0]
-    if (!file) return
+  async function onPick(file: File) {
     const problem = verificationFileProblem(file)
     if (problem) {
       setActionError(problem)
-      if (inputRef.current) inputRef.current.value = ''
       return
     }
     setBusy(true)
@@ -98,7 +98,6 @@ export function VerificationDocumentsPanel({ siteId, verified }: { siteId: strin
       setActionError(S.booking.verificationError)
     } finally {
       setBusy(false)
-      if (inputRef.current) inputRef.current.value = ''
     }
   }
 
@@ -134,18 +133,14 @@ export function VerificationDocumentsPanel({ siteId, verified }: { siteId: strin
               <option value="professional_order">{S.booking.verificationKindOrder}</option>
               <option value="other">{S.booking.verificationKindOther}</option>
             </NativeSelect>
-            <Button isPending={busy} isDisabled={busy} onPress={() => inputRef.current?.click()}>
-              <Upload size={16} aria-hidden />
+            <FileButton
+              accept={ACCEPTED_VERIFICATION_CONTENT_TYPES}
+              isPending={busy}
+              isDisabled={busy}
+              onPick={(file) => void onPick(file)}
+            >
               {busy ? S.booking.verificationUploading : S.booking.verificationUpload}
-            </Button>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              aria-label={S.booking.verificationUpload}
-              className="sr-only"
-              onChange={(e) => void onPick(e.target.files)}
-            />
+            </FileButton>
           </div>
         )}
         {actionError ? (

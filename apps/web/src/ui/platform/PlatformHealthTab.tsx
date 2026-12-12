@@ -11,7 +11,8 @@ import {
   TR_CLASS,
   type BadgeTone,
 } from '@/ui/common/primitives'
-import { S, getIntlLocaleTag } from '@/i18n'
+import { S } from '@/i18n'
+import { formatBytes } from '@/ui/common/formatBytes'
 import { formatTime } from '@/ui/agenda/agendaFormat'
 import { fetchPlatformSystemHealth } from '@/api/platform'
 import type { ComponentHealth, ComponentState } from '@kenelafia/api-contract'
@@ -83,23 +84,6 @@ function formatAge(seconds: number): string {
   const hours = Math.floor(minutes / 60)
   if (hours < 24) return S.systemHealth.relativeHours(hours)
   return S.systemHealth.relativeDays(Math.floor(hours / 24))
-}
-
-/** Locale-aware byte size ("8.2 GB" / "8,2 Go") — unit chosen by magnitude. */
-function formatBytes(bytes: number): string {
-  const gigabytes = bytes / 1e9
-  if (gigabytes >= 1) {
-    return new Intl.NumberFormat(getIntlLocaleTag(), {
-      style: 'unit',
-      unit: 'gigabyte',
-      maximumFractionDigits: 1,
-    }).format(gigabytes)
-  }
-  return new Intl.NumberFormat(getIntlLocaleTag(), {
-    style: 'unit',
-    unit: 'megabyte',
-    maximumFractionDigits: 0,
-  }).format(bytes / 1e6)
 }
 
 /** The muted line next to a component: latency for db/storage, age for backup, usage for disk. */

@@ -1,7 +1,7 @@
-import { useCallback, useState, type ChangeEvent } from 'react'
+import { useCallback, useState } from 'react'
 import { useLoadEffect } from '../common/useLoadEffect'
 import { Download, KeyRound, Lock, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
-import { Button, Card, Field } from '@/ui/common/primitives'
+import { Button, Card, Field, FileButton } from '@/ui/common/primitives'
 import type { AppRuntime } from '@/app/runtime'
 import { sessionActor, sessionCan, type Session } from '@/auth/session'
 import { assertBreakGlassEligible } from '@kenelafia/api-contract'
@@ -237,25 +237,23 @@ function ImportSection({ rt, session }: { rt: AppRuntime; session: Session }) {
   const canImport = sessionCan(session, 'data:import')
   const [pass, setPass] = useState('')
   const [container, setContainer] = useState<EncryptedContainer | null>(null)
+  const [fileName, setFileName] = useState('')
   const [preview, setPreview] = useState<ImportedBackup | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
-  function pickFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+  async function pickFile(file: File) {
+    // Nothing of a file picked before stays: verifying would otherwise read that one.
+    setContainer(null)
     setPreview(null)
     setMsg(null)
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      try {
-        setContainer(JSON.parse(reader.result as string) as EncryptedContainer)
-      } catch {
-        setMsg(S.backup.unreadableFile)
-      }
+    setFileName(file.name)
+    try {
+      setContainer(JSON.parse(await file.text()) as EncryptedContainer)
+    } catch {
+      setMsg(S.backup.unreadableFile)
     }
-    reader.readAsText(file)
   }
 
   async function verify() {
@@ -305,13 +303,12 @@ function ImportSection({ rt, session }: { rt: AppRuntime; session: Session }) {
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Upload size={16} aria-hidden className="shrink-0" /> {S.backup.restoreTitle}
       </h3>
-      <input
-        type="file"
-        accept="application/json,.json"
-        onChange={pickFile}
-        aria-label={S.backup.restoreTitle}
-        className="text-sm text-muted file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border-0 file:bg-fill file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-fill-strong"
-      />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <FileButton accept={['application/json', '.json']} onPick={(file) => void pickFile(file)}>
+          {S.common.chooseFile}
+        </FileButton>
+        {fileName ? <p className="text-sm break-all text-ink">{fileName}</p> : null}
+      </div>
       <Field
         label={S.backup.restorePassphrase}
         type="password"
