@@ -114,7 +114,7 @@ const NOT_ONE_PERMISSION: Record<string, string> = {
   'POST /api/v1/sync/telemetry': 'every workstation reports its technical counters',
   'GET /api/v1/sync/status': "the workstation's own sync position",
   'GET /api/v1/sync/summary': 'per-kind watermarks, filtered by role',
-  'GET /api/v1/sync/entities/:entityType': 'decided per entity kind (canReadEntityWithRevokes)',
+  'GET /api/v1/sync/entities/:entityType': 'decided per entity kind (canReadEntity)',
   'GET /api/v1/sync/purges': 'every workstation must receive erasure orders',
   'POST /api/v1/sync/attachments/:attachmentId/upload-url': 'decided per attached entity kind',
   'POST /api/v1/sync/attachments/:attachmentId/complete': 'decided per attached entity kind',

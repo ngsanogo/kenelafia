@@ -11,7 +11,7 @@ import { bindDeviceToRole, bootSyncApiFixture, syncAuthHeaders } from './testHel
  * `GET /api/v1/sync/summary` — the "what changed?" probe that lets a workstation pull only
  * the kinds that moved instead of one GET per kind. Two properties must hold:
  *  1. it reports the site's MAX `updated_at_hlc` per type and max purge seq (correctness);
- *  2. it is ROLE-FILTERED with the same `canReadEntityWithRevokes` gate as `/entities/:type` — a role never
+ *  2. it is ROLE-FILTERED with the same `canReadEntity` gate as `/entities/:type` — a role never
  *     sees a kind it may not read (security; the whole optimisation must not leak metadata a pull
  *     would 403).
  *
@@ -84,10 +84,10 @@ describe('sync summary endpoint (PostgreSQL integration)', () => {
 
   /**
    * The security oracle. The warehouse identity holds only `warehouse:read`, so
-   * `canReadEntityWithRevokes('DataEngineer', [], 'Patient')` is false — the summary must not reveal that Patient
+   * `canReadEntity('DataEngineer', 'Patient')` is false — the summary must not reveal that Patient
    * rows exist, nor their max HLC. A non-PHI kind (FormDefinition, read permission null) is still
    * visible, proving the endpoint serves the role rather than blanket-filtering. Removing the
-   * `canReadEntityWithRevokes` gate in `getSyncSummary` makes `Patient` appear here and fails this test
+   * `canReadEntity` gate in `getSyncSummary` makes `Patient` appear here and fails this test
    * (sabotage-proven).
    */
   it('role-filters the map: a role never sees a kind it may not read', async () => {
