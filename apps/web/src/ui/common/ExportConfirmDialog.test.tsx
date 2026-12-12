@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { useState } from 'react'
 import { Button } from '@/ui/common/primitives'
@@ -57,6 +57,9 @@ function ResearchHarness() {
   )
 }
 
+/** What the dialog answered: a promise later than the press, in an element that is there from the start. */
+const answer = () => screen.getByTestId('result')
+
 describe('ExportConfirmDialog', () => {
   afterEach(cleanup)
 
@@ -77,7 +80,7 @@ describe('ExportConfirmDialog', () => {
     })
     expect(confirm).not.toBeDisabled()
     fireEvent.click(confirm)
-    expect(await screen.findByTestId('result')).toHaveTextContent('ok:transfert hôpital régional')
+    await waitFor(() => expect(answer()).toHaveTextContent('ok:transfert hôpital régional'))
   })
 
   it('requires protocol reference and forbidden-uses ack for research', async () => {
@@ -99,7 +102,7 @@ describe('ExportConfirmDialog', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     expect(confirm).not.toBeDisabled()
     fireEvent.click(confirm)
-    expect(await screen.findByTestId('result')).toHaveTextContent('ok:MR-004:ack')
+    await waitFor(() => expect(answer()).toHaveTextContent('ok:MR-004:ack'))
   })
 
   it('cancel settles as not ok', async () => {
@@ -110,6 +113,6 @@ describe('ExportConfirmDialog', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Open' }))
     fireEvent.click(await screen.findByRole('button', { name: S.exportGate.cancel }))
-    expect(await screen.findByTestId('result')).toHaveTextContent('cancel')
+    await waitFor(() => expect(answer()).toHaveTextContent('cancel'))
   })
 })
