@@ -146,7 +146,11 @@ export function Workspace({
   const [tab, setTab] = useState<WorkspaceTabId>(
     () => tabFromPath(window.location.pathname, availableTabs) ?? 'home',
   )
+  // Counts the requests for a screen. Asking again for the module already shown opens it afresh: the
+  // menu comes back to its list, the patient at hand opens over another chart.
+  const [visit, arrive] = useReducer((n: number) => n + 1, 0)
   const showFromAddress = useCallback((next: WorkspaceTabId) => {
+    arrive()
     setIntent(null)
     setTab(next)
   }, [])
@@ -297,11 +301,13 @@ export function Workspace({
   const nav: ModuleNav = useMemo(
     () => ({
       goTo: (id) => {
+        arrive()
         setIntent(null)
         setTab(id)
       },
       dispatch: (i) => {
         rememberActivePatient(i)
+        arrive()
         setIntent(i)
         setTab(moduleForIntent(i))
       },
@@ -554,7 +560,7 @@ export function Workspace({
               ) : activeModule ? (
                 <Suspense fallback={<ScreenFallback />}>
                   <activeModule.Screen
-                    key={activeModule.id}
+                    key={`${activeModule.id}:${visit}`}
                     rt={rt}
                     site={site}
                     session={session}

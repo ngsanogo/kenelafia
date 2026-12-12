@@ -1,6 +1,7 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { Repositories } from './repositories'
 import type { WriteContext } from './repository'
+import { inTurn } from './inTurn'
 import type {
   DerivationProvenance,
   Encounter,
@@ -48,26 +49,6 @@ export function withoutSuperseded<T extends { id: string; supersedes?: string }>
   const superseded = new Set<string>()
   for (const row of rows) if (row.supersedes) superseded.add(row.supersedes)
   return rows.filter((row) => !superseded.has(row.id))
-}
-
-/** Serializes upserts per (encounter, concept) — crypto async forbids Dexie parent transactions. */
-const observationWriteTail = new Map<string, Promise<unknown>>()
-
-async function withObservationWriteLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const prev = observationWriteTail.get(key) ?? Promise.resolve()
-  let release!: () => void
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  const run = prev.then(() => gate)
-  observationWriteTail.set(key, run)
-  await prev
-  try {
-    return await fn()
-  } finally {
-    release()
-    if (observationWriteTail.get(key) === run) observationWriteTail.delete(key)
-  }
 }
 
 /**
@@ -490,7 +471,7 @@ export async function saveObservation(
 ): Promise<Observation> {
   assertPermissionForContext(ctx, 'clinical:write')
   const lockKey = `${input.encounterId}:${input.conceptCode}`
-  return withObservationWriteLock(lockKey, async () => {
+  return inTurn(`observation:${lockKey}`, async () => {
     const active = await activeObservations(db, repos, input.encounterId, input.conceptCode)
     const existing = active.at(-1)
     const obs = !existing

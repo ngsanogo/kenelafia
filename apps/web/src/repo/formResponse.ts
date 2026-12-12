@@ -18,6 +18,7 @@ import {
   sameObservationValue,
   saveObservation,
 } from './clinical'
+import { inTurn } from './inTurn'
 import {
   NOTHING,
   canonicalBytes,
@@ -118,6 +119,25 @@ export async function findFormResponse(
   return first ? await repos.formResponses.get(first.id) : undefined
 }
 
+/** The visit's response to one form is read and written by one call at a time. */
+const responseTurn = (encounterId: string, formCode: string) =>
+  `form-response:${encounterId}:${formCode}`
+
+/**
+ * The response a form opens on. It waits for a draft still being written: the form of this visit may
+ * have been left an instant ago, and what was typed in it last must show here.
+ */
+export function openFormResponse(
+  db: KenelafiaDB,
+  repos: Repositories,
+  encounterId: string,
+  formCode: string,
+): Promise<FormResponse | undefined> {
+  return inTurn(responseTurn(encounterId, formCode), () =>
+    findFormResponse(db, repos, encounterId, formCode),
+  )
+}
+
 export interface SaveFilledFormInput {
   /** The definition as rendered. Its `version` is what gets frozen onto the response. */
   formDef: FormDefinition
@@ -178,6 +198,14 @@ export interface SaveFilledFormResult {
   unchangedPatientFacts: string[]
 }
 
+/** Refuse a write once the visit is finished or cancelled (or missing). */
+async function assertEncounterInProgress(repos: Repositories, encounterId: string): Promise<void> {
+  const encounter = await repos.encounters.get(encounterId)
+  if (encounter?.status !== 'in-progress') {
+    throw new EncounterClosedError(encounterId)
+  }
+}
+
 /**
  * Writes a filled form: definition snapshot, response, observations with provenance.
  *
@@ -188,15 +216,18 @@ export interface SaveFilledFormResult {
  * last: a completed response is not resumed, so it must not exist before the facts it closes.
  * Saving again after a cut writes only what is missing.
  */
-/** Refuse a write once the visit is finished or cancelled (or missing). */
-async function assertEncounterInProgress(repos: Repositories, encounterId: string): Promise<void> {
-  const encounter = await repos.encounters.get(encounterId)
-  if (encounter?.status !== 'in-progress') {
-    throw new EncounterClosedError(encounterId)
-  }
+export function saveFilledForm(
+  db: KenelafiaDB,
+  repos: Repositories,
+  input: SaveFilledFormInput,
+  ctx: WriteContext,
+): Promise<SaveFilledFormResult> {
+  return inTurn(responseTurn(input.encounterId, input.formDef.code), () =>
+    writeFilledForm(db, repos, input, ctx),
+  )
 }
 
-export async function saveFilledForm(
+async function writeFilledForm(
   db: KenelafiaDB,
   repos: Repositories,
   input: SaveFilledFormInput,
@@ -287,7 +318,18 @@ export interface SaveFormDraftInput {
  * Returns `null`, writing nothing, once the visit's response is completed, since only a deliberate
  * save may change a closed visit; also writes nothing when the answers didn't change.
  */
-export async function saveFormDraft(
+export function saveFormDraft(
+  db: KenelafiaDB,
+  repos: Repositories,
+  input: SaveFormDraftInput,
+  ctx: WriteContext,
+): Promise<FormResponse | null> {
+  return inTurn(responseTurn(input.encounterId, input.formDef.code), () =>
+    writeFormDraft(db, repos, input, ctx),
+  )
+}
+
+async function writeFormDraft(
   db: KenelafiaDB,
   repos: Repositories,
   input: SaveFormDraftInput,
