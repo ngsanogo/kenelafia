@@ -26,6 +26,7 @@ import {
   type Ok,
   type PersonRow,
 } from './common.js'
+import { accountOfRecord } from './linkedRecords.js'
 
 /** Cap the patient-facing journal so a busy second-opinion week stays readable. */
 const SHARED_READ_JOURNAL_LIMIT = 50
@@ -216,7 +217,7 @@ export async function grantChartAccess(
     input.sourceSiteId,
   ])
   const grantee = await findPerson(pool, login)
-  if (linked.rowCount !== 1 || !grantee || grantee.id === patientPersonId) {
+  if (linked.rowCount === 0 || !grantee || grantee.id === patientPersonId) {
     return { ok: false, code: 'ecosystem.grant_refused' }
   }
   if (!(await granteeCanReceive(pool, grantee.id))) return { ok: false, code: 'ecosystem.grant_refused' }
@@ -254,11 +255,7 @@ export async function requestChartAccess(
   if (!clinician || !hasPermission(clinician.role, 'clinical:read')) {
     return { ok: false, code: 'ecosystem.request_refused' }
   }
-  const link = await pool.query<{ person_id: string }>(
-    `SELECT person_id FROM patient_links WHERE site_id = $1 AND patient_id = $2`,
-    [input.siteId, input.patientId],
-  )
-  const patientPersonId = link.rows[0]?.person_id
+  const patientPersonId = await accountOfRecord(pool, input.siteId, input.patientId)
   if (!patientPersonId) return { ok: false, code: 'ecosystem.not_linked' }
   if (patientPersonId === clinician.person_id) return { ok: false, code: 'ecosystem.request_refused' }
 

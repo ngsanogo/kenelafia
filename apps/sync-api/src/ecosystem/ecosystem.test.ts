@@ -117,6 +117,21 @@ async function storeVisit(
   return id
 }
 
+/** A workstation merges `duplicateId` into `survivorId`: the duplicate is deleted and points at it. */
+async function merge(siteId: string, duplicateId: string, survivorId: string): Promise<void> {
+  const payload = {
+    id: duplicateId,
+    kind: 'Patient',
+    patientId: duplicateId,
+    del: 1,
+    mergedInto: survivorId,
+  }
+  await pool.query(
+    `UPDATE entities SET payload = $3, deleted_at = now() WHERE site_id = $1 AND id = $2`,
+    [siteId, duplicateId, JSON.stringify(encryptPayload(requirePayloadKeyring(), siteId, payload))],
+  )
+}
+
 /** A facility account at `siteId`, as an administrator creates it. */
 async function facilityAccount(
   siteId: string,
@@ -518,6 +533,123 @@ describe("the patient's own chart", () => {
         ]),
       }),
     )
+  })
+})
+
+describe('an account whose record was merged into another', () => {
+  /** Cabinet Nord merges the linked record into one that has a visit of its own. */
+  async function mergedAtCabinet() {
+    const world = await patientOfTwoEstablishments()
+    const survivor = await storePatient(world.cabinet)
+    const laterVisit = await storeVisit(world.cabinet, survivor, {
+      periodStart: '2026-06-01T09:00:00.000Z',
+      type: { text: 'Consultation' },
+    })
+    await merge(world.cabinet, world.cabinetPatient, survivor)
+    return { world, survivor, laterVisit }
+  }
+  const factsOf = (
+    establishments: readonly { siteId: string; facts: { entityId: string }[] }[],
+    siteId: string,
+  ) =>
+    establishments
+      .filter((place) => place.siteId === siteId)
+      .map((place) => place.facts.map((fact) => fact.entityId))
+
+  it('shows what was done before the merge and after it', async () => {
+    const { world, laterVisit } = await mergedAtCabinet()
+
+    const [facts, ...more] = factsOf((await ownChart(world)).establishments, world.cabinet)
+
+    expect(more).toEqual([])
+    expect(facts).toContain(laterVisit)
+    expect(facts).toContain(world.ordinaryVisit)
+  })
+
+  it('opens both to the granted clinician, and the sensitive visit to nobody', async () => {
+    const { world, laterVisit } = await mergedAtCabinet()
+    const doctor = await member(world.centre, 'Physician', 'Dr Moussa')
+    await grantCabinet(world, doctor.login)
+
+    const [facts] = factsOf((await sharedRecordFor(world, doctor)).establishments, world.cabinet)
+
+    expect(facts).toEqual([laterVisit, world.ordinaryVisit])
+  })
+
+  it('is found from the chart of the record that stays', async () => {
+    const world = await patientOfTwoEstablishments()
+    const doctor = await physicianAtWorkstation(world)
+    await grantCabinet(world, doctor.login)
+    const survivor = await storePatient(world.centre)
+    await merge(world.centre, world.centrePatient, survivor)
+    const staying = { ...world, centrePatient: survivor }
+
+    expect((await sharedRecordFor(staying, doctor)).patientLinked).toBe(true)
+    expect((await askAccess(staying, doctor.headers, MOTIVE)).status).toBe(201)
+  })
+
+  it('cannot be linked to another account through the record that stays', async () => {
+    const { world, survivor } = await mergedAtCabinet()
+    const other = await register('Binta Keita')
+
+    expect(
+      await linkPatient(pool, world.cabinet, { login: other.login, patientId: survivor }, STAFF),
+    ).toEqual({ ok: false, code: 'ecosystem.link_conflict' })
+    expect(
+      await linkPatient(pool, world.cabinet, { login: world.patient.login, patientId: survivor }, STAFF),
+    ).toEqual(LINKED)
+  })
+
+  it('keeps to its own record when another account holds the one that stays', async () => {
+    const world = await patientOfTwoEstablishments()
+    const other = await register('Binta Keita')
+    const survivor = await storePatient(world.cabinet)
+    const theirs = await storeVisit(world.cabinet, survivor, {
+      periodStart: '2026-06-01T09:00:00.000Z',
+      type: { text: 'Consultation' },
+    })
+    await linkPatient(pool, world.cabinet, { login: other.login, patientId: survivor }, STAFF)
+    await merge(world.cabinet, world.cabinetPatient, survivor)
+
+    const mine = factsOf((await ownChart(world)).establishments, world.cabinet)
+    const others = factsOf((await ownChart({ ...world, patient: other })).establishments, world.cabinet)
+
+    expect(mine.flat()).toContain(world.ordinaryVisit)
+    expect(mine.flat()).not.toContain(theirs)
+    expect(others).toEqual([[theirs]])
+  })
+})
+
+describe('an account linked to two records of one establishment', () => {
+  async function linkedTwice() {
+    const world = await patientOfTwoEstablishments()
+    const second = await storePatient(world.cabinet)
+    expect(
+      await linkPatient(pool, world.cabinet, { login: world.patient.login, patientId: second }, STAFF),
+    ).toEqual(LINKED)
+    return { world, second }
+  }
+
+  it('shows the establishment once when they are merged', async () => {
+    const { world, second } = await linkedTwice()
+    await merge(world.cabinet, world.cabinetPatient, second)
+
+    const places = (await ownChart(world)).establishments.map((place) => place.siteId)
+
+    expect(places.filter((siteId) => siteId === world.cabinet)).toHaveLength(1)
+  })
+
+  it('can open the establishment to a clinician, then detach it and close that access', async () => {
+    const { world } = await linkedTwice()
+    const doctor = await member(world.centre, 'Physician', 'Dr Moussa')
+    await grantCabinet(world, doctor.login)
+
+    const res = await accountDoor('DELETE', `/records/${world.cabinet}`, {
+      session: world.patient.session,
+    })
+
+    expect(res.status).toBe(200)
+    expect((await ownChart(world)).grants).toEqual([])
   })
 })
 

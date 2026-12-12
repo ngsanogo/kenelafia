@@ -16,56 +16,53 @@ import { withTenant } from '../../db/db.js'
 import { decryptPayload } from '../../crypto/payloadCrypto.js'
 import { PORTAL_DEVICE_ID, audit, memberAt, personById, type Fail, type Ok } from './common.js'
 import { activeGrantsFor, grantsOf, latestRequestState, sharedReadsOf } from './grants.js'
+import { accountOfRecord, linkedRecordsOf, type LinkedRecord } from './linkedRecords.js'
 
 /**
- * The facts of one patient at one establishment, read under that establishment's tenant.
+ * The facts of one linked record, read under its establishment's tenant.
  *
  * A row that will not decrypt fails the whole read rather than being logged and dropped: silently
  * skipping it would show the clinician and the patient a record with a fact missing and no sign of
  * it. A record that fails loudly is the one that gets repaired.
  */
-async function factsAt(pool: pg.Pool, siteId: string, patientId: string): Promise<ChartFact[]> {
+async function factsAt(pool: pg.Pool, { siteId, recordId, ids }: LinkedRecord): Promise<ChartFact[]> {
   const { rows } = await withTenant(pool, siteId, (client) =>
     client.query<{ payload: Record<string, unknown> }>(
       `SELECT payload FROM entities
        WHERE site_id = $1
          AND deleted_at IS NULL
          AND purged_at IS NULL
-         AND (subject_id = $2 OR (entity_type = 'Patient' AND id = $2::uuid))`,
-      [siteId, patientId],
+         AND (subject_id = ANY($2::text[]) OR (entity_type = 'Patient' AND id = $3::uuid))`,
+      [siteId, ids, recordId],
     ),
   )
   const keyring = requirePayloadKeyring()
-  const payloads = rows.map((row) => decryptPayload(keyring, siteId, row.payload))
-  return projectChartFacts(payloads, patientId)
+  const payloads = rows.map((row) => {
+    const payload = decryptPayload(keyring, siteId, row.payload)
+    // The rows of a merged duplicate still name it.
+    return ids.includes(String(payload.patientId)) ? { ...payload, patientId: recordId } : payload
+  })
+  return projectChartFacts(payloads, recordId)
 }
 
 export async function readOwnChart(pool: pg.Pool, personId: string): Promise<Ok<EcosystemChart> | Fail> {
   const row = await personById(pool, personId)
   if (!row) return { ok: false, code: 'ecosystem.session_invalid' }
-  const { rows } = await pool.query<{ site_id: string; name: string; patient_id: string }>(
-    `SELECT l.site_id, s.name, l.patient_id
-     FROM patient_links l
-     JOIN sites s ON s.id = l.site_id
-     WHERE l.person_id = $1
-     ORDER BY s.name`,
-    [personId],
-  )
   const establishments = []
-  for (const link of rows) {
+  for (const record of await linkedRecordsOf(pool, personId)) {
     establishments.push({
-      siteId: link.site_id,
-      siteName: link.name,
-      patientId: link.patient_id,
-      facts: await factsAt(pool, link.site_id, link.patient_id),
+      siteId: record.siteId,
+      siteName: record.siteName,
+      patientId: record.patientId,
+      facts: await factsAt(pool, record),
     })
     await audit(pool, {
-      siteId: link.site_id,
+      siteId: record.siteId,
       userId: personId,
       deviceId: PORTAL_DEVICE_ID,
       action: 'ecosystem.chart_read',
       targetType: 'Patient',
-      targetId: link.patient_id,
+      targetId: record.patientId,
     })
   }
   return {
@@ -86,49 +83,42 @@ export async function sharedRecord(
   if (!clinician || !hasPermission(clinician.role, 'clinical:read')) {
     return { clinicianLinked: false, patientLinked: false, establishments: [], request: null }
   }
-  const link = await pool.query<{ person_id: string }>(
-    `SELECT person_id FROM patient_links WHERE site_id = $1 AND patient_id = $2`,
-    [input.siteId, input.patientId],
-  )
-  const patientPersonId = link.rows[0]?.person_id
+  const patientPersonId = await accountOfRecord(pool, input.siteId, input.patientId)
   if (!patientPersonId) {
     return { clinicianLinked: true, patientLinked: false, establishments: [], request: null }
   }
   const request = await latestRequestState(pool, clinician.person_id, patientPersonId)
-  const others = await pool.query<{ site_id: string; name: string; patient_id: string }>(
-    `SELECT l.site_id, s.name, l.patient_id
-     FROM patient_links l
-     JOIN sites s ON s.id = l.site_id
-     WHERE l.person_id = $1 AND l.site_id <> $2
-     ORDER BY s.name`,
-    [patientPersonId, input.siteId],
-  )
   const grants = await activeGrantsFor(pool, patientPersonId, clinician.person_id)
   const establishments = []
-  for (const other of others.rows) {
-    if (!grantIsActive(grants, patientPersonId, clinician.person_id, other.site_id)) continue
-    const facts = shareableFacts(await factsAt(pool, other.site_id, other.patient_id))
+  const opened = await linkedRecordsOf(
+    pool,
+    patientPersonId,
+    (siteId) =>
+      siteId !== input.siteId && grantIsActive(grants, patientPersonId, clinician.person_id, siteId),
+  )
+  for (const other of opened) {
+    const facts = shareableFacts(await factsAt(pool, other))
     if (facts.length === 0) continue
     const grant = grants.find(
       (row) =>
         row.patientPersonId === patientPersonId &&
         row.granteePersonId === clinician.person_id &&
-        row.sourceSiteId === other.site_id,
+        row.sourceSiteId === other.siteId,
     )
     establishments.push({
-      siteId: other.site_id,
-      siteName: other.name,
-      patientId: other.patient_id,
+      siteId: other.siteId,
+      siteName: other.siteName,
+      patientId: other.patientId,
       facts,
       grantExpiresAt: grant?.expiresAt ?? null,
     })
     await audit(pool, {
-      siteId: other.site_id,
+      siteId: other.siteId,
       userId: clinician.person_id,
       deviceId: input.deviceId,
       action: 'ecosystem.shared_read',
       targetType: 'Patient',
-      targetId: other.patient_id,
+      targetId: other.patientId,
     })
   }
   return { clinicianLinked: true, patientLinked: true, establishments, request }
