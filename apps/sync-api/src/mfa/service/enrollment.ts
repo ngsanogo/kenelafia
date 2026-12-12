@@ -1,11 +1,12 @@
 import type pg from 'pg'
 import type { MfaMode, MfaRequirement } from '@kenelafia/api-contract'
-import { mfaRequirement } from '@kenelafia/api-contract'
+import { isMfaMode, mfaRequirement } from '@kenelafia/api-contract'
 import { withTenant } from '../../db/db.js'
 import { requirePayloadKeyring } from '../../config.js'
 import { decryptField, encryptField } from '../../crypto/payloadCrypto.js'
 import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from '../../auth/loginLockout.js'
 import { generateTotpSecret, otpauthUrl, verifyTotp } from '../totp.js'
+import { finishWebAuthnAuthentication, userHasWebAuthn, type PasskeyAnswer } from '../webauthn.js'
 import { auditMfa } from './audit.js'
 import {
   ISSUER,
@@ -72,23 +73,65 @@ async function proveCurrentSecret(
   return { ok: true }
 }
 
+/** The second factor a person holds, shown again: a code of their app, or an answer of their passkey. */
+export interface SecondFactorProof {
+  currentCode?: string
+  webauthn?: PasskeyAnswer
+}
+
+type ProofRefusal = Refusal<
+  | 'user.not_found'
+  | 'auth.mfa_invalid'
+  | 'auth.mfa_locked'
+  | 'auth.webauthn_failed'
+  | 'auth.webauthn_unavailable'
+>
+
+async function provePasskey(
+  pool: pg.Pool,
+  siteId: string,
+  userId: string,
+  answer: PasskeyAnswer,
+): Promise<{ ok: true } | ProofRefusal> {
+  if (await isLoginLocked(pool, 'facility-mfa', siteId, lockKey(userId))) {
+    return { ok: false, code: 'auth.mfa_locked' }
+  }
+  const verified = await finishWebAuthnAuthentication(pool, { siteId, userId, ...answer })
+  if (!verified.ok) {
+    await recordLoginFailure(pool, 'facility-mfa', siteId, lockKey(userId))
+    return verified
+  }
+  await recordLoginSuccess(pool, 'facility-mfa', siteId, lockKey(userId))
+  return { ok: true }
+}
+
 /**
- * Start or rotate self-service TOTP. Candidate stays pending until confirmed. Rotating an enrolled
- * factor requires a current code so an open workstation session alone cannot replace it.
+ * Whoever holds a second factor shows it before any of theirs changes, so an open session, or the
+ * password with it, can neither replace it, remove it, nor put another beside it. Someone who holds
+ * none has nothing to show.
  */
+export async function proveSecondFactor(
+  pool: pg.Pool,
+  input: { siteId: string; userId: string; proof: SecondFactorProof },
+): Promise<{ ok: true } | ProofRefusal> {
+  const { siteId, userId, proof } = input
+  const row = await readMfaRow(pool, siteId, userId)
+  if (!row) return { ok: false, code: 'user.not_found' }
+  const holdsPasskey = await userHasWebAuthn(pool, siteId, userId)
+  if (proof.webauthn && holdsPasskey) return provePasskey(pool, siteId, userId, proof.webauthn)
+  if (row.totp_enrolled_at != null) {
+    return proveCurrentSecret(pool, siteId, userId, row, proof.currentCode)
+  }
+  return holdsPasskey ? { ok: false, code: 'auth.mfa_invalid' } : { ok: true }
+}
+
+/** Start or rotate self-service TOTP. Candidate stays pending until confirmed. */
 export async function startOwnEnrollment(
   pool: pg.Pool,
-  input: { siteId: string; userId: string; currentCode?: string },
-): Promise<
-  | { ok: true; totpSecret: string; otpauthUrl: string; expiresAt: Date }
-  | Refusal<'user.not_found' | 'auth.mfa_invalid' | 'auth.mfa_locked'>
-> {
-  const row = await readMfaRow(pool, input.siteId, input.userId)
-  if (!row) return { ok: false, code: 'user.not_found' }
-  if (row.totp_enrolled_at != null) {
-    const proven = await proveCurrentSecret(pool, input.siteId, input.userId, row, input.currentCode)
-    if (!proven.ok) return proven
-  }
+  input: { siteId: string; userId: string; proof: SecondFactorProof },
+): Promise<{ ok: true; totpSecret: string; otpauthUrl: string; expiresAt: Date } | ProofRefusal> {
+  const proven = await proveSecondFactor(pool, input)
+  if (!proven.ok) return proven
   const secret = generateTotpSecret()
   const keyring = requirePayloadKeyring()
   const username = await withTenant(pool, input.siteId, async (client) => {
@@ -212,4 +255,65 @@ export async function disableOwnMfa(
     )
   })
   return { ok: true }
+}
+
+/**
+ * Remove one of the person's own passkeys. The last second factor stays while the facility or an
+ * administrator requires one: without it, the next sign-in would set up a new one on the password
+ * alone.
+ */
+export async function removeOwnPasskey(
+  pool: pg.Pool,
+  input: {
+    siteId: string
+    userId: string
+    deviceId: string
+    credentialId: string
+    siteEnabled: boolean
+    mandatory?: boolean
+    proof: SecondFactorProof
+  },
+): Promise<
+  { ok: true } | ProofRefusal | Refusal<'security.mfa_site_required' | 'security.mfa_admin_required'>
+> {
+  const { siteId, userId } = input
+  const proven = await proveSecondFactor(pool, input)
+  if (!proven.ok) return proven
+  const refusal = await withTenant(pool, siteId, async (client) => {
+    // Locked, so two removals at once cannot each take the other for what is left.
+    const account = await client.query<{ mfa_mode: string; totp_enrolled_at: Date | null }>(
+      `SELECT mfa_mode, totp_enrolled_at FROM facility_users
+        WHERE site_id = $1 AND user_id = $2 FOR UPDATE`,
+      [siteId, userId],
+    )
+    const { rows: held } = await client.query<{ credential_id: string }>(
+      `SELECT credential_id FROM facility_webauthn_credentials WHERE site_id = $1 AND user_id = $2`,
+      [siteId, userId],
+    )
+    const row = account.rows[0]
+    if (!row || !held.some((passkey) => passkey.credential_id === input.credentialId)) {
+      return 'auth.webauthn_failed' as const
+    }
+    if (held.length === 1 && row.totp_enrolled_at == null) {
+      const mode = isMfaMode(row.mfa_mode) ? row.mfa_mode : 'inherit'
+      const requiredBy = mfaRequirement(input.siteEnabled, mode, input.mandatory)
+      if (requiredBy === 'site') return 'security.mfa_site_required' as const
+      if (requiredBy === 'administrator') return 'security.mfa_admin_required' as const
+      await clearSecondFactor(client, siteId, userId)
+    } else {
+      await client.query(
+        `DELETE FROM facility_webauthn_credentials
+          WHERE site_id = $1 AND user_id = $2 AND credential_id = $3`,
+        [siteId, userId, input.credentialId],
+      )
+    }
+    await auditMfa(
+      client,
+      { siteId, actorUserId: userId, deviceId: input.deviceId },
+      'mfa.passkey-remove',
+      userId,
+    )
+    return null
+  })
+  return refusal ? { ok: false, code: refusal } : { ok: true }
 }

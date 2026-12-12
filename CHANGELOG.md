@@ -219,6 +219,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - The export of the central audit journal says when it stops at the latest 10,000 entries. The file was
   cut without a word. Closing its password prompt no longer takes the journal off the screen.
 
+### Security
+
+- Adding or removing a passkey, and setting up an authenticator app, asks for the second factor the
+  person already holds: a code of the app, or the passkey. Adding and removing a passkey is written to
+  the access journal, and the last second factor stays while the facility requires one.
+
 ## [0.1.0] - 2026-12-11
 
 The first public version, under the [MIT License](LICENSE). It is published for development and
