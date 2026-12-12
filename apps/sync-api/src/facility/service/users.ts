@@ -195,7 +195,7 @@ export async function readFacilityUserRole(
  * The platform's note of whom it provisioned: the person, not a second password or role.
  * The caller is the owner. The tenant role holds nothing on this table.
  */
-export async function insertBootstrapNote(
+async function insertBootstrapNote(
   client: pg.PoolClient,
   siteId: string,
   admin: { userId: string; username: string; name: string },
@@ -235,7 +235,7 @@ export async function provisionFirstAdministrator(
   })
 }
 
-export async function insertFacilityUserFromBootstrap(
+async function insertFacilityUserFromBootstrap(
   client: pg.PoolClient,
   siteId: string,
   admin: {
