@@ -12,7 +12,7 @@ import {
   settlementStatus,
   receiptStationSeries,
   paymentsForClosing,
-  expectedCashClosingCounts,
+  expectedCashClosing,
   paymentMethodCollectedAtDesk,
   uncollectedDayTotals,
   cashClosingHasVariance,
@@ -341,17 +341,18 @@ describe('cash closing arithmetic (CAI-07)', () => {
     })
   })
 
-  it('builds expected lines with cash always present and counted prefilled', () => {
-    const counts = expectedCashClosingCounts([
+  it('builds expected lines with cash always present, and says nothing of what was counted', () => {
+    const lines = expectedCashClosing([
       { method: 'cash', amountXof: 3000, direction: 'in' },
       { method: 'mobile-money', amountXof: 1000, direction: 'in' },
       { method: 'cash', amountXof: 500, direction: 'reversal' },
     ])
-    expect(counts).toEqual([
-      { method: 'cash', expectedXof: 2500, countedXof: 2500 },
-      { method: 'mobile-money', expectedXof: 1000, countedXof: 1000 },
+    expect(lines).toEqual([
+      { method: 'cash', expectedXof: 2500 },
+      { method: 'mobile-money', expectedXof: 1000 },
     ])
-    expect(cashClosingHasVariance(counts)).toBe(false)
+    expect(expectedCashClosing([])).toEqual([{ method: 'cash', expectedXof: 0 }])
+    expect(cashClosingHasVariance([{ expectedXof: 2500, countedXof: 2500 }])).toBe(false)
     expect(cashClosingHasVariance([{ expectedXof: 2500, countedXof: 2400 }])).toBe(true)
     expect(cashClosingVarianceTotal([{ expectedXof: 2500, countedXof: 2400 }])).toBe(-100)
   })
@@ -364,9 +365,7 @@ describe('cash closing arithmetic (CAI-07)', () => {
       { method: 'waiver', amountXof: 1500, direction: 'in' },
       { method: 'waiver', amountXof: 1500, direction: 'reversal' },
     ] as const
-    expect(expectedCashClosingCounts(day)).toEqual([
-      { method: 'cash', expectedXof: 4325, countedXof: 4325 },
-    ])
+    expect(expectedCashClosing(day)).toEqual([{ method: 'cash', expectedXof: 4325 }])
     // The waiver was granted then reversed: nothing left to show for it.
     expect(uncollectedDayTotals(day)).toEqual([{ method: 'insurance-tp', amountXof: 4500 }])
     expect(paymentMethodCollectedAtDesk('mobile-money')).toBe(true)

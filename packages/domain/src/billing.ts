@@ -258,20 +258,15 @@ export function paymentMethodCollectedAtDesk(method: PaymentMethod): boolean {
  * always present (even at 0) so the drawer count has a place to land; other methods appear only
  * when the journal moved them.
  */
-export function expectedCashClosingCounts(
+export function expectedCashClosing(
   payments: readonly Pick<Payment, 'method' | 'amountXof' | 'direction'>[],
-): CashClosingCount[] {
+): Pick<CashClosingCount, 'method' | 'expectedXof'>[] {
   const nets = paymentNetByMethod(payments)
   const methods: PaymentMethod[] = ['cash']
   for (const method of nets.keys()) {
     if (method !== 'cash' && paymentMethodCollectedAtDesk(method)) methods.push(method)
   }
-  return methods.map((method) => ({
-    method,
-    expectedXof: nets.get(method) ?? 0,
-    // Prefill: the cashier confirms the ledger; they change a line only when the drawer differs.
-    countedXof: Math.max(0, nets.get(method) ?? 0),
-  }))
+  return methods.map((method) => ({ method, expectedXof: nets.get(method) ?? 0 }))
 }
 
 /**

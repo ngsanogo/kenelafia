@@ -152,7 +152,7 @@ export interface CashClosingCount {
   method: PaymentMethod
   /** Net from the payment journal at close (collections − reversals). May be negative. */
   expectedXof: number
-  /** Amount the cashier counted or confirmed (INTEGER ≥ 0). */
+  /** Amount the cashier counted (INTEGER ≥ 0). */
   countedXof: number
 }
 

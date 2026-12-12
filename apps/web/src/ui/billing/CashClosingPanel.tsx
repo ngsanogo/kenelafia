@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { focusUnreadNumber } from '@/ui/common/typedNumber'
+import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Alert, Button, FIELD_CLASS, Field } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
-import type { CashClosingCount, PaymentMethod } from '@kenelafia/domain/entities'
+import type { PaymentMethod } from '@kenelafia/domain/entities'
 import { cashClosingHasVariance, cashClosingVarianceTotal } from '@kenelafia/domain/billing'
 import { BillingError } from '@kenelafia/domain/errors'
 import { closeCashDay, prepareCashClosing, type CashClosingDraft } from '@/repo/billing'
@@ -19,8 +18,9 @@ import { AmountInput, useMoney } from '@/ui/common/money'
 
 /**
  * Daily cash closing: expected totals from this workstation's payment journal for the day, counted
- * amounts entered by the cashier, variance justified when the drawer differs. Insurer shares and
- * waivers are shown apart and never counted: they are not in the drawer.
+ * amounts entered by the cashier, variance justified when the drawer differs. The count starts empty:
+ * filled in with what is expected, it would record as counted a drawer nobody opened. Insurer shares
+ * and waivers are shown apart and never counted: they are not in the drawer.
  */
 export function CashClosingPanel({
   rt,
@@ -31,10 +31,9 @@ export function CashClosingPanel({
   session: Session
   onBack: () => void
 }) {
-  const root = useRef<HTMLDivElement>(null)
   const money = useMoney()
   const [draft, setDraft] = useState<CashClosingDraft | null>(null)
-  const [counts, setCounts] = useState<CashClosingCount[]>([])
+  const [counted, setCounted] = useState<Partial<Record<PaymentMethod, number>>>({})
   const [varianceReason, setVarianceReason] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -45,11 +44,11 @@ export function CashClosingPanel({
   const load = useCallback(async () => {
     const next = await prepareCashClosing(rt.db, rt.repos)
     setDraft(next)
-    // A closed day shows what the cashier counted, with its gap and reason — not the journal's
-    // prefill, which once displayed a short drawer as balanced right after it was declared short.
-    setCounts((next.existing?.counts ?? next.counts).map((c) => ({ ...c })))
-    setVarianceReason(next.existing?.varianceReason ?? '')
-    setNotes(next.existing?.notes ?? '')
+    // A closed day shows what the cashier counted, with its gap and reason.
+    if (next.existing) {
+      setVarianceReason(next.existing.varianceReason ?? '')
+      setNotes(next.existing.notes ?? '')
+    }
   }, [rt])
 
   useEffect(() => {
@@ -70,16 +69,15 @@ export function CashClosingPanel({
     }
   }, [load])
 
-  const hasVariance = useMemo(() => cashClosingHasVariance(counts), [counts])
-  const varianceTotal = useMemo(() => cashClosingVarianceTotal(counts), [counts])
   const alreadyClosed = draft?.existing != null
-
-  function setCounted(method: PaymentMethod, countedXof: number) {
-    setCounts((prev) => prev.map((c) => (c.method === method ? { ...c, countedXof } : c)))
-  }
+  const lines =
+    draft?.existing?.counts ??
+    (draft?.expected ?? []).map((line) => ({ ...line, countedXof: counted[line.method] ?? NaN }))
+  const countedLines = lines.filter((line) => !Number.isNaN(line.countedXof))
+  const hasVariance = cashClosingHasVariance(countedLines)
 
   async function submit() {
-    if (!draft || alreadyClosed || !canManage || focusUnreadNumber(root.current)) return
+    if (!draft || alreadyClosed || !canManage) return
     setBusy(true)
     setError(null)
     setNotice(null)
@@ -89,7 +87,7 @@ export function CashClosingPanel({
         rt.repos,
         {
           businessDate: draft.businessDate,
-          counts,
+          counts: countedLines,
           varianceReason: hasVariance ? varianceReason : undefined,
           notes: clearableText(notes, undefined),
         },
@@ -98,6 +96,8 @@ export function CashClosingPanel({
       setNotice(S.billing.closingDone)
       await load()
     } catch (e) {
+      // A payment taken in another window since this one opened changes what is expected.
+      if (e instanceof BillingError) await load()
       if (e instanceof BillingError && e.reason === 'closing-variance-unjustified') {
         setError(S.billing.closingVarianceRequired)
       } else if (e instanceof BillingError && e.reason === 'already-closed') {
@@ -113,7 +113,7 @@ export function CashClosingPanel({
   }
 
   return (
-    <div ref={root} className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header className="flex flex-col items-start gap-3">
         <Button variant="quiet" onPress={onBack}>
           <ArrowLeft size={16} aria-hidden /> {S.common.back}
@@ -134,7 +134,13 @@ export function CashClosingPanel({
       {draft == null && !error ? (
         <ListSkeleton rows={4} />
       ) : draft == null ? null : (
-        <div className="flex max-w-3xl flex-col gap-6">
+        <form
+          className="flex max-w-3xl flex-col gap-6"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
           <p className="text-sm text-muted tabular-nums">
             {fmt(S.billing.closingMeta, {
               date: formatRecordedDay(`${draft.businessDate}T12:00:00.000Z`),
@@ -147,7 +153,7 @@ export function CashClosingPanel({
 
           {/* One line per payment method: what the journal expects, what the drawer holds. */}
           <ul className="flex flex-col">
-            {counts.map((line) => {
+            {lines.map((line) => {
               const gap = line.countedXof - line.expectedXof
               return (
                 <li key={line.method} className="flex flex-wrap items-end gap-x-6 gap-y-2 py-2">
@@ -158,7 +164,7 @@ export function CashClosingPanel({
                     <p className="text-sm text-muted tabular-nums">
                       {S.billing.closingExpected} : {money(line.expectedXof)}
                     </p>
-                    {gap !== 0 ? (
+                    {gap !== 0 && !Number.isNaN(gap) ? (
                       <p className="text-sm text-alert tabular-nums">
                         {fmt(S.billing.closingGap, { amount: money(gap) })}
                       </p>
@@ -169,9 +175,8 @@ export function CashClosingPanel({
                       label={S.billing.closingCounted}
                       value={line.countedXof}
                       isDisabled={alreadyClosed || !canManage || busy}
-                      onChange={(v) => {
-                        setCounted(line.method, Number.isNaN(v) ? 0 : v)
-                      }}
+                      isRequired={!alreadyClosed}
+                      onChange={(v) => setCounted((prev) => ({ ...prev, [line.method]: v }))}
                     />
                   </div>
                 </li>
@@ -205,7 +210,9 @@ export function CashClosingPanel({
                 {S.billing.closingVarianceReason}
               </label>
               <p className="text-sm text-muted tabular-nums">
-                {fmt(S.billing.closingVarianceHint, { amount: money(varianceTotal) })}
+                {fmt(S.billing.closingVarianceHint, {
+                  amount: money(cashClosingVarianceTotal(countedLines)),
+                })}
               </p>
               <textarea
                 id="cash-closing-variance"
@@ -227,13 +234,13 @@ export function CashClosingPanel({
 
           {canManage && !alreadyClosed ? (
             <div>
-              <Button variant="primary" onPress={() => void submit()} isPending={busy}>
+              <Button type="submit" variant="primary" isPending={busy}>
                 {S.billing.closingSubmit}
               </Button>
             </div>
           ) : null}
           {!canManage ? <p className="text-sm text-muted">{S.billing.readOnlyHint}</p> : null}
-        </div>
+        </form>
       )}
     </div>
   )

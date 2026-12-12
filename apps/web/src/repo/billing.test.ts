@@ -619,17 +619,20 @@ describe('cash closing', () => {
     const draft = await prepareCashClosing(db, repos)
     expect(draft.stationSeries).toBe('P03')
     expect(draft.existing).toBeNull()
-    expect(draft.counts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ method: 'cash', expectedXof: 3000, countedXof: 3000 }),
-        expect.objectContaining({
-          method: 'mobile-money',
-          expectedXof: 2000,
-          countedXof: 2000,
-        }),
-      ]),
+    expect(draft.expected).toEqual([
+      { method: 'cash', expectedXof: 3000 },
+      { method: 'mobile-money', expectedXof: 2000 },
+    ])
+    const cash = { method: 'cash', countedXof: 3000 } as const
+    await expect(closeCashDay(db, repos, { counts: [cash] }, ctx)).rejects.toMatchObject({
+      reason: 'invalid-count',
+    })
+    const closed = await closeCashDay(
+      db,
+      repos,
+      { counts: [cash, { method: 'mobile-money', countedXof: 2000 }] },
+      ctx,
     )
-    const closed = await closeCashDay(db, repos, { counts: draft.counts }, ctx)
     expect(closed.stationSeries).toBe('P03')
     expect(closed.businessDate).toBe(draft.businessDate)
     expect(closed.counts.find((c) => c.method === 'cash')?.expectedXof).toBe(3000)
@@ -640,20 +643,32 @@ describe('cash closing', () => {
     const inv = await createInvoice(db, repos, { patientId, lines: [line({ unitPriceXof: 2000 })] }, ctx)
     await recordPayment(db, repos, { invoiceId: inv.id, method: 'cash', amountXof: 2000 }, ctx)
     const draft = await prepareCashClosing(db, repos)
-    const short = draft.counts.map((c) => (c.method === 'cash' ? { ...c, countedXof: 1500 } : c))
-    await expect(closeCashDay(db, repos, { counts: short }, ctx)).rejects.toMatchObject({
+    const short = [{ method: 'cash', countedXof: 1500 }] as const
+    await expect(closeCashDay(db, repos, { counts: [...short] }, ctx)).rejects.toMatchObject({
       reason: 'closing-variance-unjustified',
     })
     const closed = await closeCashDay(
       db,
       repos,
-      { counts: short, varianceReason: 'Monnaie manquante' },
+      { counts: [...short], varianceReason: 'Monnaie manquante' },
       ctx,
     )
     expect(closed.varianceReason).toBe('Monnaie manquante')
     await expect(
-      closeCashDay(db, repos, { counts: draft.counts, businessDate: draft.businessDate }, ctx),
+      closeCashDay(db, repos, { counts: [...short], businessDate: draft.businessDate }, ctx),
     ).rejects.toMatchObject({ reason: 'already-closed' })
+  })
+
+  it('expects what the journal holds when the day closes, not when the screen was opened', async () => {
+    await setStation(1)
+    const inv = await createInvoice(db, repos, { patientId, lines: [line({ unitPriceXof: 5000 })] }, ctx)
+    await recordPayment(db, repos, { invoiceId: inv.id, method: 'cash', amountXof: 2000 }, ctx)
+    await prepareCashClosing(db, repos)
+    await recordPayment(db, repos, { invoiceId: inv.id, method: 'cash', amountXof: 1000 }, ctx)
+    const close = (countedXof: number) =>
+      closeCashDay(db, repos, { counts: [{ method: 'cash', countedXof }] }, ctx)
+    await expect(close(2000)).rejects.toMatchObject({ reason: 'closing-variance-unjustified' })
+    expect((await close(3000)).counts).toEqual([{ method: 'cash', expectedXof: 3000, countedXof: 3000 }])
   })
 
   it('isWorkstationCashDayClosed is false before close and true after', async () => {
@@ -661,8 +676,7 @@ describe('cash closing', () => {
     expect(await isWorkstationCashDayClosed(db, repos)).toBe(false)
     const inv = await createInvoice(db, repos, { patientId, lines: [line({ unitPriceXof: 1000 })] }, ctx)
     await recordPayment(db, repos, { invoiceId: inv.id, method: 'cash', amountXof: 1000 }, ctx)
-    const draft = await prepareCashClosing(db, repos)
-    await closeCashDay(db, repos, { counts: draft.counts }, ctx)
+    await closeCashDay(db, repos, { counts: [{ method: 'cash', countedXof: 1000 }] }, ctx)
     expect(await isWorkstationCashDayClosed(db, repos)).toBe(true)
   })
 })

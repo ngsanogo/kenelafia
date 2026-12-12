@@ -363,6 +363,9 @@ describe('the printed receipt', () => {
   })
 })
 
+/** Named with its required mark until the day is closed. */
+const countedField = new RegExp(`^${S.billing.closingCounted}`)
+
 describe('the day closing', () => {
   it('once closed, shows what was counted, the gap and its reason', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -370,7 +373,7 @@ describe('the day closing', () => {
     try {
       await recordPayment(db, repos, { invoiceId, method: 'cash', amountXof: 2325 }, cashier)
       render(<CashClosingPanel rt={rt} session={cashierSession} onBack={() => {}} />)
-      const counted = await screen.findByLabelText(S.billing.closingCounted)
+      const counted = await screen.findByRole('textbox', { name: countedField })
       fireEvent.change(counted, { target: { value: '2200' } })
       fireEvent.blur(counted)
       fireEvent.change(await screen.findByLabelText(S.billing.closingVarianceReason), {
@@ -382,7 +385,7 @@ describe('the day closing', () => {
       // Wait for the panel to read the day back as closed: the gap is also on screen while typing,
       // so only the reloaded, closed state proves what a closed day shows.
       expect(await screen.findByText(S.billing.closingAlreadyDone)).toBeInTheDocument()
-      // The saved closing, not the prefill: 2 200 counted against 2 325 expected.
+      // The saved closing: 2 200 counted against 2 325 expected.
       expect(screen.getByText(fmt(S.billing.closingGap, { amount: inFrancs(-125) }))).toBeInTheDocument()
       expect(screen.getByLabelText(S.billing.closingCounted)).toHaveDisplayValue(/^2\D?200$/)
       expect(screen.getByLabelText(S.billing.closingVarianceReason)).toHaveValue(
@@ -422,12 +425,7 @@ describe('the billing screen after the day is closed', () => {
         admin,
       )
       guard.set({ kind: 'session', ctx: { role: 'Cashier' } })
-      await closeCashDay(
-        db,
-        repos,
-        { counts: [{ method: 'cash', expectedXof: 0, countedXof: 0 }] },
-        cashier,
-      )
+      await closeCashDay(db, repos, { counts: [{ method: 'cash', countedXof: 0 }] }, cashier)
 
       render(
         <InvoiceList
@@ -518,7 +516,7 @@ describe('a third-party (tiers-payant) settlement', () => {
       // The patient pays the rest in cash; the closing counts that, and only that.
       await recordPayment(db, repos, { invoiceId, method: 'cash', amountXof: 1325 }, cashier)
       render(<CashClosingPanel rt={rt} session={cashierSession} onBack={() => {}} />)
-      expect(await screen.findAllByLabelText(S.billing.closingCounted)).toHaveLength(1)
+      expect(await screen.findAllByRole('textbox', { name: countedField })).toHaveLength(1)
       expect(screen.getByText(S.billing.methodCash).parentElement).toHaveTextContent(inFrancs(1325))
       expect(screen.queryByText(S.billing.methodInsuranceTp)).not.toBeInTheDocument()
       expect(screen.getByText(S.billing.closingToRecover).parentElement).toHaveTextContent(
