@@ -46,6 +46,7 @@ export function AmountInput({
   minValue = 0,
   maxValue,
   isDisabled,
+  isRequired,
 }: {
   label: string
   description?: string
@@ -54,6 +55,7 @@ export function AmountInput({
   minValue?: number
   maxValue?: number
   isDisabled?: boolean
+  isRequired?: boolean
 }) {
   const currency = useCurrency()
   const amountLabel = useAmountLabel()
@@ -68,6 +70,7 @@ export function AmountInput({
       decimals={currencyDigits(currency)}
       grouping
       isDisabled={isDisabled}
+      isRequired={isRequired}
     />
   )
 }

@@ -40,6 +40,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
   its staff, and can decline or leave it. A link opens nothing before that, existing links included,
   and it waits again when somebody else sets the person's password at that facility
   ([ADR 0014](docs/adr/0014-a-workplace-is-confirmed-by-its-holder.md)).
+- Closing the till asks for the amount counted. The field was filled in with the expected one, and one
+  press recorded as counted a drawer nobody had opened. A payment taken in another window meanwhile is
+  expected too.
 - Merging two records asks first, names both, and shows where the two forms contradict each other (sex,
   birth date, blood group, phone, a death noted on one alone). One press used to merge them for good.
 

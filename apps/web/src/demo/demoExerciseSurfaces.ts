@@ -273,9 +273,10 @@ async function seedCashClosing(
   const draft = await prepareCashClosing(db, repos, yesterday)
   if (draft.existing) return 0
   // Intentional variance so Clôture UI path is visible (matched counts hide it).
-  const counts = draft.counts.map((line, i) =>
-    i === 0 ? { ...line, countedXof: line.expectedXof + 500 } : { ...line },
-  )
+  const counts = draft.expected.map(({ method, expectedXof }, i) => ({
+    method,
+    countedXof: Math.max(0, expectedXof) + (i === 0 ? 500 : 0),
+  }))
   await closeCashDay(
     db,
     repos,
