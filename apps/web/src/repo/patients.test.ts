@@ -8,7 +8,7 @@ import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { makeRepositories, type Repositories } from './repositories'
 import { SessionKeyProvider } from './keyProvider'
 import { generateDek, importDek } from '@/core/keyvault'
-import { mergePatients, resolveMerged, mergedAliasIds } from './patients'
+import { mergePatients, resolveMerged, mergedAliasIds, survivorIdOf } from './patients'
 import { buildPatientIndex } from './patientIndex'
 import { ForbiddenError } from '@kenelafia/api-contract'
 import { PatientMergeError } from '@kenelafia/domain/errors'
@@ -544,7 +544,11 @@ describe('mergePatients — non-destructive merge (real oracles)', () => {
     expect((await resolveMerged(repos, b.id))?.id).toBe(a.id)
     expect((await resolveMerged(repos, c.id))?.id).toBe(a.id)
     expect((await resolveMerged(repos, d.id))?.id).toBe(a.id)
-    expect(await mergedAliasIds(db, a.id)).toEqual(expect.arrayContaining([a.id, b.id, c.id, d.id]))
+    // Whichever of them is asked for: a row names the record it was written under.
+    for (const asked of [a.id, b.id, d.id]) {
+      expect((await mergedAliasIds(db, asked)).sort()).toEqual([a.id, b.id, c.id, d.id].sort())
+      expect(await survivorIdOf(db, asked)).toBe(a.id)
+    }
     expect(await repos.patients.get(a.id)).toMatchObject({ id: a.id, del: 0 })
   })
 

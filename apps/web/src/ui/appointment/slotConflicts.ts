@@ -3,6 +3,7 @@ import { listSlotConflicts, listResourceConflicts } from '@/repo/appointments'
 import { addMinutes, normalizeLocalDateTime, type StaffBooking } from '@kenelafia/api-contract'
 import { formatPatientName } from '@/ui/patient/patientLabels'
 import { getProgram } from '@/clinical/catalog'
+import { resolveMerged } from '@/repo/patients'
 import { bookingPatientName, pendingConflicts } from '@/booking/pendingBookings'
 import { S } from '@/i18n'
 import type { SlotConflictView } from './BookAppointmentModal'
@@ -54,7 +55,7 @@ export async function slotConflictViews(
       // `readableId`/`mergedInto`: a raw Dexie row has no family/given, so
       // `formatPatientName` would return '' and the warning would show a blank name on any
       // sealed database. Demo/cleartext fixtures hide that defect.
-      const other = await rt.repos.patients.get(appt.patientId)
+      const other = await resolveMerged(rt.repos, appt.patientId)
       const name = other ? formatPatientName(other) : ''
       // Never surface a blank label when a patient row exists but names did not hydrate.
       const who = name || S.appointment.conflictUnknownPatient

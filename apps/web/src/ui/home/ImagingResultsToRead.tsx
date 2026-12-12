@@ -32,7 +32,7 @@ export function ImagingResultsToRead({
   const load = useCallback(async () => {
     const orders = await listImagingReportsToRead(rt.db, rt.repos, session.ctx.userId)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       orders.map((o) => o.patientId),
     )
     return { orders, patients }

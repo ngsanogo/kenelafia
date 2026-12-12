@@ -24,7 +24,7 @@ import { listActivePatientMedicationStatements } from './medicationStatements'
 import { lastKnownWeightKg } from './clinical'
 import { getCurrentPregnancy } from './pregnancy'
 import { logAccess, type AccessActor } from './accessLog'
-import { mergedAliasIds } from './patients'
+import { mergedAliasIds, resolveMerged, survivorIdOf } from './patients'
 import { reportEvent } from '@/core/observability'
 import { ageYears } from '@kenelafia/domain/birthDate'
 import { gestationalAge } from '@/clinical/obstetric'
@@ -150,7 +150,7 @@ async function readPatientSafetyContext(
   repos: Repositories,
   patientId: string,
 ): Promise<PatientSafetyContext> {
-  const patient = await repos.patients.get(patientId)
+  const patient = await resolveMerged(repos, patientId)
   const pregnancy = await getCurrentPregnancy(db, repos, patientId)
   return {
     ageYears: patient ? ageYears(patient.birthDate) : undefined,
@@ -328,8 +328,9 @@ export async function revisePrescription(
   return writePrescription(
     db,
     repos,
-    // Carry the original patient/encounter forward; the caller supplies the revised lines and notes.
-    { ...input, patientId: original.patientId },
+    // The original's patient, never the caller's, on the record that stands for it now; the caller
+    // supplies the revised lines and notes.
+    { ...input, patientId: await survivorIdOf(db, original.patientId) },
     ctx,
     prescriptionId,
     audit,

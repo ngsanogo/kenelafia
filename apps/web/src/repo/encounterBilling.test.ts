@@ -23,6 +23,7 @@ import {
   hasEncounterConsultationInvoice,
 } from './encounterBilling'
 import { markEncounterSensitive } from './clinical'
+import { mergePatients } from './patients'
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -103,6 +104,30 @@ describe('billEncounterConsultation', () => {
     expect(inv.lines[0].tariffCode).toBe('CONSULT-CPN')
     expect(await hasEncounterConsultationInvoice(db, encounterId)).toBe(true)
     expect((await findEncounterConsultationInvoice(db, encounterId))?.id).toBe(inv.id)
+  })
+
+  it('applies the cover of the record that absorbed the one the visit was noted on', async () => {
+    await seedDefaultTariffs(db, repos, ctx)
+    const survivor = await repos.patients.create(
+      {
+        family: 'Diallo',
+        given: ['Awa'],
+        gender: 'female',
+        birthDate: '1990-01-01',
+        birthDatePrecision: 'day',
+        birthDateEstimated: false,
+        coverage: { type: 'amo', payer: 'CANAM', ratePercent: 80 },
+      },
+      ctx,
+    )
+    await mergePatients(db, repos, survivor.id, patientId, ctx)
+    const inv = await billEncounterConsultation(
+      db,
+      repos,
+      { patientId, encounterId, programId: 'cpn' },
+      ctx,
+    )
+    expect(inv.coverageSnapshot).toMatchObject({ type: 'amo', ratePercent: 80 })
   })
 
   it('stores the neutral consultation label when the visit is sensitive (CAI-09)', async () => {

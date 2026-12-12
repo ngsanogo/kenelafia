@@ -43,6 +43,7 @@ import { worklistBadgeCount, worklistCounts } from '@/repo/worklist'
 import { resolveModuleFlags } from '@kenelafia/api-contract'
 import { nowIso, todayLocalIso } from '@/core/clock'
 import { reportEvent } from '@/core/observability'
+import { resolveMerged } from '@/repo/patients'
 import { useDocumentTitle } from './useDocumentTitle'
 import { tabFromPath, useWorkspaceAddress } from './workspaceRoute'
 import { useDeactivationSignOut } from './useDeactivationSignOut'
@@ -284,7 +285,7 @@ export function Workspace({
       }
       if (i.kind === 'open-patient' || i.kind === 'new-prescription') {
         const patientId = i.patientId
-        void rt.repos.patients.get(patientId).then((p) => {
+        void resolveMerged(rt.repos, patientId).then((p) => {
           if (p) setActivePatient({ id: p.id, name: formatPatientName(p) })
         })
       }

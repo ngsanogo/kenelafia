@@ -23,6 +23,7 @@ import {
   billedDispenseMovementIds,
 } from '@kenelafia/domain/prescriptionBilling'
 import { createInvoice, listTariffs } from './billing'
+import { resolveMerged } from './patients'
 import { dispenseStock, InsufficientStockError } from './pharmacy'
 import {
   isPrescriptionSuperseded,
@@ -328,7 +329,7 @@ async function issueInvoiceForDispenseMovements(
 
   if (invoiceLines.length === 0) throw new NothingToBillError()
 
-  const patient = await repos.patients.get(patientId)
+  const patient = await resolveMerged(repos, patientId)
   return createInvoice(
     db,
     repos,

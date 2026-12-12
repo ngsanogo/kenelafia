@@ -24,6 +24,7 @@ import {
   listPatientOutstandingBalances,
   facilityOutstandingTotalXof,
 } from './cashQueue'
+import { mergePatients } from './patients'
 
 let counter = 0
 let db: KenelafiaDB
@@ -212,6 +213,25 @@ describe('patientCashQueueSummary', () => {
     const summaryB = await patientCashQueueSummary(db, repos, patientB, { dispensing: true })
     expect(summaryB).toEqual({ unpaidInvoices: 1, unbilledLines: 0, balanceDueXof: 2000 })
     expect(patientBillingTabBadgeCount(summaryB)).toBe(1)
+  })
+
+  it('counts what is owed on a record merged into this one', async () => {
+    await createInvoice(
+      db,
+      repos,
+      {
+        patientId: patientB,
+        lines: [{ label: 'Consultation', category: 'consultation', unitPriceXof: 2000, quantity: 1 }],
+      },
+      ctx,
+    )
+    await mergePatients(db, repos, patientA, patientB, ctx)
+
+    expect(await patientCashQueueSummary(db, repos, patientA, { dispensing: true })).toEqual({
+      unpaidInvoices: 1,
+      unbilledLines: 0,
+      balanceDueXof: 2000,
+    })
   })
 
   it('patientBillingTabBadgeCount shows unbilled lines when no unpaid invoice', async () => {

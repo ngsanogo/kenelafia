@@ -10,6 +10,7 @@ import {
   invoiceLinesForVisit,
 } from '@kenelafia/domain/encounterBilling'
 import { createInvoice, listTariffs } from './billing'
+import { resolveMerged } from './patients'
 
 /**
  * Bill a finished consultation visit: one invoice line from the program's consultation tariff.
@@ -77,7 +78,7 @@ export async function billEncounterConsultation(
   const tariff = tariffs.find((t) => t.code === tariffCode)
   if (!tariff) throw new ConsultTariffMissingError(tariffCode)
 
-  const patient = await repos.patients.get(input.patientId)
+  const patient = await resolveMerged(repos, input.patientId)
   const encounter = await repos.encounters.get(input.encounterId)
   // A sensitive visit must never put the act's name on the invoice the till prints.
   const lines = invoiceLinesForVisit([invoiceLineFromTariff(tariff)], encounter?.sensitive)

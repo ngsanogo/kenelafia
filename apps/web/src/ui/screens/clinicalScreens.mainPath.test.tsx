@@ -97,9 +97,11 @@ vi.mock('@/repo/imaging', async (importOriginal) => ({
 vi.mock('@/ui/attachments/AttachmentsPanel', () => ({ AttachmentsPanel: () => null }))
 
 const listStockShelf = vi.hoisted(() => vi.fn())
+const recallBatch = vi.hoisted(() => vi.fn())
 vi.mock('@/repo/pharmacy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/repo/pharmacy')>()),
   listStockShelf,
+  recallBatch,
 }))
 
 const listPrescriptionsPendingDispense = vi.hoisted(() => vi.fn())
@@ -126,7 +128,21 @@ const diallo: Patient = {
   given: ['Fatou'],
   birthDate: '1988-03-02',
 } as Patient
-const patientsById: Record<string, Patient> = { [keita.id]: keita, [diallo.id]: diallo }
+/** A duplicate of Keita's record, absorbed by it: the rows noted there still name it. */
+const absorbed: Patient = {
+  ...keita,
+  id: 'p-absorbed',
+  deletedAt: '2026-10-01T08:00:00.000Z',
+  mergedInto: keita.id,
+}
+const patientsById: Record<string, Patient> = {
+  [keita.id]: keita,
+  [diallo.id]: diallo,
+  [absorbed.id]: absorbed,
+}
+/** What the repository answers: nothing for a record that was absorbed. */
+const livePatient = (id: string) =>
+  Promise.resolve(patientsById[id]?.deletedAt == null ? patientsById[id] : undefined)
 
 /** Past prescriptions a renewal starts from. */
 const prescriptionsById = new Map<string, Prescription>()
@@ -149,12 +165,16 @@ const templates = [
 const rt = {
   db: {
     singletons: { get: () => Promise.resolve(undefined) },
+    patients: { get: (id: string) => Promise.resolve(patientsById[id]) },
     practitionerUnavailabilities: {
       where: () => ({ equals: () => ({ toArray: () => Promise.resolve([]) }) }),
     },
   },
   repos: {
-    patients: { get: (id: string) => Promise.resolve(patientsById[id]) },
+    patients: {
+      get: livePatient,
+      getIncludingDeleted: (id: string) => Promise.resolve(patientsById[id]),
+    },
     users: { get: () => Promise.resolve({ name: 'Dr Test' }) },
     prescriptions: { get: (id: string) => Promise.resolve(prescriptionsById.get(id)) },
     prescriptionTemplates: { listActive: () => Promise.resolve(templates) },
@@ -327,6 +347,35 @@ describe('clinical screens — main path (#74)', () => {
     expect(screen.getByText(S.prescription.sealBroken)).toBeInTheDocument()
     expect(screen.getByText(S.pharmacy.sealBrokenNoDispense)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: S.pharmacy.dispenseFromRx })).toBeNull()
+  })
+
+  it('names the patient of a prescription noted on a record merged since', async () => {
+    listStockShelf.mockResolvedValue([])
+    listPrescriptionsPendingDispense.mockResolvedValue([rxFor(absorbed.id)])
+    render(<PharmacyScreen {...screenProps} />)
+    expect(await screen.findByText(/Keita Aminata/)).toBeInTheDocument()
+  })
+
+  it('names the patients who received a recalled lot, waiting for nothing today', async () => {
+    const item = {
+      id: 'st-1',
+      kind: 'StockItem',
+      label: 'Amoxicilline 500 mg',
+      unit: 'cp',
+      quantityOnHand: 40,
+    } as StockItem
+    listStockShelf.mockResolvedValue([
+      { item, batches: [{ batchNumber: 'LOT-7', quantity: 40, expiryDate: '2030-01-01' }] },
+    ])
+    listPrescriptionsPendingDispense.mockResolvedValue([])
+    recallBatch.mockResolvedValue([
+      { movementId: 'mv-1', patientId: diallo.id, at: '2026-10-04T08:00:00.000Z', quantity: 10 },
+      { movementId: 'mv-2', patientId: absorbed.id, at: '2026-10-03T08:00:00.000Z', quantity: 5 },
+    ])
+    render(<PharmacyScreen {...screenProps} />)
+    fireEvent.click(await screen.findByRole('button', { name: S.pharmacy.recall }))
+    expect(await screen.findByText('Diallo Fatou')).toBeInTheDocument()
+    expect(screen.getByText('Keita Aminata')).toBeInTheDocument()
   })
 
   it('PharmacyScreen counts stock stored in a dose-form code in French words', async () => {
@@ -524,6 +573,20 @@ describe('clinical screens — main path (#74)', () => {
     ).toBeInTheDocument()
     expect(prescribe).not.toHaveBeenCalled()
     confirm.mockRestore()
+  })
+
+  it('renews a prescription noted on a record merged since, for the record that stays', async () => {
+    const original = { ...(await sealedRxFor(absorbed.id)), status: 'completed' as const }
+    prescriptionsById.set(original.id, original)
+    listActivePrescriptions.mockResolvedValue([])
+    render(
+      <PrescriptionScreen
+        {...screenProps}
+        intent={{ kind: 'new-prescription', patientId: keita.id, renewOf: original.id }}
+      />,
+    )
+    expect(await screen.findByRole('heading', { name: S.prescription.renewTitle })).toBeInTheDocument()
+    expect(screen.getByDisplayValue(rxLine.label)).toBeInTheDocument()
   })
 
   it('renews a past prescription: a new issue from its lines, under its own title, superseding nothing', async () => {

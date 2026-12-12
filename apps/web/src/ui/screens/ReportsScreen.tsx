@@ -26,6 +26,7 @@ import { PrintConsultationReport } from '@/reports/PrintConsultationReport'
 import { signedReportPrintData } from '@/reports/signedReportView'
 import type { ConsultationReportData } from '@/reports/consultationReport'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { hydratePatientsById } from '@/ui/common/hydratePatients'
 
 /**
  * Clinical reports module screen — cross-cutting work queue: drafts to finalize and
@@ -48,11 +49,10 @@ export function ReportsScreen({ rt, site, session, nav }: ModuleScreenProps) {
       listFinalReports(rt.db, rt.repos, 40),
       countDraftReports(rt.db),
     ])
-    const patients = new Map<string, Patient>()
-    for (const id of new Set([...drafts, ...signed].map((r) => r.patientId))) {
-      const p = await rt.repos.patients.get(id)
-      if (p) patients.set(id, p)
-    }
+    const patients = await hydratePatientsById(
+      rt.repos,
+      [...drafts, ...signed].map((r) => r.patientId),
+    )
     return { drafts, signed, draftTotal, patients }
   }, [rt])
   // `data === null` = still reading, `[]` = genuinely nothing: conflating them would show "no report

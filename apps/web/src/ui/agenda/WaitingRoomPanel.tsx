@@ -55,7 +55,7 @@ export function WaitingRoomPanel({
       listMotives(rt.repos, { includeArchived: true }),
     ])
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       waiting.map((a) => a.patientId),
     )
     const enabledIds = new Set(enabledPrograms(site?.enabledPrograms).map((p) => p.id))

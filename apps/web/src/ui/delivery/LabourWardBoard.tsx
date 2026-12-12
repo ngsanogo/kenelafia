@@ -48,7 +48,7 @@ export function LabourWardBoard({
   const load = useCallback(async () => {
     const rows = await listActiveLabors(rt.db, rt.repos)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       rows.map((d) => d.patientId),
     )
     return { pending: rows, patients }

@@ -93,7 +93,7 @@ export function TodayAppointments({
     const rows = day.filter((a) => a.status !== 'cancelled')
     const upcoming = next.filter((a) => a.scheduledStart.slice(0, 10) < horizon).slice(0, UPCOMING_ROWS)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       [...rows, ...upcoming].map((a) => a.patientId),
     )
     return { rows, upcoming, patients }

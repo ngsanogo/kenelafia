@@ -8,6 +8,7 @@ import {
   type PatientOutstandingBalance,
 } from '@kenelafia/domain/billing'
 import { listUnbilledDispenseMovements } from './prescriptionDispensing'
+import { mergedAliasIds } from './patients'
 import { outstandingInvoices } from './worklist'
 
 /**
@@ -144,15 +145,16 @@ export async function patientCashQueueSummary(
   patientId: string,
   opts: { dispensing: boolean },
 ): Promise<PatientCashQueueSummary> {
-  const [unbilledRows, outstanding] = await Promise.all([
+  const [aliasIds, unbilledRows, outstanding] = await Promise.all([
+    mergedAliasIds(db, patientId),
     opts.dispensing ? listUnbilledDispenseMovements(db, repos) : Promise.resolve([]),
     outstandingInvoices(db, repos),
   ])
-  const unbilledLines = unbilledRows.filter((row) => {
-    const pid = row.movement.patientId ?? row.prescription.patientId
-    return pid === patientId
-  }).length
-  const patientOutstanding = outstanding.filter((o) => o.invoice.patientId === patientId)
+  const theirs = new Set(aliasIds)
+  const unbilledLines = unbilledRows.filter((row) =>
+    theirs.has(row.movement.patientId ?? row.prescription.patientId),
+  ).length
+  const patientOutstanding = outstanding.filter((o) => theirs.has(o.invoice.patientId))
   return {
     unpaidInvoices: patientOutstanding.length,
     unbilledLines,

@@ -17,6 +17,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
 import { staffName } from '@/auth/practitioners'
 import { PrintPrescription } from '@/reports/PrintPrescription'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
+import { resolveMerged, survivorIdOf } from '@/repo/patients'
 import { PrescriptionSafetyScope } from '@/ui/screens/PrescriptionSafetyScope'
 import { ActivePrescriptionsCard } from './ActivePrescriptionsCard'
 import { NewPrescriptionForm } from './NewPrescriptionForm'
@@ -58,7 +59,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
   const load = useCallback(async () => {
     const list = await listActivePrescriptions(rt.db, rt.repos)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       list.map((p) => p.patientId),
     )
     // A green seal badge must mean verifyPrescriptionSeal passed — never the mere presence of a
@@ -85,7 +86,13 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
   const renewalOf = useCallback(
     async (prescriptionId: string, patientId: string): Promise<Prescription | null> => {
       const original = await rt.repos.prescriptions.get(prescriptionId)
-      if (!original || original.patientId !== patientId) return null
+      if (!original) return null
+      // Noted on a record merged since, it is still this patient's.
+      const [theirs, asked] = await Promise.all([
+        survivorIdOf(rt.db, original.patientId),
+        survivorIdOf(rt.db, patientId),
+      ])
+      if (theirs !== asked) return null
       if (!(await verifyPrescriptionSeal(original))) {
         setError(S.prescription.renewSealBroken)
         return null
@@ -99,7 +106,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
     if (intent?.kind !== 'new-prescription') return
     void (async () => {
       try {
-        const p = await rt.repos.patients.get(intent.patientId)
+        const p = await resolveMerged(rt.repos, intent.patientId)
         if (!p) return
         const renewing = intent.renewOf ? await renewalOf(intent.renewOf, p.id) : null
         if (intent.renewOf && !renewing) return
@@ -136,7 +143,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
         setError(S.prescription.reviseSealBroken)
         return
       }
-      const patient = patients.get(rx.patientId) ?? (await rt.repos.patients.get(rx.patientId))
+      const patient = patients.get(rx.patientId) ?? (await resolveMerged(rt.repos, rx.patientId))
       if (!patient) return
       setNotice(null)
       setRevising(rx)
@@ -151,7 +158,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
     setError(null)
     try {
       const renewing = await renewalOf(rx.id, rx.patientId)
-      const patient = patients.get(rx.patientId) ?? (await rt.repos.patients.get(rx.patientId))
+      const patient = patients.get(rx.patientId) ?? (await resolveMerged(rt.repos, rx.patientId))
       if (!renewing || !patient) return
       setNotice(null)
       setPrefill({ patient, renewing })
@@ -164,7 +171,7 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
   async function openPrint(rx: Prescription) {
     setError(null)
     try {
-      const patient = patients.get(rx.patientId) ?? (await rt.repos.patients.get(rx.patientId))
+      const patient = patients.get(rx.patientId) ?? (await resolveMerged(rt.repos, rx.patientId))
       if (!patient) return
       const prescriberName = await staffName(rt, rx.prescriberId)
       setPrinting({

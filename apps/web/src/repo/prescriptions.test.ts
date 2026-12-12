@@ -22,6 +22,7 @@ import {
 import { recordAllergy, resolveAllergy } from './allergies'
 import { startEncounter, recordObservation } from './clinical'
 import { openPregnancy } from './pregnancy'
+import { mergePatients } from './patients'
 import { listAccessLog } from './accessLog'
 import { installTelemetry, uninstallTelemetry } from '@/telemetry/install'
 import { listTelemetry, resetTelemetryEpochCache } from '@/telemetry/store'
@@ -622,6 +623,40 @@ describe('revisePrescription — chaining (#279)', () => {
     ).rejects.toBeInstanceOf(PrescriptionSafetyError)
     // The original is untouched by the refused revision.
     expect(await isPrescriptionSuperseded(db, original.id)).toBe(false)
+  })
+
+  it('revises one noted on a merged record for the record that stays, and checks its allergies', async () => {
+    const duplicate = await repos.patients.create(
+      {
+        family: 'Traoré',
+        given: ['Awa'],
+        gender: 'female',
+        birthDate: '1992-05-01',
+        birthDatePrecision: 'day',
+        birthDateEstimated: false,
+      },
+      ctx,
+    )
+    const original = await prescribe(
+      db,
+      repos,
+      { patientId: duplicate.id, lines: LINES.slice(0, 1) },
+      ctx,
+    )
+    await recordAllergy(db, repos, { patientId, allergenCode: 'PENICILLINE' }, ctx)
+    await mergePatients(db, repos, patientId, duplicate.id, { ...ctx, role: 'ItAdmin' })
+
+    await expect(
+      revisePrescription(db, repos, original.id, { patientId, lines: LINES }, ctx),
+    ).rejects.toBeInstanceOf(PrescriptionSafetyError)
+    const revised = await revisePrescription(
+      db,
+      repos,
+      original.id,
+      { patientId, lines: LINES.slice(0, 1) },
+      ctx,
+    )
+    expect(revised).toMatchObject({ patientId, supersedes: original.id })
   })
 
   it('refuses to revise a prescription that is not active', async () => {

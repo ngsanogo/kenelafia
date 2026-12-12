@@ -13,6 +13,7 @@ import { checkInAppointment } from '@/repo/appointments'
 import { getCurrentPregnancy } from '@/repo/pregnancy'
 import { clinicalTimeline, resumableVisit, type ClinicalTimelineEntry } from '@/repo/clinicalTimeline'
 import { encounterListAccessForSession } from '@/repo/clinical'
+import { resolveMerged } from '@/repo/patients'
 import type { Appointment, Encounter, Patient, Pregnancy } from '@kenelafia/domain/entities'
 import type { ChartTabId } from '@/ui/patient/chartTabs'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
@@ -106,7 +107,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
     if (intent?.kind === 'open-patient' && intent.resumeVisit && !intent.encounterId) {
       void (async () => {
         // The chip: back into this clinician's visit still in progress, else the chart (shown).
-        const patient = await rt.repos.patients.get(intent.patientId)
+        const patient = await resolveMerged(rt.repos, intent.patientId)
         const open = patient
           ? await resumableVisit(
               rt.db,
@@ -124,7 +125,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
     }
     if (intent?.kind === 'open-patient' && intent.encounterId) {
       void (async () => {
-        const patient = await rt.repos.patients.get(intent.patientId)
+        const patient = await resolveMerged(rt.repos, intent.patientId)
         if (!patient) {
           setView({ name: 'patient', id: intent.patientId, tab: intent.tab })
           return
