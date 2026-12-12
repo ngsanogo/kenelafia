@@ -87,7 +87,7 @@ describe('buildCarnet — assembling the ANC booklet', () => {
     })
     expect(c.siteName).toBe('CSCOM')
     expect(c.identity.some((f) => f.value === 'CSK-2600001X')).toBe(true)
-    expect(c.pregnancy.some((f) => f.value === '2026-01-01')).toBe(true) // LMP
+    expect(c.pregnancy.slice(0, 2).map((f) => f.value)).toEqual(['1 janv. 2026', '8 oct. 2026'])
     expect(c.flowsheet.columns).toHaveLength(1)
     expect(c.flowsheet.rows.some((r) => r.conceptCode === 'poids')).toBe(true)
     expect(c.generatedAt).toBe('2026-04-01')

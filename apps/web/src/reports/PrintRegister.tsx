@@ -13,8 +13,8 @@ export function PrintRegister({ data, onClose }: { data: RegisterData; onClose: 
         <h1 className="text-lg font-semibold">{fmt(S.register.printTitle, { site: data.siteName })}</h1>
         <p className="text-sm text-[#5c635e]">
           {fmt(S.register.printPeriod, {
-            from: data.periodStart,
-            to: data.periodEnd,
+            from: formatRecordedDate(data.periodStart),
+            to: formatRecordedDate(data.periodEnd),
             date: formatRecordedDate(data.generatedAt),
           })}
         </p>

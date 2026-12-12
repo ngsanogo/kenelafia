@@ -37,6 +37,17 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- What is printed reads as a person writes it. The certificate named the signatory's job by its code and
+  wrote its dates as `2026-12-04`; the antenatal booklet headed a visit of 12 April `04-12`; a measure
+  had a dot where the form takes a comma. The vaccination booklet now gives the year of every dose, and
+  its print is journalled with the record it is about. The English interface no longer shows French
+  words in the follow-up table.
+- The prescription says the sex, the birth date and the age of the patient.
+- A prescription printed again after its prescriber has left still names them, and the report of a
+  visit names whoever saw the patient: it named the person printing it.
+- A birth date known by its year, or by an estimated age, is never printed as a day nobody gave. An
+  estimated age is kept as the year it points to ("about 1993"): the age as typed was shown for years.
+- The antenatal register gives the age at the visit, not on the day it is printed.
 - A number typed with a comma or with a dot is the same number, whatever the language of the browser,
   and what cannot be read stays on screen with the reason instead of being taken without the mark:
   `37,5` was recorded as 375 where the browser speaks English, and `37.5` as 375 where it speaks

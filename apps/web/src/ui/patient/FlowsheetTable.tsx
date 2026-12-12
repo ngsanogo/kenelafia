@@ -1,5 +1,6 @@
 import { S } from '@/i18n'
 import type { Flowsheet } from '@/clinical/flowsheet'
+import { gestationalWeeksLabel } from '@/clinical/measureText'
 import { Table, TD_CLASS, TH_CLASS, TR_CLASS } from '@/ui/common/primitives'
 import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
 
@@ -16,7 +17,9 @@ export function FlowsheetTable({ flowsheet }: { flowsheet: Flowsheet }) {
           {flowsheet.columns.map((c) => (
             <th key={c.encounterId} className={`${TH_CLASS} whitespace-nowrap text-right tabular-nums`}>
               <span className="block text-ink">{formatRecordedDay(c.date)}</span>
-              {c.gaLabel ? <span className="block">{c.gaLabel.split(' + ')[0]}</span> : null}
+              {c.gaDays != null ? (
+                <span className="block">{gestationalWeeksLabel(c.gaDays)}</span>
+              ) : null}
             </th>
           ))}
         </tr>

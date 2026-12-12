@@ -9,6 +9,7 @@ const patient = {
   family: 'Diallo',
   given: ['Moussa'],
   birthDate: '2025-01-01',
+  birthDatePrecision: 'day',
   birthDateEstimated: false,
   village: 'Banconi',
   commune: 'I',
@@ -44,6 +45,11 @@ describe('buildVaccinationCarnet', () => {
     expect(data.doses[0]?.lot).toBe('LOT-1')
     expect(data.due.length).toBeGreaterThan(0)
     expect(data.due.some((d) => d.overdue)).toBe(true)
+    // A booklet is read for years: every date says its own.
+    expect(data.identity.find((f) => f.label === S.patient.birthDate)?.value).toMatch(/^1 janv\. 2025 /)
+    expect(data.doses[0].administeredOn).toBe('2 janv. 2025')
+    for (const line of data.due) expect(line.dueOn).toMatch(/ 20\d\d$/)
+    expect(data.patientId).toBe(patient.id)
   })
 
   describe('the booklet is dated by the LOCAL day, like the screen that prints it', () => {

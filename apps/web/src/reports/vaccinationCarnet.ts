@@ -1,7 +1,7 @@
 import type { Immunization, Patient } from '@kenelafia/domain/entities'
 import { dueImmunizations, immunizationCoverage } from '@kenelafia/domain/immunization'
-import { formatAge } from '@/ui/patient/patientLabels'
-import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
+import { birthLine } from '@/ui/patient/patientLabels'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { S, fmt } from '@/i18n'
 import { localCalendarDate } from '@/core/clock'
 
@@ -33,6 +33,8 @@ export interface VaccinationCarnetData {
   doses: VaccinationCarnetDoseRow[]
   due: VaccinationCarnetDueRow[]
   generatedAt: string
+  /** For the print audit: which dossier left the room. */
+  patientId: string
 }
 
 export interface VaccinationCarnetInput {
@@ -60,10 +62,7 @@ export function buildVaccinationCarnet(input: VaccinationCarnetInput): Vaccinati
     { label: S.patient.readableId, value: p.readableId },
     { label: S.patient.family, value: p.family },
     { label: S.patient.given, value: p.given.join(' ') },
-    {
-      label: S.patient.birthDate,
-      value: `${p.birthDate} (${formatAge(p.birthDate, p.birthDateEstimated)})`,
-    },
+    { label: S.patient.birthDate, value: birthLine(p) },
     { label: S.patient.village, value: [p.village, p.commune].filter(Boolean).join(' / ') || '—' },
     { label: S.patient.phone, value: p.phone ?? '—' },
   ]
@@ -76,7 +75,7 @@ export function buildVaccinationCarnet(input: VaccinationCarnetInput): Vaccinati
     .map((im) => ({
       label: im.label,
       doseNumber: im.doseNumber != null ? String(im.doseNumber) : '—',
-      administeredOn: formatRecordedDay(im.administeredAt),
+      administeredOn: formatRecordedDate(im.administeredAt),
       lot: im.lotNumber?.trim() || '—',
       status: statusLabel(im.status),
     }))
@@ -93,9 +92,10 @@ export function buildVaccinationCarnet(input: VaccinationCarnetInput): Vaccinati
     due: due.map((d) => ({
       label: d.label,
       doseNumber: String(d.doseNumber),
-      dueOn: d.dueDate,
+      dueOn: formatRecordedDate(d.dueDate),
       overdue: d.overdue,
     })),
     generatedAt: asOf,
+    patientId: p.id,
   }
 }

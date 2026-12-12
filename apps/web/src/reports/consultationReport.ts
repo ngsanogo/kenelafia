@@ -6,7 +6,7 @@ import { getProgram, programIdFromEncounterType } from '@/clinical/catalog'
 import { getConcept } from '@/clinical/registry'
 import { conceptLabel } from '@/clinical/conceptNames'
 import { flattenFields } from '@/forms/engine'
-import { formatAge } from '@/ui/patient/patientLabels'
+import { birthLine } from '@/ui/patient/patientLabels'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { S } from '@/i18n'
 import { localCalendarDate } from '@/core/clock'
@@ -90,10 +90,7 @@ export function buildConsultationReport(input: ConsultationReportInput): Consult
     { label: S.patient.readableId, value: p.readableId },
     { label: S.patient.family, value: p.family },
     { label: S.patient.given, value: p.given.join(' ') },
-    {
-      label: S.patient.birthDate,
-      value: `${formatRecordedDate(p.birthDate)} (${formatAge(p.birthDate, p.birthDateEstimated)})`,
-    },
+    { label: S.patient.birthDate, value: birthLine(p) },
     { label: S.patient.village, value: [p.village, p.commune].filter(Boolean).join(' / ') || '—' },
     { label: S.patient.phone, value: p.phone ?? '—' },
   ]

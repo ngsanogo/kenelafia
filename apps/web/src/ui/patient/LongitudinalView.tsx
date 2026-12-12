@@ -9,6 +9,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Pregnancy } from '@kenelafia/domain/entities'
 import type { Flowsheet, FlowsheetRow } from '@/clinical/flowsheet'
+import { gestationalWeeksLabel } from '@/clinical/measureText'
 import { BP_DIASTOLIC_CODE, BP_SYSTOLIC_CODE } from '@/clinical/vitalsSeries'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { FlowsheetTable } from './FlowsheetTable'
@@ -44,7 +45,7 @@ export function LongitudinalView({
   if (!flowsheet || flowsheet.rows.length === 0) return null
 
   const shortX = flowsheet.columns.map((c) =>
-    c.gaLabel ? c.gaLabel.split(' + ')[0] : formatRecordedDay(c.date),
+    c.gaDays != null ? gestationalWeeksLabel(c.gaDays) : formatRecordedDay(c.date),
   )
   const graphable = flowsheet.rows.filter(
     (r) => r.graphable && r.cells.filter((c) => c?.numeric != null).length >= 2,

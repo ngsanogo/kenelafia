@@ -1,9 +1,10 @@
 import { PrintDocument } from './PrintDocument'
 import { S, fmt } from '@/i18n'
+import { roleLabel } from '@/auth/roleLabel'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { MedicalCertificate, Patient } from '@kenelafia/domain/entities'
-import { formatPatientName, genderLabel, patientAgeLine } from '@/ui/patient/patientLabels'
+import { birthLine, formatPatientName, genderLabel } from '@/ui/patient/patientLabels'
 import { verifyCertificateIntegrity } from '@/clinical/certificateSeal'
 
 export interface CertificatePrintData {
@@ -38,21 +39,26 @@ function FieldRows({ cert }: { cert: MedicalCertificate }) {
   const f = cert.fields
   const rows: { label: string; value: string }[] = []
   if (f.templateId === 'sick-leave') {
-    rows.push({ label: S.certificates.fields.startDate, value: f.startDate })
-    rows.push({ label: S.certificates.fields.endDate, value: f.endDate })
+    rows.push({ label: S.certificates.fields.startDate, value: formatRecordedDate(f.startDate) })
+    rows.push({ label: S.certificates.fields.endDate, value: formatRecordedDate(f.endDate) })
     if (f.partial) rows.push({ label: S.certificates.fields.partial, value: S.common.yes })
     if (f.reasonNote) rows.push({ label: S.certificates.fields.reasonNote, value: f.reasonNote })
   } else if (f.templateId === 'attendance') {
-    rows.push({ label: S.certificates.fields.presenceDate, value: f.presenceDate })
+    rows.push({ label: S.certificates.fields.presenceDate, value: formatRecordedDate(f.presenceDate) })
     if (f.timeFrom) rows.push({ label: S.certificates.fields.timeFrom, value: f.timeFrom })
     if (f.timeTo) rows.push({ label: S.certificates.fields.timeTo, value: f.timeTo })
   } else {
-    rows.push({ label: S.certificates.fields.examinedOn, value: f.examinedOn })
+    rows.push({ label: S.certificates.fields.examinedOn, value: formatRecordedDate(f.examinedOn) })
     rows.push({ label: S.certificates.fields.conclusion, value: fitnessLabel(f.conclusion) })
     if (f.restrictionsNote) {
       rows.push({ label: S.certificates.fields.restrictionsNote, value: f.restrictionsNote })
     }
-    if (f.validUntil) rows.push({ label: S.certificates.fields.validUntil, value: f.validUntil })
+    if (f.validUntil) {
+      rows.push({
+        label: S.certificates.fields.validUntil,
+        value: formatRecordedDate(f.validUntil),
+      })
+    }
   }
   if (cert.notes) rows.push({ label: S.certificates.fields.notes, value: cert.notes })
   return (
@@ -107,7 +113,7 @@ export function PrintCertificate({
                 —{' '}
                 {fmt(S.documents.signedAtBy, {
                   date: formatRecordedDate(cert.signature!.signedAt),
-                  role: cert.signature!.signatoryRole,
+                  role: roleLabel(cert.signature!.signatoryRole),
                 })}
               </span>
             </div>
@@ -141,8 +147,8 @@ export function PrintCertificate({
           <dd className="font-mono font-medium">{patient.readableId}</dd>
           <dt className="text-[#5c635e]">{S.patient.gender}</dt>
           <dd className="font-medium">{genderLabel(patient.gender)}</dd>
-          <dt className="text-[#5c635e]">{S.patient.age}</dt>
-          <dd className="font-medium">{patientAgeLine(patient)}</dd>
+          <dt className="text-[#5c635e]">{S.patient.birthDate}</dt>
+          <dd className="font-medium">{birthLine(patient)}</dd>
         </dl>
       </section>
 

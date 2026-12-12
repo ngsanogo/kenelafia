@@ -18,6 +18,7 @@ import {
   listBookablePractitioners,
   listClinicians,
   listStaff,
+  staffName,
 } from './practitioners'
 
 let db: KenelafiaDB
@@ -198,12 +199,16 @@ describe('encounterPractitionerName — report attribution follows the performer
     expect(await encounterPractitionerName(rt, { performers: [] }, 'Dr A')).toBe('Dr A')
   })
 
-  it('falls back when the performer id is unknown', async () => {
-    const name = await encounterPractitionerName(
-      rt,
-      { performers: [{ practitionerId: 'ghost', role: 'primary' }] },
-      'Dr A',
-    )
-    expect(name).toBe('Dr A')
+  it('names whoever saw the patient after they have left, never the person printing', async () => {
+    await repos.users.softDelete('user-2', 'left the facility', { ...ctx, role: 'ItAdmin' })
+    const performers = [{ practitionerId: 'user-2', role: 'primary' as const }]
+    expect(await encounterPractitionerName(rt, { performers }, 'Dr A')).toBe('SF B')
+    expect(await staffName(rt, 'user-2')).toBe('SF B')
+  })
+
+  it('credits nobody else with a visit whose performer is unknown here', async () => {
+    const performers = [{ practitionerId: 'ghost', role: 'primary' as const }]
+    expect(await encounterPractitionerName(rt, { performers }, 'Dr A')).toBe('—')
+    expect(await staffName(rt, 'ghost')).toBeUndefined()
   })
 })

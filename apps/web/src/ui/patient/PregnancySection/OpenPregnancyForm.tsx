@@ -3,6 +3,7 @@ import { FIELD_CLASS, FIELD_LABEL_CLASS, Button, Card, NumberInput } from '@/ui/
 import { S } from '@/i18n'
 import { type OpenPregnancyInput } from '@/repo/pregnancy'
 import { gestationalAge, isImplausibleLmp, gpaCoherenceIssue } from '@/clinical/obstetric'
+import { gestationalAgeLabel } from '@/clinical/measureText'
 import { todayLocalIso } from '@/core/clock'
 import { userFacingError } from '@/ui/common/errorMessage'
 
@@ -124,7 +125,7 @@ export function OpenPregnancyForm({
               />
               <p className="text-sm text-muted">
                 {S.pregnancy.lmpHint}
-                {ga ? ` — ${ga.label}` : ''}
+                {ga ? ` — ${gestationalAgeLabel(ga.totalDays)}` : ''}
               </p>
             </div>
             <label className="flex items-center gap-2 text-sm text-ink">

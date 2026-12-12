@@ -14,7 +14,10 @@ export function PrintVaccinationCarnet({
 }) {
   return (
     <div className="printable fixed inset-0 z-[60] overflow-auto bg-[#ffffff] p-6 text-[#191d1a] sm:p-10">
-      <PrintToolbar onPrint={() => printAndAudit('booklet')} onClose={onClose} />
+      <PrintToolbar
+        onPrint={() => printAndAudit('booklet', { patientId: data.patientId })}
+        onClose={onClose}
+      />
 
       <article className="mx-auto max-w-3xl">
         <header className="mb-6 border-b border-[#d3d6cf] pb-4">

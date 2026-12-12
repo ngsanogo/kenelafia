@@ -2,7 +2,7 @@
  * Patient display labels: i18n on top of `@kenelafia/domain/patientDisplay` / `birthDate`.
  * Domain stays label-free; UI and reports import here (same SSOT role as `billingLabels.ts`).
  */
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import type {
   AdministrativeGender,
   MaritalStatus,
@@ -56,14 +56,19 @@ export function rhesusLabel(r: RhesusFactor): string {
 }
 
 /**
- * A birth date as it was known: an exact day reads as a date ("14 mai 1993"); a month, a year or an
- * estimated age keeps the form it was entered in rather than a precision it never had.
+ * A birth date as it was known: an exact day reads as a date ("14 mai 1993"), a month or a year as it
+ * was entered. An age that was estimated gives the year it points to: the age itself, written back as
+ * typed, would be wrong the year after.
  */
 export function birthDateLabel(
   patient: Pick<Patient, 'birthDate' | 'birthDatePrecision' | 'birthDateRaw'>,
 ): string {
-  if (patient.birthDatePrecision === 'day') return formatRecordedDate(patient.birthDate)
-  return patient.birthDateRaw ?? patient.birthDate
+  const { birthDate, birthDatePrecision: precision, birthDateRaw } = patient
+  if (precision === 'day') return formatRecordedDate(birthDate)
+  if (precision === 'estimated-age') {
+    return fmt(S.patient.birthDateAbout, { year: birthDate.slice(0, 4) })
+  }
+  return birthDateRaw ?? birthDate
 }
 
 /** Under this many months, a child's age reads in months: "0 an" tells a newborn from nobody. */
@@ -94,6 +99,14 @@ function daysSince(birthDate: string, at: Date): number {
   const [y, m, d] = birthDate.split('-').map(Number)
   const today = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate())
   return Math.round((today - Date.UTC(y, m - 1, d)) / 86_400_000)
+}
+
+/** The birth date and the age on one line, for a document: "14 mai 1993 (33 ans)". */
+export function birthLine(
+  patient: Pick<Patient, 'birthDate' | 'birthDatePrecision' | 'birthDateRaw' | 'birthDateEstimated'>,
+  at?: Date,
+): string {
+  return `${birthDateLabel(patient)} (${formatAge(patient.birthDate, patient.birthDateEstimated, at)})`
 }
 
 export function patientAgeLine(p: Pick<Patient, 'birthDate' | 'birthDateEstimated'>): string {

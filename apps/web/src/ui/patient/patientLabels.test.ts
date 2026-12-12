@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { S } from '@/i18n'
-import { formatAge, formatPatientName, genderLabel, maritalLabel, rhesusLabel } from './patientLabels'
+import {
+  birthDateLabel,
+  birthLine,
+  formatAge,
+  formatPatientName,
+  genderLabel,
+  maritalLabel,
+  rhesusLabel,
+} from './patientLabels'
 
 const TODAY = new Date('2026-07-04T10:00:00Z')
 
@@ -43,6 +51,25 @@ describe('formatAge — i18n age label over the pure ageYears rule', () => {
   it('keeps an estimated birth date in years: its months would be made up', () => {
     expect(formatAge('2026-01-01', true, TODAY)).toBe('~0 an')
     expect(formatAge('2025-01-01', true, TODAY)).toBe('~1 an')
+  })
+})
+
+describe('birthDateLabel — a birth date as it was known', () => {
+  it('claims no precision it was not given', () => {
+    const birth = { birthDate: '1993-07-01', birthDateRaw: '1993' } as const
+    expect(birthDateLabel({ ...birth, birthDatePrecision: 'day' })).toBe('1 juil. 1993')
+    expect(birthDateLabel({ ...birth, birthDatePrecision: 'year' })).toBe('1993')
+  })
+
+  it('turns an estimated age into the year it points to: the age as typed is wrong the year after', () => {
+    const birth = {
+      birthDate: '1993-03-12',
+      birthDatePrecision: 'estimated-age',
+      birthDateRaw: '~28 ans',
+      birthDateEstimated: true,
+    } as const
+    expect(birthDateLabel(birth)).toBe('vers 1993')
+    expect(birthLine(birth, TODAY)).toBe('vers 1993 (~33 ans)')
   })
 })
 

@@ -1,6 +1,8 @@
 import type { Encounter, Observation, Patient, Pregnancy } from '@kenelafia/domain/entities'
 import { pregnancySummary } from '@/repo/pregnancy'
-import { formatAge } from '@/ui/patient/patientLabels'
+import { formatAge, formatPatientName } from '@/ui/patient/patientLabels'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { gestationalAgeLabel, measureText } from '@/clinical/measureText'
 import { answerLabel } from '@/clinical/registry'
 import { localCalendarDate } from '@/core/clock'
 import { programIdFromEncounterType } from '@/clinical/catalog'
@@ -114,19 +116,20 @@ export function buildRegister(input: RegisterInput): RegisterData {
     const latest = (code: string) => measures.filter((o) => o.conceptCode === code).at(-1)?.value
     const hb = latest('taux-hemoglobine')
     const hivResult = latest('serologie-vih')
-    // As it was at her last visit of the period, not on the day the register is printed.
+    // Her age and the pregnancy's as they were at her last visit of the period, not on the day the
+    // register is printed.
     const summary = preg ? pregnancySummary(preg, lastVisit.periodStart) : null
     rows.push({
       readableId: patient.readableId,
-      name: `${patient.family} ${patient.given.join(' ')}`,
-      age: formatAge(patient.birthDate, patient.birthDateEstimated),
+      name: formatPatientName(patient),
+      age: formatAge(patient.birthDate, patient.birthDateEstimated, new Date(lastVisit.periodStart)),
       village: patient.village,
-      lmp: preg?.lmp,
-      ga: summary?.ga?.label,
+      lmp: preg?.lmp && formatRecordedDate(preg.lmp),
+      ga: summary?.ga ? gestationalAgeLabel(summary.ga.totalDays) : undefined,
       visits: visits.map((e) => e.type.text).join(', '),
       gravida: preg?.gravida,
       para: preg?.para,
-      hb: hb != null ? String(hb) : undefined,
+      hb: typeof hb === 'number' ? measureText(hb) : undefined,
       vih: typeof hivResult === 'string' ? answerLabel('VS_RESULTAT_SEROLOGIE', hivResult) : undefined,
       // Referred during the period, whatever a later visit answers.
       reference: measures.some(

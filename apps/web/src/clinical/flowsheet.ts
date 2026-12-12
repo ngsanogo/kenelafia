@@ -1,6 +1,8 @@
 import type { Encounter, Observation } from '@kenelafia/domain/entities'
 import { CONCEPTS, answerLabel, getAnswer, getConcept } from './registry'
 import { conceptShortLabel } from './conceptNames'
+import { gestationalAgeLabel, measureText } from './measureText'
+import { S } from '@/i18n'
 
 /**
  * Flowsheet matrix (visits × concepts). Pure assembly; row order follows concept registry.
@@ -9,7 +11,8 @@ import { conceptShortLabel } from './conceptNames'
 interface FlowsheetColumn {
   encounterId: string
   date: string // 'YYYY-MM-DD'
-  gaLabel?: string // e.g. "24 wk + 2 d"
+  /** Gestational age in words, its days included. */
+  gaLabel?: string
   gaDays?: number // frozen gestational age (days) → real curve x-axis (≠ visit index)
   typeLabel?: string
 }
@@ -32,11 +35,6 @@ export interface Flowsheet {
   rows: FlowsheetRow[]
 }
 
-function gaLabelFromDays(days?: number): string | undefined {
-  if (days == null) return undefined
-  return `${Math.floor(days / 7)} SA + ${days % 7} j`
-}
-
 /** Coded cell: label plus ICD-10 when present (report/coder-readable). */
 function codedDisplay(answerSet: string, code: string): string {
   const icd10 = getAnswer(answerSet, code)?.icd10
@@ -52,9 +50,9 @@ function cellValue(obs: Observation): CellValue {
     }
     return { display: codedDisplay(concept.answerSet, String(obs.value)) }
   }
-  if (concept?.valueType === 'boolean') return { display: obs.value ? 'Oui' : 'Non' }
-  const numeric = typeof obs.value === 'number' ? obs.value : undefined
-  return { display: obs.value == null ? '—' : String(obs.value), numeric }
+  if (concept?.valueType === 'boolean') return { display: obs.value ? S.common.yes : S.common.no }
+  if (typeof obs.value === 'number') return { display: measureText(obs.value), numeric: obs.value }
+  return { display: obs.value == null ? '—' : String(obs.value) }
 }
 
 const CONCEPT_ORDER = new Map(CONCEPTS.map((c, i) => [c.code, i]))
@@ -71,7 +69,7 @@ export function buildFlowsheet(encounters: Encounter[], observations: Observatio
     .map((e) => ({
       encounterId: e.id,
       date: e.periodStart.slice(0, 10),
-      gaLabel: gaLabelFromDays(e.gestationalAgeDays),
+      gaLabel: e.gestationalAgeDays == null ? undefined : gestationalAgeLabel(e.gestationalAgeDays),
       gaDays: e.gestationalAgeDays,
       typeLabel: e.type.text,
     }))

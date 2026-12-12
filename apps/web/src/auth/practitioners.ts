@@ -78,7 +78,8 @@ export function defaultPractitionerId(
 /**
  * Display name of the clinician who performed the encounter — its `primary` performer, captured at
  * the visit — so a report credits whoever saw the patient, not whoever later generates the
- * document. Falls back to `fallbackName` when no performer is recorded (legacy encounters).
+ * document. `fallbackName` stands in only when no performer is recorded (legacy encounters): a
+ * performer this workstation does not know is left blank, never replaced by someone else.
  */
 export async function encounterPractitionerName(
   rt: AppRuntime,
@@ -87,16 +88,18 @@ export async function encounterPractitionerName(
 ): Promise<string> {
   const id = primaryPerformerId(encounter)
   if (!id) return fallbackName
-  const user = await rt.readGuard.runAsSystem(STAFF_NAMES_SCOPE, () => rt.repos.users.get(id))
-  return user?.name ?? fallbackName
+  return (await staffName(rt, id)) ?? '—'
 }
 
 /**
  * Display name of a clinician of this facility — the prescriber printed on an ordonnance, the
- * author named on a document. `undefined` when the account is unknown on this workstation.
+ * author named on a document — deactivated or not: whoever has left still wrote what they wrote.
+ * `undefined` when the account is unknown on this workstation.
  */
 export async function staffName(rt: AppRuntime, userId: string): Promise<string | undefined> {
-  const user = await rt.readGuard.runAsSystem(STAFF_NAMES_SCOPE, () => rt.repos.users.get(userId))
+  const user = await rt.readGuard.runAsSystem(STAFF_NAMES_SCOPE, () =>
+    rt.repos.users.getIncludingDeleted(userId),
+  )
   return user?.name
 }
 
