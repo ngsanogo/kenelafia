@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { PushChangesRequest, Role, WireChange } from '@kenelafia/api-contract'
+import { hashPassword } from '@kenelafia/api-contract'
+import type { PushChangesRequest, Role, SyncStatusResponse, WireChange } from '@kenelafia/api-contract'
 import { createApp } from '../app.js'
 import { bindDeviceToRole, bootSyncApiFixture, syncAuthHeaders } from './testHelpers.js'
 
@@ -74,6 +75,23 @@ describe('a person’s exceptions (PostgreSQL integration)', () => {
       const { results } = (await res.json()) as { results: { outcome: string; reason?: string }[] }
       return results[0]?.reason ?? results[0]?.outcome
     }
+    /** Saves an account of the facility, the way the workstation does (`POST /facility/users`). */
+    const saveAccount = async (about: string, as: Role): Promise<string> => {
+      const res = await createApp(pool).request('/api/v1/facility/users', {
+        method: 'POST',
+        headers: syncAuthHeaders(bound.token, bound.personSession, {
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({
+          userId: about,
+          username: `wire-${about.slice(-6)}`,
+          name: as,
+          role: as,
+          passwordHash: await hashPassword('Mangue-Verte-47!'),
+        }),
+      })
+      return res.ok ? 'saved' : ((await res.json()) as { code: string }).code
+    }
     const request = (path: string, method = 'GET') =>
       createApp(pool).request(`/api/v1/sync/${path}`, {
         method,
@@ -96,7 +114,7 @@ describe('a person’s exceptions (PostgreSQL integration)', () => {
       write('UserPolicy', about, { userId: about, grant: [], revoke: [], ...fields }, version)
 
     await push(write('User', userId, { name: role, role, username: `wire-${userId.slice(-6)}` }))
-    return { userId, push, request, payment, policy }
+    return { userId, push, request, payment, policy, saveAccount }
   }
 
   it('takes in what a person given the till collects, until the exception is lifted', async () => {
@@ -142,6 +160,24 @@ describe('a person’s exceptions (PostgreSQL integration)', () => {
     await admin.push(admin.policy(other.userId, 1, { revoke: ['billing:reverse'] }))
     expect(await other.push(other.payment({ direction: 'reversal' }))).toBe('forbidden_field')
     expect(await other.push(other.payment())).toBe('applied')
+  })
+
+  it('closes the accounts and the counters of the facility to whoever lost that right', async () => {
+    const [admin, other] = [await join('ItAdmin'), await join('ItAdmin')]
+    const counters = async () => {
+      const status = (await (await other.request('status')).json()) as SyncStatusResponse
+      return Object.keys(status.entityCounts).length > 0
+    }
+    expect(await other.saveAccount(randomUUID(), 'Nurse')).toBe('saved')
+    expect(await counters()).toBe(true)
+
+    await admin.push(admin.policy(other.userId, 1, { revoke: ['user:manage', 'admin:sync'] }))
+    expect(await other.saveAccount(randomUUID(), 'Nurse')).toBe('auth.role_required')
+    expect(await other.saveAccount(admin.userId, 'Nurse')).toBe('auth.role_required')
+    expect(await counters()).toBe(false)
+    // Their own account stays theirs, at the role they hold.
+    expect(await other.saveAccount(other.userId, 'Physician')).toBe('auth.role_change_forbidden')
+    expect(await other.saveAccount(other.userId, 'ItAdmin')).toBe('saved')
   })
 
   it('stops with the module, and judges the replay by the exceptions of the moment', async () => {
