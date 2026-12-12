@@ -221,6 +221,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Security
 
+- Creating and changing accounts, and the facility's synchronisation counters, follow the person's
+  exceptions too: an administrator whose right was withdrawn keeps only their own account.
 - Adding or removing a passkey, and setting up an authenticator app, asks for the second factor the
   person already holds: a code of the app, or the passkey. Adding and removing a passkey is written to
   the access journal, and the last second factor stays while the facility requires one.

@@ -206,7 +206,7 @@ export function getAuth(c: Context): AuthContext {
  * Empty when the device has no bound user. A missing pool (a handler that ran outside
  * `authMiddleware`) refuses rather than skipping them.
  */
-async function overridesForRequest(c: Context): Promise<PermissionOverrides | null> {
+export async function overridesForRequest(c: Context): Promise<PermissionOverrides | null> {
   const cached = c.get('userOverrides') as PermissionOverrides | undefined
   if (cached) return cached
   const auth = getAuth(c)
@@ -225,6 +225,17 @@ async function overridesForRequest(c: Context): Promise<PermissionOverrides | nu
 }
 
 /**
+ * Does the signed-in person hold `permission`: their role, read afresh, with their live exceptions?
+ * For a route that serves both answers; one that refuses uses {@link requirePermission}.
+ */
+export async function holdsPermission(c: Context, permission: Permission): Promise<boolean> {
+  const auth = getAuth(c)
+  if (auth.role === null) return false
+  const overrides = await overridesForRequest(c)
+  return overrides !== null && hasPermission(auth.role, permission, overrides)
+}
+
+/**
  * SERVER-SIDE RBAC gate, shared across every route group.
  *
  * Returns a `403 auth.role_required` Response when the signed-in person does not hold `permission`
@@ -234,11 +245,5 @@ async function overridesForRequest(c: Context): Promise<PermissionOverrides | nu
  * fresh from the database each request (`auth.role`); `role=null` fails every permission.
  */
 export async function requirePermission(c: Context, permission: Permission): Promise<Response | null> {
-  const auth = getAuth(c)
-  if (auth.role === null) return problem(c, 'auth.role_required')
-  const overrides = await overridesForRequest(c)
-  if (overrides === null || !hasPermission(auth.role, permission, overrides)) {
-    return problem(c, 'auth.role_required')
-  }
-  return null
+  return (await holdsPermission(c, permission)) ? null : problem(c, 'auth.role_required')
 }
