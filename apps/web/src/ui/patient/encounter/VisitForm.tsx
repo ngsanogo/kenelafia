@@ -37,6 +37,7 @@ import { pregnancyHistoryAnswers } from '@/clinical/obstetric'
 import { FormRenderer } from '@/forms/FormRenderer'
 import type { FieldFlag } from '@/forms/FieldRenderer'
 import { EncounterPatientStrip } from '@/ui/patient/EncounterPatientStrip'
+import { usePatientClinicalContext } from '@/ui/patient/PatientClinicalContextLine'
 import { PregnancyFlowsheetPanel } from '@/ui/patient/PregnancyFlowsheetPanel'
 import { encounterPractitionerName } from '@/auth/practitioners'
 import {
@@ -134,6 +135,7 @@ export function VisitForm({
   const [loaded, setLoaded] = useState(false)
   /** Moves when this visit writes to the record what the identity band shows. */
   const [bandChanges, setBandChanges] = useState(0)
+  const band = usePatientClinicalContext(rt, patient.id, bandChanges)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [plausibilityConfirm, setPlausibilityConfirm] = useState(false)
@@ -746,7 +748,7 @@ export function VisitForm({
         <ArrowLeft size={16} aria-hidden /> {S.common.back}
       </Button>
       {/* A direct child of the page column: the band stays sticky over the whole visit. */}
-      <EncounterPatientStrip rt={rt} patient={patient} changes={bandChanges} />
+      <EncounterPatientStrip patient={patient} context={band} />
 
       <EncounterHeader
         encounter={{ ...liveEncounter, sensitive }}
@@ -791,7 +793,9 @@ export function VisitForm({
         </>
       )}
 
-      {closed ? null : loaded ? (
+      {/* No field before the band has its allergies: nobody writes without seeing them, and a band that
+          grows later moves the page, which closes an open list and empties what was typed in it. */}
+      {closed ? null : loaded && !band.loading ? (
         <FormRenderer
           def={formDef}
           state={state}

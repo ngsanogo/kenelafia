@@ -37,6 +37,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- A visit opens its fields once the band above them shows the patient's allergies and problems. The band
+  used to arrive after the form and move the page: a list of diagnoses just opened closed again, and
+  what was typed in it was lost.
 - Every date field writes the day in words under it. A browser reads `04/12` in the order of its own
   language, whatever the language of the page: in an English one it is 12 April, and nothing said so.
 - A visit, a death or a delivery closing a pregnancy can no longer be dated after today. What a date

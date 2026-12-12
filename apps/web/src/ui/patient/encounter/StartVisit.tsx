@@ -18,6 +18,7 @@ import { localCodeOf } from '@kenelafia/domain/coding'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { useLoadEffect } from '@/ui/common/useLoadEffect'
 import { EncounterPatientStrip } from '@/ui/patient/EncounterPatientStrip'
+import { usePatientClinicalContext } from '@/ui/patient/PatientClinicalContextLine'
 import type { VisitScheduleEntry } from '@/clinical/types'
 import { beginVisit } from './beginVisit'
 
@@ -48,6 +49,7 @@ export function StartVisit({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const titleId = useId()
+  const band = usePatientClinicalContext(rt, patient.id)
 
   const loadSiteSettings = useCallback(async () => {
     setSite(await loadSite(rt.db))
@@ -107,7 +109,7 @@ export function StartVisit({
       <Button variant="quiet" onPress={onBack} className="self-start">
         <ArrowLeft size={16} aria-hidden /> {S.common.back}
       </Button>
-      <EncounterPatientStrip rt={rt} patient={patient} />
+      <EncounterPatientStrip patient={patient} context={band} />
       <form
         aria-labelledby={titleId}
         className="flex max-w-xl flex-col gap-6"
