@@ -21,7 +21,8 @@ import type {
 import type { FormDefinition } from '@kenelafia/domain/forms'
 import { IG_PROFILE_NAME } from '@kenelafia/domain/fhir/namespace'
 import { supersededPrescriptionIds } from '@kenelafia/domain/prescription'
-import { allergyToFhir } from '../allergy'
+import { allergySummaryToFhir, allergyToFhir } from '../allergy'
+import { unlistedAllergySummary } from '@/clinical/allergySummary'
 import type { FhirBundle, FhirBundleEntry, FhirProjectionOptions, FhirResource } from './types'
 import { fhirEntry, transactionBundle } from './common'
 import {
@@ -102,7 +103,8 @@ export function buildEncounterBundle(
  *    remains in HLC metadata). Without this, EVERY correction would produce an unresolvable reference
  *    (unlike server sync, where `observationToFhir` keeps `derivedFrom` because the server already
  *    has the prior version).
- * Does NOT include merged/absorbed charts (resources at another patientId): CANONICAL chart export.
+ * Every resource must already be under `patient`: the caller hands over the rows of absorbed
+ * duplicates with the surviving patient's id (`repo/fhirExport`).
  * Caller supplies ordered entries.
  */
 export function buildPatientBundle(
@@ -137,8 +139,7 @@ export function buildPatientBundle(
      */
     stockMovements?: StockMovement[]
     /**
-     * Append-only consent decisions → FHIR `Consent`. Caller remaps absorbed-alias
-     * `patientId` onto the chart patient before calling so the bundle stays self-consistent.
+     * Append-only consent decisions → FHIR `Consent`.
      */
     consents?: Consent[]
     /** The patient's mother (already resolved through merge) → a RelatedPerson entry. */
@@ -278,6 +279,12 @@ export function buildPatientBundle(
     entries.push(fhirEntry(motherRelatedPersonToFhir(patient, opts.mother)))
   }
   for (const a of allergies) entries.push(fhirEntry(allergyToFhir(a)))
+  // Against the active ones, as on screen: a resolved allergy does not answer for a text that stands.
+  const allergySummary = unlistedAllergySummary(
+    patient,
+    allergies.filter((a) => a.clinicalStatus === 'active'),
+  )
+  if (allergySummary) entries.push(fhirEntry(allergySummaryToFhir(patient.id, allergySummary)))
   for (const pg of pregnancies) entries.push(fhirEntry(pregnancyToFhir(pg)))
   for (const e of encounters) entries.push(fhirEntry(encounterToFhir(e)))
   for (const o of observations) {

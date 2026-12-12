@@ -172,7 +172,8 @@ function allergyToFhir(a: AllergyIntolerance): FhirResource {
     clinicalStatus: { coding: [{ system: HL7.allergyClinical, code: a.clinicalStatus }] },
     verificationStatus: { coding: [{ system: HL7.allergyVerification, code: a.verificationStatus }] },
     type: 'allergy',
-    category: [a.category],
+    // FHIR's list is closed and has no `other`: none is better than one a receiver refuses.
+    ...(a.category === 'other' ? {} : { category: [a.category] }),
     code: {
       coding: [{ system: CODE_SYSTEM.allergen, code: a.allergenCode, display: a.allergenLabel }],
       text: a.allergenLabel,

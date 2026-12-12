@@ -150,7 +150,7 @@ export const EXTERNAL_SYSTEM = {
 } as const
 
 /** Kéné Lafia bundle Implementation Guide (IG) version — bumped on any shape change. */
-export const IG_VERSION = '0.1.5' as const
+export const IG_VERSION = '0.1.6' as const
 
 /**
  * IG bundle profile NAMES — the `<name>` segment of a transaction Bundle's `meta.profile` canonical.

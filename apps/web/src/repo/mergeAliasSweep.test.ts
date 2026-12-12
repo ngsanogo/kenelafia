@@ -26,10 +26,6 @@ const SWEEP_CALL = 'mergedAliasIds'
  *       say what keeps both sides on the same id, pinned by a test.
  */
 const ALLOWLIST: Record<string, string> = {
-  'fhirExport.ts':
-    '(a) — deliberate and documented in the file itself (lines 20 and 58): a FHIR bundle must be ' +
-    'referentially coherent, so every resource has to carry the SAME subject reference. Widening ' +
-    'would emit resources pointing at a patient id absent from the bundle.',
   'prescriptionDispensing.ts':
     '(b) — `billedMovementIds` looks invoices up by the patient ids it read OFF THE DISPENSE ' +
     'MOVEMENTS it is filtering (#66), never by a survivor id handed in from a screen. A merge ' +

@@ -15,6 +15,11 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- A record that absorbed a duplicate is exported whole. The visits, prescriptions and reports noted on
+  the duplicate were left out, and an allergy noted there made the export fail.
+- The patient export and the FHIR read API give a birth date as precisely as it is known: a year stays
+  a year, where it left as 1 July of that year. The export also carries the allergy the record holds
+  only as free text, and the code of the others.
 - A medicine handed over before its prescription was cancelled stays at the till until it is billed.
   It used to leave the queue with the prescription.
 - The band that names the patient lists every allergy, where it stopped at three without saying so, and

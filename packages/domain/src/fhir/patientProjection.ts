@@ -55,6 +55,18 @@ function deceasedFhir(p: Patient): { deceasedDateTime: string } | { deceasedBool
   return {}
 }
 
+/**
+ * The birth date as it was given. The record completes a partial one to a full day, to sort and to
+ * compute an age; sent as is, « born in 1990 » would leave as 1 July 1990 and a receiver would match
+ * identities on a day nobody gave. FHIR takes a year or a year and a month.
+ */
+function birthDateFhir(p: Patient): string {
+  if (p.birthDatePrecision === 'month') return p.birthDate.slice(0, 7)
+  if (p.birthDatePrecision === 'year' || p.birthDatePrecision === 'estimated-age')
+    return p.birthDate.slice(0, 4)
+  return p.birthDate
+}
+
 export function patientToFhir(p: Patient): FhirResource {
   return {
     resourceType: 'Patient',
@@ -71,7 +83,7 @@ export function patientToFhir(p: Patient): FhirResource {
     ],
     name: [{ family: p.family, given: p.given }],
     gender: p.gender,
-    birthDate: p.birthDate,
+    birthDate: birthDateFhir(p),
     telecom: p.phone ? [{ system: 'phone', value: p.phone }] : undefined,
     ...deceasedFhir(p),
     active: p.deletedAt == null && p.active !== false,

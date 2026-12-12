@@ -322,7 +322,53 @@ describe('exportPatientFhir — complete record, RBAC, audit, isolation', () => 
       (e) => e.resource.resourceType === 'AllergyIntolerance',
     )
     expect(allergyEntry).toBeDefined()
-    expect(allergyEntry?.resource.code).toEqual({ text: 'Pénicilline' })
+    expect(allergyEntry?.resource.code).toMatchObject({ text: 'Pénicilline' })
+  })
+
+  it('includes the allergy the identity form holds only as free text', async () => {
+    const patient = await seedDossier('Coulibaly')
+    const allergiesOf = async () => {
+      const { bundle } = await exportPatientFhir(db, repos, patient.id, admin)
+      return bundle.entry
+        .map((e) => e.resource)
+        .filter((r) => r.resourceType === 'AllergyIntolerance')
+        .map((r) => [
+          (r.code as { text: string }).text,
+          (r.verificationStatus as { coding: { code: string }[] }).coding[0].code,
+        ])
+    }
+    await repos.patients.update(patient.id, { allergiesSummary: 'Iode (malaise au scanner)' }, ctx)
+    expect(await allergiesOf()).toEqual([['Iode (malaise au scanner)', 'unconfirmed']])
+
+    // Once the list says the same, the list alone speaks.
+    await recordAllergy(
+      db,
+      repos,
+      {
+        patientId: patient.id,
+        allergenCode: 'AUTRE',
+        customLabel: 'Iode',
+        reaction: 'malaise au scanner',
+      },
+      ctx,
+    )
+    expect(await allergiesOf()).toEqual([['Iode', 'confirmed']])
+  })
+
+  it('exports a merged record whole: what was noted on the absorbed duplicate leaves too', async () => {
+    const survivor = await seedDossier('Coulibaly')
+    const duplicate = await seedDossier('Coulibaly')
+    await recordAllergy(db, repos, { patientId: duplicate.id, allergenCode: 'LATEX' }, ctx)
+    await mergePatients(db, repos, survivor.id, duplicate.id, ctx)
+
+    const { bundle, observationCount } = await exportPatientFhir(db, repos, survivor.id, admin)
+    const ofType = (type: string) => bundle.entry.filter((e) => e.resource.resourceType === type)
+    expect(ofType('Patient').map((e) => e.resource.id)).toEqual([survivor.id])
+    expect(ofType('Encounter')).toHaveLength(2)
+    expect(observationCount).toBe(2)
+    expect(ofType('AllergyIntolerance')).toHaveLength(1)
+    // One patient in the bundle: nothing may still point at the duplicate, which is not in it.
+    expect(JSON.stringify(bundle)).not.toContain(duplicate.id)
   })
 
   it('includes the append-only consent chain (grant then revoke) with provision.type', async () => {
