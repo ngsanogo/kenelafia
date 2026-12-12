@@ -9,7 +9,7 @@ import { makeRepositories, type Repositories } from './repositories'
 import { SessionKeyProvider } from './keyProvider'
 import { generateDek, importDek } from '@/core/keyvault'
 import { openPregnancy } from './pregnancy'
-import { startEncounter, recordObservation, saveObservation } from './clinical'
+import { markEncounterSensitive, startEncounter, recordObservation, saveObservation } from './clinical'
 import { openLabor, completeDelivery } from './deliveries'
 import { exportPatientFhir, type FhirExportContext } from './fhirExport'
 import { mergePatients } from './patients'
@@ -434,6 +434,41 @@ describe('exportPatientFhir — complete record, RBAC, audit, isolation', () => 
     const granted = { ...physician, permissionOverrides: { grant: ['data:export' as const] } }
     const result = await exportPatientFhir(db, repos, patient.id, granted)
     expect(result.patient.id).toBe(patient.id)
+  })
+
+  it('keeps a sensitive visit, and what was noted during it, from someone who may not open it', async () => {
+    const patient = await seedDossier('Konaté')
+    const [visit] = await db.encounters.where('patientId').equals(patient.id).toArray()
+    const noted = { patientId: patient.id, encounterId: visit.id }
+    await recordAllergy(db, repos, { ...noted, allergenCode: 'LATEX' }, ctx)
+    await recordAllergy(db, repos, { patientId: patient.id, allergenCode: 'PENICILLINE' }, ctx)
+    await recordMedicationStatement(
+      db,
+      repos,
+      { ...noted, label: 'Tisane de kinkéliba', source: 'traditional' },
+      ctx,
+    )
+    await markEncounterSensitive(db, repos, visit.id, true, ctx)
+
+    const types = (bundle: { entry: { resource: { resourceType: string } }[] }) =>
+      bundle.entry.map((e) => e.resource.resourceType)
+    const whole = await exportPatientFhir(db, repos, patient.id, admin)
+    expect(types(whole.bundle)).toEqual(expect.arrayContaining(['Encounter', 'Observation']))
+    expect(JSON.stringify(whole.bundle)).toContain('kinkéliba')
+
+    const withdrawn = {
+      ...admin,
+      permissionOverrides: { revoke: ['clinical:read:sensitive' as const] },
+    }
+    const { bundle, observationCount } = await exportPatientFhir(db, repos, patient.id, withdrawn)
+    expect(types(bundle)).not.toContain('Encounter')
+    expect(types(bundle)).not.toContain('Observation')
+    expect(observationCount).toBe(0)
+    const text = JSON.stringify(bundle)
+    expect(text).not.toContain('kinkéliba')
+    expect(text).not.toContain('Latex')
+    expect(text).not.toContain(visit.id)
+    expect(types(bundle).filter((t) => t === 'AllergyIntolerance')).toHaveLength(1)
   })
 
   it('fails cleanly when the record cannot be found', async () => {

@@ -46,6 +46,9 @@ export function PatientExportButton({
           hint: S.exportGate.whatRecordHint,
           facts: [
             fmt(S.exportGate.factRecord, { id: patient.readableId }),
+            ...(sessionCan(session, 'clinical:read:sensitive')
+              ? []
+              : [S.exportGate.factSensitiveWithheld]),
             ...(mayDiscloseDiagnosisCodes() ? [] : [S.exportGate.factDxWithheld]),
           ],
         },

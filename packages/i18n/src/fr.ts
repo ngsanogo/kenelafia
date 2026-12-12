@@ -193,6 +193,8 @@ export const fr = {
     factDxWithheld: 'Les diagnostics codés ne seront pas inclus dans cet export.',
     reasonRequired: 'Indiquez le motif de l’export.',
     whatLabel: 'Que voulez-vous exporter ?',
+    factSensitiveWithheld:
+      'Les visites sensibles n’y seront pas, ni ce qui y a été noté : votre compte ne peut pas les ouvrir.',
     factSummary: 'Dossier {id} — résumé nominatif, au format FHIR R4.',
     factSummarySensitive:
       'Ce qui a été noté pendant une visite sensible n’en fait pas partie : transmettez-le autrement si la personne qui prend le relais doit le savoir.',

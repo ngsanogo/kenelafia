@@ -139,6 +139,8 @@ export const exportGate: Strings['exportGate'] = {
   factDxWithheld: 'Coded diagnoses will not be included in this export.',
   reasonRequired: 'Enter the reason for the export.',
   whatLabel: 'What do you want to export?',
+  factSensitiveWithheld:
+    'Sensitive visits will not be in it, nor what was noted during them: your account cannot open them.',
   factSummary: 'Record {id} — identifying summary, in FHIR R4.',
   factSummarySensitive:
     'What was noted during a sensitive visit is not part of it: pass it on another way if whoever takes over needs to know.',

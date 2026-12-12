@@ -1,6 +1,6 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { Repositories } from './repositories'
-import { assertPermissionForContext, type PersonRights } from '@kenelafia/api-contract'
+import { assertPermissionForContext, canWithOverrides, type PersonRights } from '@kenelafia/api-contract'
 import { logAccess, type AccessActor } from './accessLog'
 import { buildPatientBundle, type FhirBundle } from '@/fhir/resources'
 import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
@@ -10,6 +10,7 @@ import { resolveMother } from './patientFamily'
 import { mergedAliasIds } from './patients'
 import type { FormResponse, Patient, StockMovement } from '@kenelafia/domain/entities'
 import type { FormDefinition } from '@kenelafia/domain/forms'
+import { isSensitiveEncounter } from '@kenelafia/domain/sensitiveEncounter'
 import { listPatientConsents } from './consent'
 import { withoutSuperseded } from './clinical'
 import { requireExportReason } from '@/repo/exportReason'
@@ -26,6 +27,9 @@ import { requireExportReason } from '@/repo/exportReason'
  * A record that absorbed duplicates leaves whole, as the chart shows it: a merge never moves a row,
  * so every read scans the merged set (`mergedAliasIds`) and each resource is handed over under the
  * surviving patient, which keeps the bundle self-consistent.
+ *
+ * A visit marked sensitive, and what was noted during one, leaves only with someone who may open it
+ * (`clinical:read:sensitive`, exceptions included), as on the server's read API. The dialog says so.
  */
 
 export interface FhirExportContext extends PersonRights {
@@ -67,16 +71,22 @@ export async function exportPatientFhir(
   if (!patient) throw new Error(`Record not found: ${patientId}`)
 
   const aliasIds = await mergedAliasIds(db, patientId)
-  /** Rows of the merged set, all under the patient this bundle is about. */
-  const ofThisPatient = async <T extends { patientId?: string }>(rows: Promise<T[]>): Promise<T[]> =>
-    (await rows).map((row) => (row.patientId === patientId ? row : { ...row, patientId }))
+  const closed = canWithOverrides(ctx.role, ctx.permissionOverrides, 'clinical:read:sensitive')
+    ? new Set<string>()
+    : await sensitiveVisitIds(db, patientId)
+  const mayLeave = withoutVisits(closed)
+  /** Rows of the merged set this person may hand over, all under the patient this bundle is about. */
+  const ofThisPatient = async <T extends { patientId?: string; encounterId?: string }>(
+    rows: Promise<T[]>,
+  ): Promise<T[]> =>
+    mayLeave(await rows).map((row) => (row.patientId === patientId ? row : { ...row, patientId }))
 
   // `patientId` stays cleartext (hence the index), but clinical content — encounter `type`,
   // observation `value`, report `narrative` — lives only in the `enc` envelope, so each table is
   // reopened via its repository rather than read raw.
   const [
     pregnancies,
-    encounters,
+    visits,
     observations,
     allergies,
     reports,
@@ -89,9 +99,9 @@ export async function exportPatientFhir(
     conditions,
     prescriptions,
     medicationStatements,
-    stockMovements,
+    movements,
     consents,
-    forms,
+    filledForms,
     mother,
   ] = await Promise.all([
     ofThisPatient(hydrateByPatient(db.pregnancies, aliasIds, repos.pregnancies)),
@@ -118,6 +128,16 @@ export async function exportPatientFhir(
     // reconstructs siblings from each child's own entry.
     resolveMother(repos, patient),
   ])
+
+  const encounters = visits.filter((v) => !closed.has(v.id))
+  const forms = filledForms.filter(
+    ({ response }) => response.encounterId == null || !closed.has(response.encounterId),
+  )
+  // A dispense names its medicine: it stays with the prescription it served.
+  const handedOver = new Set(prescriptions.map((rx) => rx.id))
+  const stockMovements = movements.filter(
+    (m) => closed.size === 0 || m.prescriptionId == null || handedOver.has(m.prescriptionId),
+  )
 
   // A correction cut before voiding leaves the old row live; drop it the same way clinical readers do.
   const liveObservations = withoutSuperseded(observations)
@@ -304,3 +324,27 @@ async function hydratePatientForms(
   }
   return out
 }
+
+/** Visits marked sensitive in the merged record, deleted ones included: their rows may remain. */
+export async function sensitiveVisitIds(
+  db: KenelafiaDB,
+  patientId: string,
+): Promise<ReadonlySet<string>> {
+  const aliasIds = await mergedAliasIds(db, patientId)
+  const visits = await db.encounters
+    .where('[del+patientId]')
+    .anyOf(
+      aliasIds.flatMap((id): [number, string][] => [
+        [0, id],
+        [1, id],
+      ]),
+    )
+    .toArray()
+  return new Set(visits.filter(isSensitiveEncounter).map((v) => v.id))
+}
+
+/** Keeps the rows noted outside these visits. */
+export const withoutVisits =
+  (visits: ReadonlySet<string>) =>
+  <T extends { encounterId?: string }>(rows: readonly T[]): T[] =>
+    rows.filter((row) => row.encounterId == null || !visits.has(row.encounterId))
