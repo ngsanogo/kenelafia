@@ -221,6 +221,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Security
 
+- The first administrator of a facility signs in with the password they last chose, and with the
+  role they hold now. The password they were given when the facility was created stops working as
+  soon as they change it.
 - The export of a whole record leaves sensitive visits out, and what was noted during them, when the
   person who exports may not open them. The dialog says so before the export.
 - Lifting the mark of a sensitive visit takes the right to open sensitive visits, on the workstation

@@ -1,13 +1,13 @@
 // Users (and other modules that do not import `platform`) are re-exported before
 // `admission`, which imports `platform/service`. `platform` in turn imports
-// `insertFacilityUserFromBootstrap` from this barrel; listing it first keeps that
+// `provisionFirstAdministrator` from this barrel; listing it first keeps that
 // binding available when the circular import re-enters this module.
 export {
   upsertFacilityUser,
   facilityLogoutPerson,
   readFacilityUserRole,
   reopenIdleAccount,
-  insertFacilityUserFromBootstrap,
+  provisionFirstAdministrator,
 } from './service/users.js'
 export { loadLoginSiteRow } from './service/siteInfo.js'
 export {

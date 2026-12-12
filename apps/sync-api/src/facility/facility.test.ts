@@ -487,6 +487,29 @@ describe('facility auth API', () => {
       expect(((await newLogin.json()) as FacilityLoginResponse).user.username).toBe(physician.username)
     })
 
+    it('sign-in reads the first administrator from their facility account alone', async () => {
+      const facility = await newFacility()
+      const chosen = 'ChosenByTheAdmin2026!'
+      await pool.query(
+        `UPDATE facility_users SET password_hash = $3::jsonb, role = 'Physician'
+          WHERE site_id = $1 AND user_id = $2`,
+        [facility.siteId, facility.admin.userId, JSON.stringify(await hashPassword(chosen))],
+      )
+      const handedOut = await login({
+        username: facility.admin.username,
+        password: facility.admin.password,
+        deviceId: randomUUID(),
+      })
+      const current = await login({
+        username: facility.admin.username,
+        password: chosen,
+        deviceId: randomUUID(),
+      })
+      expect(handedOut.status).toBe(401)
+      expect(current.status).toBe(200)
+      expect(((await current.json()) as FacilityLoginResponse).user.role).toBe('Physician')
+    })
+
     it('a workstation enrolled WITHOUT a user (shared secret) can create no account', async () => {
       /**
        * Enrolling with the shared secret performs NO user login, so the device holds no role.
