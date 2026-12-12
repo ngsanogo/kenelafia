@@ -2,11 +2,10 @@
  * Shared person lookups, membership helpers and the portal audit writer used across
  * the ecosystem account surface.
  */
-import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import type { EcosystemPerson, ProblemCode } from '@kenelafia/api-contract'
-import { insertAccessAuditRow } from '../../audit/accessAuditDigest.js'
 import { asTenant, withTenant, withTransaction } from '../../db/db.js'
+import { auditOrAbort } from '../../rights/service/shared.js'
 
 /** No tenant for the account password — empty site_id like platform (login_attempts PK forbids NULL). */
 export const ECOSYSTEM_LOCK_SITE = ''
@@ -84,14 +83,7 @@ export async function memberAt(
   return account ? { person_id: membership.person_id, role: account.role } : null
 }
 
-interface AccountAudit {
-  siteId: string
-  userId: string
-  deviceId: string
-  action: string
-  targetType: string
-  targetId: string
-}
+type AccountAudit = Parameters<typeof auditOrAbort>[1]
 
 /** Journal an account's read of an establishment's rows, in that establishment's own journal. */
 export async function audit(pool: pg.Pool, input: AccountAudit): Promise<void> {
@@ -100,23 +92,6 @@ export async function audit(pool: pg.Pool, input: AccountAudit): Promise<void> {
 
 /** The same journal row inside the caller's transaction, so an act and its trace commit together. */
 export async function auditWithin(client: pg.PoolClient, input: AccountAudit): Promise<void> {
-  // The digest is written with the row. A hand-written INSERT leaves a journal entry the
-  // verifier cannot reconstruct (the same reason every other audit write goes through this helper).
   // Under the establishment's tenant: the row is that establishment's journal.
-  await asTenant(client, input.siteId, (tenant) =>
-    insertAccessAuditRow(tenant, {
-      id: randomUUID(),
-      siteId: input.siteId,
-      deviceId: input.deviceId,
-      userId: input.userId,
-      userIdAttested: 'attested',
-      authoritativeUserId: input.userId,
-      action: input.action,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      emergency: false,
-      reason: null,
-      at: new Date(),
-    }),
-  )
+  await asTenant(client, input.siteId, (tenant) => auditOrAbort(tenant, input))
 }

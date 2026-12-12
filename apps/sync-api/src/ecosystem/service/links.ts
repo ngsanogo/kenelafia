@@ -8,6 +8,7 @@ import {
   resolveModuleFlags,
 } from '@kenelafia/api-contract'
 import { isUniqueViolation, withTenant, withTransaction } from '../../db/db.js'
+import type { StaffActor } from '../../rights/service/shared.js'
 import { proveAccountPassword } from './account.js'
 import {
   PORTAL_DEVICE_ID,
@@ -57,12 +58,6 @@ export async function unlinkRecord(
   return { ok: true, body: { ok: true } }
 }
 
-/** The member of staff who makes a link, as the facility's session proved them. */
-export interface LinkActor {
-  userId: string
-  deviceId: string
-}
-
 /**
  * The establishment says who one of its accounts belongs to. The workplace waits (`invited`) until
  * the person confirms it from their own account ({@link confirmWorkplace}): the establishment alone
@@ -72,7 +67,7 @@ export async function linkMembership(
   pool: pg.Pool,
   siteId: string,
   input: { login: string; facilityUserId: string },
-  actor: LinkActor,
+  actor: StaffActor,
 ): Promise<Ok<{ ok: true }> | Fail> {
   if (!(await portalOpen(pool, siteId))) return { ok: false, code: 'ecosystem.portal_closed' }
   const login = normalizeAccountLogin(input.login)
@@ -194,7 +189,7 @@ export async function linkPatient(
   pool: pg.Pool,
   siteId: string,
   input: { login: string; patientId: string },
-  actor: LinkActor,
+  actor: StaffActor,
 ): Promise<Ok<{ ok: true }> | Fail> {
   if (!(await portalOpen(pool, siteId))) return { ok: false, code: 'ecosystem.portal_closed' }
   const login = normalizeAccountLogin(input.login)

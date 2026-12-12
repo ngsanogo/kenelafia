@@ -124,6 +124,14 @@ async function signIn(): Promise<void> {
   await screen.findByRole('button', { name: 'Se déconnecter' })
 }
 
+/** Types the account password in the form that asks for it again, and sends it. */
+function answerWithPassword(inForm: HTMLElement, password = 'SecurePass2024!'): void {
+  const form = inForm.closest('form')
+  if (!form) throw new Error('the password is not asked in a form')
+  fireEvent.change(within(form).getByLabelText(/^Mot de passe/), { target: { value: password } })
+  fireEvent.submit(form)
+}
+
 describe('AccountScreen', () => {
   afterEach(() => cleanup())
 
@@ -313,12 +321,7 @@ describe('AccountScreen', () => {
     press('Entrer dans Centre Sud')
     expect(onEnter).not.toHaveBeenCalled()
     const prompt = await screen.findByText('Pour entrer dans Centre Sud, confirmez votre mot de passe.')
-    const form = prompt.closest('form')
-    if (!form) throw new Error('confirmation is not a form')
-    fireEvent.change(within(form).getByLabelText(/^Mot de passe/), {
-      target: { value: 'SecurePass2024!' },
-    })
-    fireEvent.submit(form)
+    answerWithPassword(prompt)
     expect(onEnter).toHaveBeenCalledWith(
       expect.objectContaining({ siteId: 'centre', password: 'SecurePass2024!' }),
     )
@@ -342,12 +345,7 @@ describe('AccountScreen', () => {
     const prompt = screen.getByText(
       'Pour confirmer que vous travaillez à Clinique Est, saisissez votre mot de passe.',
     )
-    const form = prompt.closest('form')
-    if (!form) throw new Error('confirmation is not a form')
-    fireEvent.change(within(form).getByLabelText(/^Mot de passe/), {
-      target: { value: 'SecurePass2024!' },
-    })
-    fireEvent.submit(form)
+    answerWithPassword(prompt)
 
     expect(client.confirmWorkplace).toHaveBeenCalledWith('clinique', 'SecurePass2024!')
     expect(await screen.findByRole('button', { name: 'Entrer dans Clinique Est' })).toBeInTheDocument()
@@ -645,12 +643,7 @@ describe('AccountScreen — requests about the record and the account', () => {
     expect(confirmButton).toBeDisabled()
     expect(client.deleteAccount).not.toHaveBeenCalled()
 
-    const form = confirmButton.closest('form')
-    if (!form) throw new Error('the confirmation is not a form')
-    fireEvent.change(within(form).getByLabelText(/^Mot de passe/), {
-      target: { value: 'SecurePass2024!' },
-    })
-    fireEvent.submit(form)
+    answerWithPassword(confirmButton)
     await vi.waitFor(() => expect(client.deleteAccount).toHaveBeenCalledWith('SecurePass2024!'))
     expect(await screen.findByText('Votre compte a été supprimé.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
