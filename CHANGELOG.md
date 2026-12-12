@@ -219,6 +219,11 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - The export of the central audit journal says when it stops at the latest 10,000 entries. The file was
   cut without a word. Closing its password prompt no longer takes the journal off the screen.
 
+### Security
+
+- Creating and changing accounts, and the facility's synchronisation counters, follow the person's
+  exceptions too: an administrator whose right was withdrawn keeps only their own account.
+
 ## [0.1.0] - 2026-12-11
 
 The first public version, under the [MIT License](LICENSE). It is published for development and
