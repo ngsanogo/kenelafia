@@ -7,7 +7,8 @@ import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
 import { codedDiagnoses } from './researchData'
 import { listPatientAllergies } from './allergies'
 import { resolveMother } from './patientFamily'
-import type { FormResponse, Patient, StockMovement, Consent } from '@kenelafia/domain/entities'
+import { mergedAliasIds } from './patients'
+import type { FormResponse, Patient, StockMovement } from '@kenelafia/domain/entities'
 import type { FormDefinition } from '@kenelafia/domain/forms'
 import { listPatientConsents } from './consent'
 import { withoutSuperseded } from './clinical'
@@ -20,8 +21,11 @@ import { requireExportReason } from '@/repo/exportReason'
  *
  * This is identifying care-record data, not the pseudonymized research export
  * (`researchExport.ts`): it requires the `data:export` permission before any read and is audited
- * via `logAccess`. Merge aliases are not swept — each resource carries exactly `patientId`, so the
- * bundle stays referentially coherent (see `buildPatientBundle`).
+ * via `logAccess`.
+ *
+ * A record that absorbed duplicates leaves whole, as the chart shows it: a merge never moves a row,
+ * so every read scans the merged set (`mergedAliasIds`) and each resource is handed over under the
+ * surviving patient, which keeps the bundle self-consistent.
  */
 
 export interface FhirExportContext {
@@ -63,6 +67,11 @@ export async function exportPatientFhir(
   const patient = await repos.patients.get(patientId)
   if (!patient) throw new Error(`Record not found: ${patientId}`)
 
+  const aliasIds = await mergedAliasIds(db, patientId)
+  /** Rows of the merged set, all under the patient this bundle is about. */
+  const ofThisPatient = async <T extends { patientId?: string }>(rows: Promise<T[]>): Promise<T[]> =>
+    (await rows).map((row) => (row.patientId === patientId ? row : { ...row, patientId }))
+
   // `patientId` stays cleartext (hence the index), but clinical content — encounter `type`,
   // observation `value`, report `narrative` — lives only in the `enc` envelope, so each table is
   // reopened via its repository rather than read raw.
@@ -86,28 +95,26 @@ export async function exportPatientFhir(
     forms,
     mother,
   ] = await Promise.all([
-    hydrateByPatient(db.pregnancies, patientId, repos.pregnancies),
-    hydrateByPatient(db.encounters, patientId, repos.encounters),
-    hydrateByPatient(db.observations, patientId, repos.observations),
-    listPatientAllergies(db, repos, patientId),
-    hydrateByPatient(db.clinicalReports, patientId, repos.reports),
-    hydrateByPatient(db.attachments, patientId, repos.attachments),
-    hydrateByPatient(db.appointments, patientId, repos.appointments),
-    hydrateByPatient(db.invoices, patientId, repos.invoices),
-    hydrateByPatient(db.procedures, patientId, repos.procedures),
+    ofThisPatient(hydrateByPatient(db.pregnancies, aliasIds, repos.pregnancies)),
+    ofThisPatient(hydrateByPatient(db.encounters, aliasIds, repos.encounters)),
+    ofThisPatient(hydrateByPatient(db.observations, aliasIds, repos.observations)),
+    ofThisPatient(listPatientAllergies(db, repos, patientId)),
+    ofThisPatient(hydrateByPatient(db.clinicalReports, aliasIds, repos.reports)),
+    ofThisPatient(hydrateByPatient(db.attachments, aliasIds, repos.attachments)),
+    ofThisPatient(hydrateByPatient(db.appointments, aliasIds, repos.appointments)),
+    ofThisPatient(hydrateByPatient(db.invoices, aliasIds, repos.invoices)),
+    ofThisPatient(hydrateByPatient(db.procedures, aliasIds, repos.procedures)),
     // Deliveries map to a Procedure entry in the bundle.
-    hydrateByPatient(db.deliveries, patientId, repos.deliveries),
-    hydrateByPatient(db.immunizations, patientId, repos.immunizations),
-    hydrateByPatient(db.conditions, patientId, repos.conditions),
-    hydrateByPatient(db.prescriptions, patientId, repos.prescriptions),
-    hydrateByPatient(db.medicationStatements, patientId, repos.medicationStatements),
-    hydratePatientStockDispenses(db, repos, patientId),
-    // listPatientConsents unions merge aliases so a refusal recorded on an absorbed duplicate
-    // still surfaces; patientId is remapped onto the survivor below for a self-consistent bundle.
-    listPatientConsents(db, repos, patientId),
+    ofThisPatient(hydrateByPatient(db.deliveries, aliasIds, repos.deliveries)),
+    ofThisPatient(hydrateByPatient(db.immunizations, aliasIds, repos.immunizations)),
+    ofThisPatient(hydrateByPatient(db.conditions, aliasIds, repos.conditions)),
+    ofThisPatient(hydrateByPatient(db.prescriptions, aliasIds, repos.prescriptions)),
+    ofThisPatient(hydrateByPatient(db.medicationStatements, aliasIds, repos.medicationStatements)),
+    ofThisPatient(hydratePatientStockDispenses(db, repos, aliasIds)),
+    ofThisPatient(listPatientConsents(db, repos, patientId)),
     // Each response embeds the frozen FormDefinition for its (code, version), not the current
     // catalogue, so a QuestionnaireResponse always matches the questions it was answered against.
-    hydratePatientForms(db, repos, patientId),
+    hydratePatientForms(db, repos, aliasIds),
     // Only the forward link (child → mother) is projected as a RelatedPerson; a consumer
     // reconstructs siblings from each child's own entry.
     resolveMother(repos, patient),
@@ -138,12 +145,7 @@ export async function exportPatientFhir(
   prescriptions.sort((a, b) => cmp(a.prescribedAt, b.prescribedAt) || cmp(a.id, b.id))
   medicationStatements.sort((a, b) => cmp(a.recordedAt, b.recordedAt) || cmp(a.id, b.id))
   stockMovements.sort((a, b) => cmp(a.at, b.at) || cmp(a.id, b.id))
-  // Remap absorbed-alias consents onto the chart patient so Patient/Consent refs stay coherent
-  // (merge never repoints rows). Resource ids and the append-only chain stay intact.
-  const chartConsents: Consent[] = consents.map((c) =>
-    c.patientId === patientId ? c : { ...c, patientId },
-  )
-  chartConsents.sort((a, b) => cmp(a.effectiveDate, b.effectiveDate) || cmp(a.id, b.id))
+  consents.sort((a, b) => cmp(a.effectiveDate, b.effectiveDate) || cmp(a.id, b.id))
   forms.sort((a, b) => cmp(a.response.id, b.response.id))
 
   // ICD-10 diagnosis candidates are withheld from this export until clinically validated; local
@@ -165,8 +167,8 @@ export async function exportPatientFhir(
     prescriptions,
     medicationStatements,
     stockMovements,
-    consents: chartConsents,
-    forms,
+    consents,
+    forms: forms.map((f) => ({ ...f, response: { ...f.response, patientId } })),
     mother,
   })
   const diagnosisCodesWithheld = disclose
@@ -214,12 +216,15 @@ function cmp(a: string, b: string): number {
  */
 async function hydrateByPatient<T extends object>(
   table: {
-    where(index: string): { equals(key: [number, string]): { toArray(): Promise<T[]> } }
+    where(index: string): { anyOf(keys: [number, string][]): { toArray(): Promise<T[]> } }
   },
-  patientId: string,
+  patientIds: readonly string[],
   repo: { hydrateRows(rows: readonly T[]): Promise<T[]> },
 ): Promise<T[]> {
-  const rows = await table.where('[del+patientId]').equals([0, patientId]).toArray()
+  const rows = await table
+    .where('[del+patientId]')
+    .anyOf(patientIds.map((id): [number, string] => [0, id]))
+    .toArray()
   return repo.hydrateRows(rows)
 }
 
@@ -232,11 +237,11 @@ async function hydrateByPatient<T extends object>(
 async function hydratePatientStockDispenses(
   db: KenelafiaDB,
   repos: Repositories,
-  patientId: string,
+  patientIds: readonly string[],
 ): Promise<StockMovement[]> {
   const rows = await db.stockMovements
     .where('patientId')
-    .equals(patientId)
+    .anyOf(patientIds)
     .filter((r) => r.del === 0)
     .toArray()
   return (await repos.stockMovements.hydrateRows(rows)).filter((m) => m.type === 'dispense')
@@ -254,11 +259,11 @@ async function hydratePatientStockDispenses(
 async function hydratePatientForms(
   db: KenelafiaDB,
   repos: Repositories,
-  patientId: string,
+  patientIds: readonly string[],
 ): Promise<{ response: FormResponse; definition: FormDefinition }[]> {
   const rows = await db.formResponses
     .where('patientId')
-    .equals(patientId)
+    .anyOf(patientIds)
     .filter((r) => r.del === 0)
     .toArray()
   const definitionByVersion = new Map<string, FormDefinition>()

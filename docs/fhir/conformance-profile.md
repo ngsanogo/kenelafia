@@ -41,8 +41,8 @@ The two names are `IG_PROFILE_NAME` in `namespace.ts`.
 
 | Profile | Builder | `meta.profile` | Contents |
 | --- | --- | --- | --- |
-| Complete patient chart | `buildPatientBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/patient-record-bundle|0.1.5` | The canonical record for one patient: demographics, pregnancies, visits, observations, problems, acts, deliveries, immunisations, documents, scheduling, billing, medication circuit, consent history, and filled forms |
-| ANC visit | `buildEncounterBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/cpn-encounter-bundle|0.1.5` | "1 antenatal visit = 1 bundle": the `Encounter` and its `Observation`s (+ optionally the upstream `Patient`/`EpisodeOfCare`) |
+| Complete patient chart | `buildPatientBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/patient-record-bundle|0.1.6` | The canonical record for one patient, duplicates merged into it included (every resource is under the surviving `Patient`): demographics, pregnancies, visits, observations, problems, acts, deliveries, immunisations, documents, scheduling, billing, medication circuit, consent history, and filled forms |
+| ANC visit | `buildEncounterBundle` | `https://ngsanogo.github.io/kenelafia/fhir/CodeSystem/local/ig/cpn-encounter-bundle|0.1.6` | "1 antenatal visit = 1 bundle": the `Encounter` and its `Observation`s (+ optionally the upstream `Patient`/`EpisodeOfCare`) |
 
 Both are FHIR R4 **transaction** Bundles whose entries are idempotent `PUT` by stable client UUID (no
 placeholder resolution). Structural references (patient / visit / pregnancy) must resolve **inside**
@@ -99,7 +99,7 @@ appear when the source record holds them.
 | `Condition` | `id`, `clinicalStatus`, `code`, `subject`, `category`, `recordedDate` |
 | `Procedure` | `id`, `status`, `code`, `subject`, and a performed time — `performedDateTime` for a performed act, `performedPeriod` (labour onset → birth) for a delivery |
 | `Immunization` | `id`, `status`, `vaccineCode`, `patient`, `occurrenceDateTime`, `primarySource` |
-| `AllergyIntolerance` | `id`, `patient`, `code` |
+| `AllergyIntolerance` | `id`, `patient`, `code`, `clinicalStatus`, `verificationStatus` |
 | `MedicationRequest` | `id`, `status`, `intent`, `medicationCodeableConcept`, `subject`, `authoredOn`, `dosageInstruction` |
 | `MedicationDispense` | `id`, `status`, `medicationCodeableConcept`, `subject`, `authorizingPrescription`, `quantity`, `whenHandedOver` |
 | `MedicationStatement` | `id`, `status`, `category` (local source code: self-medication, traditional, other-prescriber), `medicationCodeableConcept`, `subject`, `dateAsserted` |
@@ -110,6 +110,18 @@ appear when the source record holds them.
 | `Invoice` | `id`, `identifier`, `status`, `subject`, `date`, `lineItem`, `totalGross` |
 | `Questionnaire` | `id` (`<code>-<version>`), `url`, `version`, `name`, `title`, `status`, `item` |
 | `QuestionnaireResponse` | `id`, `status`, `subject`, `encounter`, `authored`, `questionnaire` (fragment ref to the contained snapshot), `contained` (the frozen `Questionnaire`), `item` |
+
+### Birth dates and allergies
+
+`Patient.birthDate` carries the precision the record was given: a full date, a year and a month
+(`1994-05`), or a year alone (`1990`) when only the year or an estimated age is known. The record's own
+completed date is never sent.
+
+`AllergyIntolerance.category` is absent when the record's category is `other`, which FHIR's closed list
+does not have. An allergy the record holds only as free text (the identity form, not the coded list)
+leaves on the patient export as an `AllergyIntolerance` of its own, `unconfirmed`, with the text as
+`code.text` and no coding; it is left out when a coded active allergy already says the same. The server
+read API does not carry it.
 
 ### Revised prescriptions (`MedicationRequest`)
 

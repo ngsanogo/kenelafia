@@ -149,6 +149,8 @@ describe('fhir projectors', () => {
       text: 'Penicillin',
     })
     expect(fhir.category).toEqual(['medication'])
+    const [other] = projectEntityToFhir('AllergyIntolerance', { ...allergy, category: 'other' })
+    expect(other).not.toHaveProperty('category')
     expect(fhir.recordedDate).toBe(allergy.recordedAt)
     expect(fhir.encounter).toEqual({ reference: 'Encounter/e1' })
     expect(fhir.patient).toEqual({ reference: 'Patient/p1' })
