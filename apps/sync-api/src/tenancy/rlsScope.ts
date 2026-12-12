@@ -110,7 +110,7 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
   },
   {
     file: 'facility/service/users.ts',
-    fn: 'insertBootstrapNote',
+    fn: 'provisionFirstAdministrator',
     tables: ['site_bootstrap_admins'],
     reason:
       'the platform and the local demo record the person they provisioned, in one place; the tenant ' +

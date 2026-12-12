@@ -192,29 +192,9 @@ export async function readFacilityUserRole(
 }
 
 /**
- * The platform's note of whom it provisioned: the person, not a second password or role.
- * The caller is the owner. The tenant role holds nothing on this table.
- */
-async function insertBootstrapNote(
-  client: pg.PoolClient,
-  siteId: string,
-  admin: { userId: string; username: string; name: string },
-): Promise<void> {
-  await client.query(
-    `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
-     VALUES ($1, $2, $3, $4)`,
-    [siteId, admin.userId, admin.name, admin.username],
-  )
-}
-
-/**
- * Platform provisioning path: the FIRST administrator of a brand-new site. The caller holds the
- * operator's transaction and runs this under the new site's tenant (`asTenant`), so the account
- * row is checked by RLS like every other.
- */
-/**
- * The first administrator: the platform's note, then the account under the tenant.
- * `after` runs in that tenant, for a side row the demo grants itself.
+ * The first administrator: the platform's note of the person (owner connection; the tenant role
+ * holds nothing on that table), then the account under the tenant. `after` runs there, for a side
+ * row the demo grants itself.
  */
 export async function provisionFirstAdministrator(
   client: pg.PoolClient,
@@ -228,7 +208,10 @@ export async function provisionFirstAdministrator(
   },
   after?: (tenant: pg.PoolClient) => Promise<void>,
 ): Promise<void> {
-  await insertBootstrapNote(client, siteId, admin)
+  await client.query(
+    'INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username) VALUES ($1, $2, $3, $4)',
+    [siteId, admin.userId, admin.name, admin.username],
+  )
   await asTenant(client, siteId, async (tenant) => {
     await insertFacilityUserFromBootstrap(tenant, siteId, admin)
     if (after) await after(tenant)
