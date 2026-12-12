@@ -9,8 +9,17 @@ import {
 import { useMediaQuery } from '@/ui/common/useMediaQuery'
 
 /** Visit identity band plus clinical line — stays in view while filling the form. */
-export function EncounterPatientStrip({ rt, patient }: { rt: AppRuntime; patient: Patient }) {
-  const context = usePatientClinicalContext(rt, patient.id)
+export function EncounterPatientStrip({
+  rt,
+  patient,
+  changes,
+}: {
+  rt: AppRuntime
+  patient: Patient
+  /** Moves when the visit has written to the record what this band shows. */
+  changes?: number
+}) {
+  const context = usePatientClinicalContext(rt, patient.id, changes)
   const wide = useMediaQuery('(min-width: 40rem)', true)
   const clinicalLine = (
     <PatientClinicalContextLine patient={patient} state={context} embeddedInBand={wide} />

@@ -15,7 +15,7 @@ import { recordCondition } from '@/repo/conditions'
 import * as allergiesRepo from '@/repo/allergies'
 import * as vitalsRepo from '@/repo/patientSummary'
 import { EncounterPatientStrip } from './EncounterPatientStrip'
-import { S } from '@/i18n'
+import { fmt, S } from '@/i18n'
 import type { Patient } from '@kenelafia/domain/entities'
 
 let dbCounter = 0
@@ -77,6 +77,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   cleanup()
+  vi.restoreAllMocks()
   db.close()
   await Dexie.delete(dbName)
 })
@@ -121,7 +122,6 @@ describe('EncounterPatientStrip', () => {
     expect(alert).toHaveTextContent(S.patient.stripAllergyUnreadable)
     // Not the ordinary allergy flag, whose absence would read as "no known allergy".
     expect(screen.queryByText(S.patient.flagAllergy)).toBeNull()
-    vi.restoreAllMocks()
   })
 
   it('still shows the free-text allergy summary when the STRUCTURED read fails', async () => {
@@ -135,7 +135,6 @@ describe('EncounterPatientStrip', () => {
     expect(await screen.findByText(S.patient.flagAllergy)).toBeInTheDocument()
     expect(screen.getByText(/Pénicilline/)).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(S.patient.stripAllergyUnreadable)
-    vi.restoreAllMocks()
   })
 
   it('keeps the rest of the strip when ONE read fails', async () => {
@@ -147,7 +146,6 @@ describe('EncounterPatientStrip', () => {
     await screen.findByText(/HTA chronique/i)
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(S.patient.stripIncomplete)
-    vi.restoreAllMocks()
   })
 
   it('shows no alert at all when every read succeeds', async () => {
@@ -159,7 +157,76 @@ describe('EncounterPatientStrip', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('limits the history to three items', async () => {
+  async function recordAllergies(...labels: string[]) {
+    for (const customLabel of labels) {
+      await allergiesRepo.recordAllergy(
+        db,
+        repos,
+        { patientId: patient.id, allergenCode: 'AUTRE', customLabel },
+        ctx,
+      )
+    }
+  }
+  /** The entries of one group, once every read has answered: the free text shows before them. */
+  async function named(label: string) {
+    await waitFor(() => {
+      expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
+    })
+    return within(screen.getByRole('list', { name: label }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.replace(/,$/, ''))
+  }
+
+  it('names every allergy, however many there are', async () => {
+    await recordAllergies('Pénicilline', 'Aspirine', 'Latex', 'Arachide', 'Iode')
+    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    expect((await named(S.patient.allergies)).sort()).toEqual([
+      'Arachide',
+      'Aspirine',
+      'Iode',
+      'Latex',
+      'Pénicilline',
+    ])
+  })
+
+  it('keeps the allergy typed as free text beside the structured ones', async () => {
+    await recordAllergies('Latex')
+    const withSummary = { ...patient, allergiesSummary: 'Pénicilline (choc)' }
+    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={withSummary} />)
+    expect(await named(S.patient.allergies)).toEqual(['Latex', 'Pénicilline (choc)'])
+  })
+
+  it('does not say the same allergy twice', async () => {
+    await recordAllergies('Pénicilline')
+    const withSummary = { ...patient, allergiesSummary: ' pénicilline ' }
+    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={withSummary} />)
+    expect(await named(S.patient.allergies)).toEqual(['Pénicilline'])
+  })
+
+  it('never shows one patient’s allergies under another’s name, even after a late read', async () => {
+    await recordAllergies('Pénicilline')
+    const child = { ...patient, id: 'child', given: ['Issa'] }
+    const read = allergiesRepo.listActivePatientAllergies
+    let answerLate = () => {}
+    vi.spyOn(allergiesRepo, 'listActivePatientAllergies').mockImplementation(async (d, r, id) => {
+      const rows = await read(d, r, id)
+      if (id === patient.id) await new Promise<void>((resolve) => (answerLate = resolve))
+      return rows
+    })
+    const rt = { db, repos } as never
+    const { rerender } = render(<EncounterPatientStrip rt={rt} patient={patient} />)
+    await waitFor(() => expect(allergiesRepo.listActivePatientAllergies).toHaveBeenCalledTimes(1))
+    rerender(<EncounterPatientStrip rt={rt} patient={child} />)
+    await waitFor(() => {
+      expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
+    })
+    answerLate()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Issa/)
+    expect(screen.queryByText(/Pénicilline/)).toBeNull()
+  })
+
+  it('limits the history to three items, and says how many more there are', async () => {
     await recordHistory(
       'atcd-medicaux-codes',
       ['HTA_CHRONIQUE', 'DIABETE', 'ASTHME', 'VIH'],
@@ -172,7 +239,8 @@ describe('EncounterPatientStrip', () => {
     const items = within(screen.getByRole('list', { name: S.history.stripPrefix })).getAllByRole(
       'listitem',
     )
-    expect(items).toHaveLength(3)
+    expect(items).toHaveLength(4)
+    expect(items[3]).toHaveTextContent(fmt(S.worklist.andMore, { n: 1 }))
   })
 
   it('shows curated active problems, not bare visit diagnoses', async () => {

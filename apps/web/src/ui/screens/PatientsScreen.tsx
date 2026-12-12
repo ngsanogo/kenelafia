@@ -193,7 +193,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
             openEncounterFromTimeline(entry, patient, preg ?? undefined),
           )
         }}
-        clinical={(patient) => (
+        clinical={(patient, onRecordChanged) => (
           <div className="flex flex-col gap-8">
             <ClinicalProgramsSection
               rt={rt}
@@ -210,6 +210,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
               session={session}
               patient={patient}
               depth="summary"
+              onChanged={onRecordChanged}
               onOpenEncounter={(encounter, pregnancy) =>
                 setView({
                   name: 'encounter',
@@ -222,12 +223,13 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
             />
           </div>
         )}
-        pregnancyDossier={(patient) => (
+        pregnancyDossier={(patient, onRecordChanged) => (
           <PregnancySection
             rt={rt}
             session={session}
             patient={patient}
             depth="full"
+            onChanged={onRecordChanged}
             onOpenEncounter={(encounter, pregnancy) =>
               setView({
                 name: 'encounter',

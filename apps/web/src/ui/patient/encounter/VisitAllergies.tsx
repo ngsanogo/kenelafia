@@ -20,6 +20,7 @@ export function VisitAllergies({
   patientId,
   encounterId,
   freeText,
+  onChanged,
   field,
 }: {
   rt: AppRuntime
@@ -27,6 +28,8 @@ export function VisitAllergies({
   patientId: string
   encounterId: string
   freeText: unknown
+  /** The allergy list was written. */
+  onChanged: () => void
   field: ReactNode
 }) {
   const [suggestion, setSuggestion] = useState<{ text: string; key: number } | undefined>()
@@ -46,7 +49,10 @@ export function VisitAllergies({
         patientId={patientId}
         encounterId={encounterId}
         suggestion={suggestion}
-        onChanged={() => void reload()}
+        onChanged={() => {
+          void reload()
+          onChanged()
+        }}
       />
       {field}
       {unlisted ? (

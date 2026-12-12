@@ -1278,7 +1278,7 @@ export const fr = {
     immunizationOverdue: '{n} dose(s) en retard · plus ancienne attendue le {date}',
     empty: 'Rien à relancer pour le moment.',
     scheduledFor: 'prévu le',
-    andMore: '+ {n} autres',
+    andMore: 'et {n} de plus',
     contactReached: 'Jointe',
     contactNoAnswer: 'Sans réponse',
     recallSms: 'Rappel SMS',
@@ -3936,6 +3936,9 @@ export const fr = {
     issueFailed: 'L’ordonnance n’a pas pu être enregistrée. Vos lignes sont conservées : réessayez.',
     safetyBlockedAtIssue:
       'Le contrôle de sécurité a trouvé un blocage au moment d’émettre : relisez les alertes et saisissez un motif pour passer outre.',
+    /** An allergy the identity form holds as free text: no drug is checked against it. */
+    safetyFreeTextAllergy:
+      'Allergie notée en texte libre : « {allergy} ». L’ordonnance n’est pas croisée avec elle. Enregistrez-la dans la liste des allergies du dossier pour qu’elle le soit.',
     safetyReadAllergiesFailed:
       'Les allergies de ce patient n’ont pas pu être lues : l’ordonnance ne peut pas être croisée avec elles.',
     safetyReadWeightFailed:

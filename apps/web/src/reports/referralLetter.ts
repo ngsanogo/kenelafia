@@ -1,6 +1,7 @@
 import type { AllergyIntolerance, ClinicalReportPurpose, Prescription } from '@kenelafia/domain/entities'
 import { isPrescribableLine } from '@kenelafia/domain/prescription'
 import type { PatientProblem } from '@/repo/patientProblems'
+import { unlistedAllergySummary } from '@/clinical/allergySummary'
 import type { ReportLetter } from './consultationReport'
 
 /**
@@ -14,6 +15,8 @@ export interface ReportLetterInput {
   recipient: string
   /** Active allergies (`listActivePatientAllergies`). */
   allergies: readonly AllergyIntolerance[]
+  /** The identity form's free-text allergies: carried when the list above does not say them. */
+  allergiesSummary?: string
   /** Current treatments (`listPatientCurrentPrescriptions`). */
   prescriptions: readonly Prescription[]
   /**
@@ -36,9 +39,9 @@ export function buildReportLetter(input: ReportLetterInput): ReportLetter | unde
     purpose: input.purpose,
     recipient: input.recipient.trim(),
     allergies: unique(
-      input.allergies.map((a) =>
-        a.reaction?.trim() ? `${a.allergenLabel} — ${a.reaction.trim()}` : a.allergenLabel,
-      ),
+      input.allergies
+        .map((a) => (a.reaction?.trim() ? `${a.allergenLabel} — ${a.reaction.trim()}` : a.allergenLabel))
+        .concat(unlistedAllergySummary(input, input.allergies) ?? []),
     ),
     treatments: unique(
       input.prescriptions

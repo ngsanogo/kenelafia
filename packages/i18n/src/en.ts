@@ -1198,7 +1198,7 @@ export const worklist: Strings['worklist'] = {
   immunizationOverdue: '{n} overdue dose(s) · oldest due on {date}',
   empty: 'Nothing to follow up right now.',
   scheduledFor: 'scheduled for',
-  andMore: '+ {n} more',
+  andMore: 'and {n} more',
   contactReached: 'Reached',
   contactNoAnswer: 'No answer',
   recallSms: 'Text a recall',
@@ -3842,6 +3842,8 @@ export const prescription: Strings['prescription'] = {
   issueFailed: 'The prescription could not be saved. Your lines are kept: try again.',
   safetyBlockedAtIssue:
     'The safety check found a block when issuing: review the alerts and enter a reason to override.',
+  safetyFreeTextAllergy:
+    'Allergy noted as free text: “{allergy}”. The prescription is not checked against it. Record it in the chart’s allergy list to have it checked.',
   safetyReadAllergiesFailed:
     'This patient’s allergies could not be read: the prescription cannot be checked against them.',
   safetyReadWeightFailed:

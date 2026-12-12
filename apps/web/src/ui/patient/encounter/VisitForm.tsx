@@ -130,6 +130,8 @@ export function VisitForm({
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const confirm = useConfirm()
   const [loaded, setLoaded] = useState(false)
+  /** Moves when this visit writes to the record what the identity band shows. */
+  const [bandChanges, setBandChanges] = useState(0)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [plausibilityConfirm, setPlausibilityConfirm] = useState(false)
@@ -740,7 +742,7 @@ export function VisitForm({
         <ArrowLeft size={16} aria-hidden /> {S.common.back}
       </Button>
       {/* A direct child of the page column: the band stays sticky over the whole visit. */}
-      <EncounterPatientStrip rt={rt} patient={patient} />
+      <EncounterPatientStrip rt={rt} patient={patient} changes={bandChanges} />
 
       <EncounterHeader
         encounter={{ ...liveEncounter, sensitive }}
@@ -802,6 +804,7 @@ export function VisitForm({
                 patientId={patient.id}
                 encounterId={liveEncounter.id}
                 freeText={answers[item.linkId]}
+                onChanged={() => setBandChanges((n) => n + 1)}
                 field={field}
               />
             ) : undefined

@@ -4,7 +4,6 @@ import type { Patient } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { ClinicalTimelineEntry } from '@/repo/clinicalTimeline'
 import type { UnifiedTimelineTarget } from '@/repo/unifiedClinicalTimeline'
-import { countActivePatientAllergies } from '@/repo/allergies'
 import { Alert } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { PatientAllergiesPanel } from '../PatientAllergiesPanel'
@@ -21,7 +20,7 @@ export function PatientDetailResumeTab({
   site,
   patient,
   clinical,
-  onAllergyCountChange,
+  onRecordChanged,
   onOpenEncounter,
   onNavigateTarget,
 }: {
@@ -29,8 +28,9 @@ export function PatientDetailResumeTab({
   session: Session
   site: SiteSingleton
   patient: Patient
-  clinical?: (p: Patient) => React.ReactNode
-  onAllergyCountChange: (n: number) => void
+  clinical?: (p: Patient, onRecordChanged: () => void) => React.ReactNode
+  /** A panel wrote what the identity band shows. */
+  onRecordChanged: () => void
   onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
   onNavigateTarget: (target: UnifiedTimelineTarget) => void
 }) {
@@ -51,9 +51,7 @@ export function PatientDetailResumeTab({
           rt={rt}
           session={session}
           patientId={patient.id}
-          onChanged={() => {
-            void countActivePatientAllergies(rt.db, rt.repos, patient.id).then(onAllergyCountChange)
-          }}
+          onChanged={onRecordChanged}
         />
       ) : null}
       {sessionCan(session, 'clinical:read') ? (
@@ -62,7 +60,7 @@ export function PatientDetailResumeTab({
       <PatientSummaryBanner rt={rt} patient={patient} />
       {/* Visit launcher on the overview: the clinician sees who the person is, then starts care
           without hunting a second tab. Header "Démarrer" scrolls here. */}
-      {clinical ? <div id={VISIT_LAUNCHER_ID}>{clinical(patient)}</div> : null}
+      {clinical ? <div id={VISIT_LAUNCHER_ID}>{clinical(patient, onRecordChanged)}</div> : null}
       {sessionCan(session, 'clinical:read') ? (
         <ClinicalTimeline
           rt={rt}

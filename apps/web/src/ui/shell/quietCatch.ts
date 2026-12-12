@@ -9,9 +9,9 @@ import { warnFailure } from '@/telemetry/consoleSafe'
  * - workspace list / touch (shell housekeeping)
  * - sync status refresh (banner has its own path)
  * - settings foundations HLC probe (non-clinical chrome)
- * - patient **header badges** only (allergy / billing counts) — soft-fail
- *   counters, never invent a second error surface on the chart header. The pregnancy flag is
- *   NOT quiet: its read shares the obstetric tab decision (`present` / `absent` / `unreadable`).
+ * - the patient chart's **billing badge** — a soft-fail counter, never a second error surface on
+ *   the chart header. The allergy and pregnancy flags are NOT quiet: the identity band says when
+ *   their read failed (`usePatientClinicalContext`).
  *
  * Enforced by `quietCatch.allowlist.test.ts` (source scan). Adding a call site requires adding
  * the context string here with a review comment, or fixing the caller to surface UI state.
@@ -22,7 +22,6 @@ export const QUIET_CATCH_ALLOWLIST = [
   'sync.refreshStatus',
   'settings.foundations.hlc',
   'patient.billingBadge',
-  'patient.allergyBadge',
 ] as const
 
 export type QuietCatchContext = (typeof QUIET_CATCH_ALLOWLIST)[number]
@@ -39,7 +38,7 @@ export function quietCatch(context: QuietCatchContext): (err: unknown) => void {
       errorName: err instanceof Error ? err.name : 'Error',
     })
     // `context` comes from the closed allowlist above, so the production line is scope + bucketed
-    // error name and nothing else. Two of those contexts are patient badges: an exception raised
+    // error name and nothing else. One of those contexts is a patient badge: an exception raised
     // while reading a chart can quote it, and this console is shared.
     warnFailure(`quiet.${context}`, err)
   }

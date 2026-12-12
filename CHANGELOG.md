@@ -17,6 +17,13 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 - A medicine handed over before its prescription was cancelled stays at the till until it is billed.
   It used to leave the queue with the prescription.
+- The band that names the patient lists every allergy, where it stopped at three without saying so, and
+  keeps the one typed as free text beside the coded ones. It follows what is written on the same
+  screen: an allergy noted during the visit shows at once. Opening another patient's chart never shows
+  the previous one's allergies while it loads.
+- A referral letter carries the allergy the record holds only as free text. It used to leave it out.
+- The prescription form names the patient's allergies, and says when one is free text that no medicine
+  is checked against.
 - A treatment the pharmacy has handed over in full stays a current treatment until its course ends:
   the interaction check, the chart summary, the reconciliation and referral letters no longer drop it.
 - A facility that runs the record without the agenda can finish a visit that carries a next date,
