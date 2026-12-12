@@ -7,7 +7,12 @@ import { requirePayloadKeyring } from '../config.js'
 import { encryptPayload } from '../crypto/payloadCrypto.js'
 import { createPool, databaseUrl, runMigrations } from '../db/db.js'
 import { requireDatabase } from '../test/support.js'
-import { seedBookableClinician, storeIndexedAppointment, utcDayAt } from '../test/bookingFixture.js'
+import {
+  bookableSiteConfig,
+  seedBookableClinician,
+  storeIndexedAppointment,
+  utcDayAt,
+} from '../test/bookingFixture.js'
 import { ECOSYSTEM_SESSION_HEADER, mintEcosystemSession } from './session.js'
 
 const TEST_DB = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? databaseUrl()
@@ -34,8 +39,8 @@ describe('the account lists its appointments across establishments', () => {
     patientId = randomUUID()
     await pool.query(
       `INSERT INTO sites (id, name, code_prefix, status, verified_at, config)
-       VALUES ($1, 'Cabinet Compte', 'ACC', 'active', now(), '{"timeZone":"UTC"}')`,
-      [siteId],
+       VALUES ($1, 'Cabinet Compte', 'ACC', 'active', now(), $2::jsonb)`,
+      [siteId, JSON.stringify(bookableSiteConfig())],
     )
     await pool.query(
       `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)
