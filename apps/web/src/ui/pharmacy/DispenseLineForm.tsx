@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button, Field, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
@@ -37,12 +37,11 @@ export function DispenseLineForm({
   onError: (msg: string) => void
 }) {
   const rem = remainingQuantity(line)
-  const defaultStockId = useMemo(() => {
-    const matched = pickStockItemIdForMedicationLabel(formatMedicationLabel(line), stockItems)
-    if (matched && stockOptions.some((o) => o.key === matched)) return matched
-    return stockOptions[0]?.key ?? ''
-  }, [line, stockItems, stockOptions])
-  const [stockItemId, setStockItemId] = useState(defaultStockId)
+  // Only an item that carries the prescribed label is proposed. Any other would be a medicine nobody
+  // chose, one click away from being handed over: the pharmacist picks it.
+  const [stockItemId, setStockItemId] = useState(
+    () => pickStockItemIdForMedicationLabel(formatMedicationLabel(line), stockItems) ?? '',
+  )
   const [qty, setQty] = useState(rem != null ? String(rem) : '1')
   const [busy, setBusy] = useState(false)
 
