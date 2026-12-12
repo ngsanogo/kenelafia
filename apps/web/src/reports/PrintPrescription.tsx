@@ -1,9 +1,10 @@
 import { PrintDocument } from './PrintDocument'
 import { PrintHandSignature } from './PrintHandSignature'
-import { S, fmt } from '@/i18n'
-import type { MedicationLine, Patient, Prescription } from '@kenelafia/domain/entities'
+import { S } from '@/i18n'
+import type { Patient, Prescription } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { birthLine, formatPatientName, genderLabel } from '@/ui/patient/patientLabels'
+import { medicationDetails } from '@/ui/patient/prescriptionText'
 import { formatMedicationLabel } from '@kenelafia/domain/prescription'
 
 /**
@@ -68,7 +69,7 @@ export function PrintPrescription({
               {i + 1}. {formatMedicationLabel(line)}
             </p>
             <p className="mt-1 text-sm">{line.dosage}</p>
-            <p className="mt-1 text-xs text-[#5c635e]">{metaLine(line)}</p>
+            <p className="mt-1 text-xs text-[#5c635e]">{medicationDetails(line)}</p>
             {line.instructions ? (
               <p className="mt-1 text-xs italic text-[#5c635e]">{line.instructions}</p>
             ) : null}
@@ -77,25 +78,4 @@ export function PrintPrescription({
       </ol>
     </PrintDocument>
   )
-}
-
-function metaLine(line: MedicationLine): string {
-  const T = S.prescription
-  const parts: string[] = []
-  if (line.route) parts.push(T.routes[line.route])
-  if (line.frequency?.trim()) parts.push(line.frequency.trim())
-  if (typeof line.durationDays === 'number' && line.durationDays > 0) {
-    parts.push(`${line.durationDays} ${T.durationUnit}`)
-  }
-  if (typeof line.quantity === 'number' && line.quantity > 0) {
-    parts.push(`${T.qtyShort} ${line.quantity}`)
-  }
-  if (line.asNeeded) {
-    parts.push(
-      line.asNeededReason
-        ? fmt(T.asNeededShortWithReason, { reason: line.asNeededReason })
-        : T.asNeededShort,
-    )
-  }
-  return parts.join(' · ')
 }

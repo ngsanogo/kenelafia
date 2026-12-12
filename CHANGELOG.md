@@ -50,6 +50,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
   those already recorded included.
 - The partogram refuses a dilation outside 0 to 10 cm, a descent outside 0 to 5, and a negative number,
   and asks for confirmation of a fetal heart rate outside 50 to 240, as a visit does.
+- A record opened to a clinician of another facility, and the patient's own account, name every medicine of
+  a prescription with its posology, frequency and duration. They named the first one only, above the
+  posologies of all. They also show what is taken outside the facility's prescriptions.
+- A prescription is said to be ongoing for as long as its course runs, there and in the chart. It read
+  "ongoing" years after a five-day course, and "dispensed" on the first day of a treatment handed over
+  in full.
 - A visit opens its fields once the band above them shows the patient's allergies and problems. The band
   used to arrive after the form and move the page: a list of diagnoses just opened closed again, and
   what was typed in it was lost.

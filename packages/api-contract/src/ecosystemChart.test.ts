@@ -185,3 +185,77 @@ describe('projectChartFacts: allergies', () => {
     expect(shareableFacts(facts).map((fact) => fact.entityId)).toEqual(['a', PATIENT])
   })
 })
+
+describe('projectChartFacts: medicines', () => {
+  const rx = (lines: unknown[]) => ({
+    id: 'rx',
+    kind: 'Prescription',
+    patientId: PATIENT,
+    prescribedAt: '2026-03-01T09:20:00.000Z',
+    status: 'active',
+    lines,
+  })
+  const amoxicillin = {
+    label: 'Amoxicilline 500 mg',
+    dosage: '1 gélule',
+    frequency: '3 fois par jour',
+    durationDays: 7,
+    quantity: 21,
+    route: 'oral',
+  }
+  const paracetamol = {
+    label: 'Paracétamol 1 g',
+    dosage: '1 comprimé',
+    asNeeded: true,
+    asNeededReason: 'si fièvre',
+    dispensedQuantity: 4,
+  }
+
+  it('names every medicine of a prescription, each beside its own posology', () => {
+    const [fact] = projectChartFacts([rx([amoxicillin, paracetamol])], PATIENT)
+    expect(fact.medicines).toEqual([
+      amoxicillin,
+      { label: 'Paracétamol 1 g', dosage: '1 comprimé', asNeeded: true, asNeededReason: 'si fièvre' },
+    ])
+    // What a workstation that does not read the list shows.
+    expect(fact.title).toBe('')
+    expect(fact.detail).toBe(
+      'Amoxicilline 500 mg (1 gélule, 3 fois par jour) · Paracétamol 1 g (1 comprimé)',
+    )
+  })
+
+  it('cuts none short, however many there are', () => {
+    const lines = Array.from({ length: 20 }, (_, i) => ({ label: `Médicament ${i}`, dosage: '1 cp/j' }))
+    const [fact] = projectChartFacts([rx(lines)], PATIENT)
+    expect(fact.medicines).toHaveLength(20)
+    expect(fact.detail).toContain('Médicament 19 (1 cp/j)')
+  })
+
+  it('names a line by its molecule and strength when it has no label', () => {
+    const [fact] = projectChartFacts(
+      [rx([{ dci: 'Fer', strength: '60 mg', dosage: '1 cp/j' }])],
+      PATIENT,
+    )
+    expect(fact).toMatchObject({ title: 'Fer 60 mg', detail: '1 cp/j' })
+  })
+
+  it('says what is taken outside the establishment’s prescriptions, but not an entry made in error', () => {
+    const taken = (id: string, status: string) => ({
+      id,
+      kind: 'MedicationStatement',
+      patientId: PATIENT,
+      recordedAt: '2026-03-01T09:30:00.000Z',
+      label: 'Warfarine',
+      dosage: '1 comprimé le soir',
+      status,
+    })
+    const facts = projectChartFacts(
+      [taken('a', 'active'), taken('b', 'stopped'), taken('c', 'entered-in-error')],
+      PATIENT,
+    )
+    expect(facts.map((f) => [f.entityId, f.kind, f.title, f.detail, f.status])).toEqual([
+      ['a', 'treatment', 'Warfarine', '1 comprimé le soir', 'active'],
+      ['b', 'treatment', 'Warfarine', '1 comprimé le soir', 'stopped'],
+    ])
+  })
+})
