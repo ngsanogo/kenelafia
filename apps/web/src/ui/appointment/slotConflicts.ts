@@ -6,7 +6,7 @@ import { getProgram } from '@/clinical/catalog'
 import { resolveMerged } from '@/repo/patients'
 import { bookingPatientName, pendingConflicts } from '@/booking/pendingBookings'
 import { S } from '@/i18n'
-import type { SlotConflictView } from './BookAppointmentModal'
+import type { SlotConflictView } from './useSlotConflicts'
 
 /**
  * Practitioner + resource appointments overlapping a target slot, resolved to display-ready views

@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, DateField, Field, ModalShell, NativeSelect } from '@/ui/common/primitives'
+import { useState } from 'react'
+import { ModalShell, NativeSelect } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { Appointment, User, VisitMotive } from '@kenelafia/domain/entities'
 import { resolveMotive } from '@/repo/visitMotives'
 import { userFacingError } from '@/ui/common/errorMessage'
-import { APPOINTMENT_DURATION_CHOICES } from '@kenelafia/domain/appointmentSlot'
 import {
   DEFAULT_APPOINTMENT_MINUTES,
   minutesBetween,
@@ -14,7 +13,8 @@ import {
 import { APPOINTMENT_TYPES, appointmentTypeDefaultMinutes } from '@kenelafia/domain/appointmentType'
 import { appointmentTypeLabel } from './appointmentLabels'
 import { roleLabel } from '@/auth/roleLabel'
-import type { SlotConflictView } from './BookAppointmentModal'
+import { DayAndTime, DurationSelect, RoomField, SlotFormEnd } from './SlotFields'
+import { useSlotConflicts, type FindSlotConflicts } from './useSlotConflicts'
 
 /** Everything the reschedule form collects — the new slot, its resources, and the bulk-or-unit choice. */
 export interface RescheduleDraft {
@@ -59,13 +59,7 @@ export function RescheduleAppointmentModal({
   onClose: () => void
   onSubmit: (draft: RescheduleDraft) => Promise<void>
   /** Finds practitioner AND resource clashes, EXCLUDING this appointment. Omitted = no warning. */
-  onFindConflicts?: (
-    date: string,
-    time: string,
-    practitionerId: string,
-    durationMinutes: number,
-    resourceId: string | undefined,
-  ) => Promise<SlotConflictView[]>
+  onFindConflicts?: FindSlotConflicts
 }) {
   const start = normalizeLocalDateTime(appointment.scheduledStart)
   const initialDuration = appointment.scheduledEnd
@@ -85,37 +79,17 @@ export function RescheduleAppointmentModal({
   const [wholeSeries, setWholeSeries] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [conflicts, setConflicts] = useState<SlotConflictView[]>([])
-  const [conflictCheckFailed, setConflictCheckFailed] = useState(false)
   const isSeries = Boolean(appointment.seriesId?.trim())
   const showPractitionerPicker = practitioners.length > 1
 
-  // Conflict search on each slot change (warn-never-block); `stale` guards an abandoned slot's late reply.
-  useEffect(() => {
-    if (!onFindConflicts || !date || !time) {
-      setConflicts([])
-      setConflictCheckFailed(false)
-      return
-    }
-    let stale = false
-    setConflictCheckFailed(false)
-    void onFindConflicts(date, time, practitionerId, durationMinutes, resourceId.trim() || undefined)
-      .then((found) => {
-        if (!stale) {
-          setConflicts(found)
-          setConflictCheckFailed(false)
-        }
-      })
-      .catch(() => {
-        if (!stale) {
-          setConflicts([])
-          setConflictCheckFailed(true)
-        }
-      })
-    return () => {
-      stale = true
-    }
-  }, [onFindConflicts, date, time, practitionerId, durationMinutes, resourceId])
+  const check = useSlotConflicts(
+    onFindConflicts,
+    date,
+    time,
+    practitionerId,
+    durationMinutes,
+    resourceId,
+  )
 
   return (
     <ModalShell
@@ -144,10 +118,7 @@ export function RescheduleAppointmentModal({
             .finally(() => setBusy(false))
         }}
       >
-        <div className="grid grid-cols-2 gap-3">
-          <DateField label={S.appointment.date} value={date} onChange={setDate} isRequired />
-          <Field label={S.appointment.time} value={time} onChange={setTime} type="time" isRequired />
-        </div>
+        <DayAndTime date={date} time={time} onDate={setDate} onTime={setTime} />
         <div className="grid grid-cols-2 gap-3">
           {motives.length > 0 ? (
             <NativeSelect
@@ -191,20 +162,7 @@ export function RescheduleAppointmentModal({
               ))}
             </NativeSelect>
           )}
-          <NativeSelect
-            label={S.appointment.duration}
-            value={String(durationMinutes)}
-            onChange={(e) => setDurationMinutes(Number(e.target.value))}
-          >
-            {/* A motive's length may lie off the usual choices: the list always holds it. */}
-            {[...new Set<number>([...APPOINTMENT_DURATION_CHOICES, durationMinutes])]
-              .sort((a, b) => a - b)
-              .map((m) => (
-                <option key={m} value={m}>
-                  {S.appointment.durationMinutes(m)}
-                </option>
-              ))}
-          </NativeSelect>
+          <DurationSelect value={durationMinutes} onChange={setDurationMinutes} />
         </div>
         {showPractitionerPicker ? (
           <NativeSelect
@@ -219,12 +177,7 @@ export function RescheduleAppointmentModal({
             ))}
           </NativeSelect>
         ) : null}
-        <Field
-          label={S.appointment.room}
-          value={resourceId}
-          onChange={setResourceId}
-          placeholder={S.appointment.roomPlaceholder}
-        />
+        <RoomField value={resourceId} onChange={setResourceId} />
         {isSeries ? (
           <div className="flex flex-col gap-2 rounded-md border border-line bg-fill p-3">
             <label className="flex items-center gap-2 text-sm text-ink">
@@ -241,37 +194,13 @@ export function RescheduleAppointmentModal({
             ) : null}
           </div>
         ) : null}
-        {conflictCheckFailed ? (
-          <Alert tone="warn" role="status">
-            {S.appointment.conflictCheckFailed}
-          </Alert>
-        ) : null}
-        {conflicts.length > 0 ? (
-          <Alert tone="warn" role="status">
-            <p className="font-medium">{S.appointment.conflictTitle(conflicts.length)}</p>
-            <ul className="mt-1 list-disc pl-4">
-              {conflicts.map((c, i) => (
-                <li key={`${c.time}-${i}`}>
-                  <span className="tabular-nums">{c.time}</span> — {c.label}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-sm">{S.appointment.conflictHint}</p>
-          </Alert>
-        ) : null}
-        {error ? (
-          <Alert tone="error" role="alert">
-            {error}
-          </Alert>
-        ) : null}
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" isPending={busy} className="flex-1">
-            {S.appointment.rescheduleConfirm}
-          </Button>
-          <Button type="button" variant="secondary" onPress={onClose}>
-            {S.common.cancel}
-          </Button>
-        </div>
+        <SlotFormEnd
+          check={check}
+          error={error}
+          busy={busy}
+          submitLabel={S.appointment.rescheduleConfirm}
+          onClose={onClose}
+        />
       </form>
     </ModalShell>
   )

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { RescheduleAppointmentModal, type RescheduleDraft } from './RescheduleAppointmentModal'
-import type { SlotConflictView } from './BookAppointmentModal'
+import type { SlotConflictView } from './useSlotConflicts'
 import type { Appointment, User, VisitMotive } from '@kenelafia/domain/entities'
 import { S } from '@/i18n'
 

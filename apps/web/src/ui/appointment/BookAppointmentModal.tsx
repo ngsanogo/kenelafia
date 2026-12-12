@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Button,
-  DateField,
-  Field,
-  ModalShell,
-  NativeSelect,
-  NumberInput,
-} from '@/ui/common/primitives'
+import { Alert, Button, Field, ModalShell, NativeSelect, NumberInput } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { todayLocalIso } from '@/core/clock'
 import type { ProgramDef } from '@kenelafia/domain/programs'
 import type { User, VisitMotive } from '@kenelafia/domain/entities'
 import type { OfferedSlot } from '@kenelafia/api-contract'
 import { userFacingError } from '@/ui/common/errorMessage'
-import { APPOINTMENT_DURATION_CHOICES } from '@kenelafia/domain/appointmentSlot'
 import { DEFAULT_APPOINTMENT_MINUTES } from '@kenelafia/api-contract'
 import {
   APPOINTMENT_TYPES,
@@ -29,14 +20,8 @@ import {
   type RecurrenceRule,
 } from '@kenelafia/domain/appointmentRecurrence'
 import { roleLabel } from '@/auth/roleLabel'
-
-/** An existing appointment overlapping the target slot, ready to display. */
-export interface SlotConflictView {
-  /** Wall-clock time "HH:mm" of the conflicting appointment. */
-  time: string
-  /** Who/what occupies the slot (patient name, program…). */
-  label: string
-}
+import { DayAndTime, DurationSelect, RoomField, SlotFormEnd } from './SlotFields'
+import { useSlotConflicts, type FindSlotConflicts } from './useSlotConflicts'
 
 /** Everything the booking form collects — a single object so recurrence rides along cleanly. */
 export interface BookAppointmentDraft {
@@ -99,13 +84,7 @@ export function BookAppointmentModal({
   onClose: () => void
   onSubmit: (draft: BookAppointmentDraft) => Promise<void>
   /** Finds practitioner AND resource appointments overlapping the slot. Omitted = no warning. */
-  onFindConflicts?: (
-    date: string,
-    time: string,
-    practitionerId: string,
-    durationMinutes: number,
-    resourceId: string | undefined,
-  ) => Promise<SlotConflictView[]>
+  onFindConflicts?: FindSlotConflicts
   /**
    * The facility's active motives. With at least one, the form books a motive — its
    * duration pre-filled — instead of a fixed visit type.
@@ -131,13 +110,6 @@ export function BookAppointmentModal({
   const [error, setError] = useState<string | null>(null)
   const [motiveId, setMotiveId] = useState<string>(defaultMotiveId ?? '')
   const [nextFreeNote, setNextFreeNote] = useState<string | null>(null)
-  const [conflicts, setConflicts] = useState<SlotConflictView[]>([])
-  /**
-   * Conflict lookup failed. Booking stays allowed (warn-never-block), but silently clearing
-   * conflicts would look like a free slot — fail-open on the one check that exists to prevent
-   * double-booking. Surface the failure so the clinician knows the warning is unavailable.
-   */
-  const [conflictCheckFailed, setConflictCheckFailed] = useState(false)
   // The picker shows whenever there is a choice to make, or a choice still to be made.
   const showPractitionerPicker = practitioners.length > 1 || practitionerId === ''
   // The motives this clinician takes: a motive kept to some clinicians is offered to them only.
@@ -145,11 +117,6 @@ export function BookAppointmentModal({
     (m) => !m.practitionerIds?.length || m.practitionerIds.includes(practitionerId),
   )
   const motive = bookable.find((m) => m.id === motiveId) ?? bookable[0]
-  // A motive fixes the duration; the duration list always holds it, even off the usual choices.
-  const durationChoices = [...new Set<number>([...APPOINTMENT_DURATION_CHOICES, durationMinutes])].sort(
-    (a, b) => a - b,
-  )
-
   // The motive shown sets the duration each time it changes — the first one the clinician takes, a
   // waiting patient's, one picked — and a duration typed afterwards stands until the motive changes.
   const durationOf = useRef<string | null>(null)
@@ -172,33 +139,14 @@ export function BookAppointmentModal({
     setTime(slot.start.slice(11, 16))
   }
 
-  // Conflict search on each slot change. `stale` prevents a slow response
-  // from an abandoned slot overwriting the current slot warning.
-  useEffect(() => {
-    if (!onFindConflicts || !date || !time || !practitionerId) {
-      setConflicts([])
-      setConflictCheckFailed(false)
-      return
-    }
-    let stale = false
-    setConflictCheckFailed(false)
-    void onFindConflicts(date, time, practitionerId, durationMinutes, resourceId.trim() || undefined)
-      .then((found) => {
-        if (!stale) {
-          setConflicts(found)
-          setConflictCheckFailed(false)
-        }
-      })
-      .catch(() => {
-        if (!stale) {
-          setConflicts([])
-          setConflictCheckFailed(true)
-        }
-      })
-    return () => {
-      stale = true
-    }
-  }, [onFindConflicts, date, time, practitionerId, durationMinutes, resourceId])
+  const check = useSlotConflicts(
+    practitionerId ? onFindConflicts : undefined,
+    date,
+    time,
+    practitionerId,
+    durationMinutes,
+    resourceId,
+  )
 
   return (
     <ModalShell
@@ -233,10 +181,7 @@ export function BookAppointmentModal({
             .finally(() => setBusy(false))
         }}
       >
-        <div className="grid grid-cols-2 gap-3">
-          <DateField label={S.appointment.date} value={date} onChange={setDate} isRequired />
-          <Field label={S.appointment.time} value={time} onChange={setTime} type="time" isRequired />
-        </div>
+        <DayAndTime date={date} time={time} onDate={setDate} onTime={setTime} />
         {motive && onFindNextFree && practitionerId ? (
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" variant="secondary" onPress={() => void fillNextFree()}>
@@ -288,17 +233,7 @@ export function BookAppointmentModal({
               ))}
             </NativeSelect>
           )}
-          <NativeSelect
-            label={S.appointment.duration}
-            value={String(durationMinutes)}
-            onChange={(e) => setDurationMinutes(Number(e.target.value))}
-          >
-            {durationChoices.map((m) => (
-              <option key={m} value={m}>
-                {S.appointment.durationMinutes(m)}
-              </option>
-            ))}
-          </NativeSelect>
+          <DurationSelect value={durationMinutes} onChange={setDurationMinutes} />
         </div>
         {practitioners.length === 0 ? (
           <Alert tone="warn" role="status">
@@ -329,12 +264,7 @@ export function BookAppointmentModal({
           onChange={setReason}
           placeholder={S.appointment.reasonPlaceholder}
         />
-        <Field
-          label={S.appointment.room}
-          value={resourceId}
-          onChange={setResourceId}
-          placeholder={S.appointment.roomPlaceholder}
-        />
+        <RoomField value={resourceId} onChange={setResourceId} />
         <div className="flex flex-col gap-3 rounded-md border border-line bg-fill p-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input
@@ -346,68 +276,35 @@ export function BookAppointmentModal({
             {S.appointment.repeat}
           </label>
           {repeat ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <NativeSelect
-                  label={S.appointment.recurrenceFrequency}
-                  value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
-                >
-                  <option value="daily">{S.appointment.frequencyDaily}</option>
-                  <option value="weekly">{S.appointment.frequencyWeekly}</option>
-                  <option value="monthly">{S.appointment.frequencyMonthly}</option>
-                </NativeSelect>
-                <NumberInput
-                  label={S.appointment.recurrenceCount}
-                  isRequired
-                  value={count}
-                  onChange={setCount}
-                  minValue={1}
-                  maxValue={MAX_RECURRENCE_COUNT}
-                />
-              </div>
-            </>
+            <div className="grid grid-cols-2 gap-3">
+              <NativeSelect
+                label={S.appointment.recurrenceFrequency}
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
+              >
+                <option value="daily">{S.appointment.frequencyDaily}</option>
+                <option value="weekly">{S.appointment.frequencyWeekly}</option>
+                <option value="monthly">{S.appointment.frequencyMonthly}</option>
+              </NativeSelect>
+              <NumberInput
+                label={S.appointment.recurrenceCount}
+                isRequired
+                value={count}
+                onChange={setCount}
+                minValue={1}
+                maxValue={MAX_RECURRENCE_COUNT}
+              />
+            </div>
           ) : null}
         </div>
-        {conflictCheckFailed ? (
-          <Alert tone="warn" role="status">
-            {S.appointment.conflictCheckFailed}
-          </Alert>
-        ) : null}
-        {conflicts.length > 0 ? (
-          // A warning, never a block: over-booking is legitimate practice. We inform; the
-          // clinician decides (same rule as patient deduplication).
-          <Alert tone="warn" role="status">
-            <p className="font-medium">{S.appointment.conflictTitle(conflicts.length)}</p>
-            <ul className="mt-1 list-disc pl-4">
-              {conflicts.map((c, i) => (
-                <li key={`${c.time}-${i}`}>
-                  <span className="tabular-nums">{c.time}</span> — {c.label}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-sm">{S.appointment.conflictHint}</p>
-          </Alert>
-        ) : null}
-        {error ? (
-          <Alert tone="error" role="alert">
-            {error}
-          </Alert>
-        ) : null}
-        <div className="flex gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            isPending={busy}
-            isDisabled={practitioners.length === 0}
-            className="flex-1"
-          >
-            {S.appointment.book}
-          </Button>
-          <Button type="button" variant="secondary" onPress={onClose}>
-            {S.common.cancel}
-          </Button>
-        </div>
+        <SlotFormEnd
+          check={check}
+          error={error}
+          busy={busy}
+          isDisabled={practitioners.length === 0}
+          submitLabel={S.appointment.book}
+          onClose={onClose}
+        />
       </form>
     </ModalShell>
   )
