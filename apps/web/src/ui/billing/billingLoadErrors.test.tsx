@@ -27,6 +27,7 @@ vi.mock('@/repo/billing', async (importOriginal) => ({
 import { InvoiceEditor } from './InvoiceEditor'
 import { TariffGrid } from './TariffGrid'
 import { BillingReceiptOverlay } from './BillingReceiptOverlay'
+import { foundPatients } from '@/test/foundPatients'
 
 const patient = {
   id: 'p-1',
@@ -38,7 +39,7 @@ const patient = {
 const rt = {
   db: {},
   repos: {},
-  patientIndex: { search: () => [patient], listRecent: () => [patient] },
+  patientIndex: { search: () => foundPatients(patient) },
 } as unknown as AppRuntime
 const session = {
   user: { id: 'u1', role: 'MedicalSecretary' },

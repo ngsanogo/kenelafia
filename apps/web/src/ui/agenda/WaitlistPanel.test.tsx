@@ -16,6 +16,7 @@ import { WaitlistPanel, bookWaitlistEntry } from './WaitlistPanel'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Patient, User } from '@kenelafia/domain/entities'
+import { foundPatients } from '@/test/foundPatients'
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -34,7 +35,7 @@ function makeRt(): AppRuntime {
   return {
     db,
     repos,
-    patientIndex: { search: () => [patient] },
+    patientIndex: { search: () => foundPatients(patient) },
   } as unknown as AppRuntime
 }
 
@@ -102,7 +103,9 @@ describe('WaitlistPanel', () => {
   it('registers a patient through the add modal — proof at the Dexie source', async () => {
     renderPanel()
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter' }))
-    fireEvent.change(screen.getByLabelText('Choisir le patient'), { target: { value: 'Tra' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: S.agenda.searchPatient }), {
+      target: { value: 'Tra' },
+    })
     fireEvent.click(await screen.findByRole('button', { name: /Traoré/ }))
     fireEvent.change(await screen.findByLabelText('Note (optionnelle, chiffrée)'), {
       target: { value: 'souhaite un créneau plus tôt' },
@@ -225,7 +228,9 @@ describe('WaitlistPanel — a facility with motives', () => {
     )
     renderPanel()
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter' }))
-    fireEvent.change(screen.getByLabelText('Choisir le patient'), { target: { value: 'Tra' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: S.agenda.searchPatient }), {
+      target: { value: 'Tra' },
+    })
     fireEvent.click(await screen.findByRole('button', { name: /Traoré/ }))
     const motive = await screen.findByRole('combobox', { name: new RegExp(S.appointment.motive) })
     expect(motive).toHaveValue(tension.id)

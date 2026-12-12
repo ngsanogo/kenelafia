@@ -52,6 +52,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 - Pressing Patients in the menu comes back to the list from an open chart, and the patient at hand
   opens though another chart is on screen.
+- Searching a patient by given name and surname finds that person. It listed everybody who has either
+  one, the latest first: where a surname is common, the person was past the end of the list and looked
+  unregistered. Every word typed now counts, with the year or the date of birth, the phone and the
+  record number; a second surname or given name is found too. When nobody has them all, the list says so
+  and shows the closest names. Booking, the waiting list and billing show the sex, the age and the
+  record number beside each name, and say when other records match.
 - A request for a copy or an erasure, filed from the patient's account, covers every record the facility
   keeps for that person. It covered one of them only. Requests already closed are worth reading again.
 - The time of a partogram measure follows the clock until someone types one, and cannot be in the future.

@@ -65,6 +65,7 @@
       "production": "./src/patientPartition.ts",
       "default": "./dist/patientPartition.js"
     },
+    "./patientSearch": "./src/patientSearch.ts",
     "./pharmacy": "./src/pharmacy.ts",
     "./smallCounts": "./src/smallCounts.ts",
     "./prescription": "./src/prescription.ts",

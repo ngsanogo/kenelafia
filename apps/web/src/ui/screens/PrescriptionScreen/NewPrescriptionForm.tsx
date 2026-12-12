@@ -94,7 +94,7 @@ export function NewPrescriptionForm({
 }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Patient | null>(initialPatient ?? null)
-  const results = usePatientQuickSearch(rt, query, selected !== null && !revising)
+  const found = usePatientQuickSearch(rt, query, selected !== null && !revising)
   const [medQuery, setMedQuery] = useState('')
   const [lines, setLines] = useState<DraftLine[]>(() => {
     const from = revising ?? renewing
@@ -265,7 +265,7 @@ export function NewPrescriptionForm({
             label={S.prescription.searchPatient}
             query={query}
             onQuery={setQuery}
-            results={results}
+            found={found}
             onPick={setSelected}
           />
         </>

@@ -34,7 +34,7 @@ export function OpenLaborForm({
 }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Patient | null>(patient ?? null)
-  const results = usePatientQuickSearch(rt, query, selected !== null)
+  const found = usePatientQuickSearch(rt, query, selected !== null)
   const [laborOnset, setLaborOnset] = useState<LaborOnset | ''>('')
   const [fetalPresentation, setFetalPresentation] = useState('')
   const [notes, setNotes] = useState('')
@@ -92,7 +92,7 @@ export function OpenLaborForm({
             label={S.delivery.searchPatient}
             query={query}
             onQuery={setQuery}
-            results={results}
+            found={found}
             onPick={setSelected}
           />
         ) : (

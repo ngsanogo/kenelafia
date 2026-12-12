@@ -10,6 +10,7 @@ import type { Draft } from './repository'
 import type { Patient } from '@kenelafia/domain/entities'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { nowIso } from '@/core/clock'
+import { normalizeName } from '@/core/phonetics'
 
 /** Pins `PatientIndex` behaviour, using records built through the real repositories. */
 
@@ -49,6 +50,14 @@ function draft(family: string, given: string[], over: Partial<Patient> = {}): Dr
   } as Draft<Patient, never>
 }
 
+/** The derived fields the index reads, as the repository writes them. */
+function namesOf(d: Pick<Patient, 'family' | 'given'>): Partial<Patient> {
+  return {
+    familyNormalized: normalizeName(d.family),
+    givenNormalized: normalizeName(d.given.join(' ')),
+  }
+}
+
 beforeEach(async () => {
   dbName = `test-patientindex-${dbCounter++}`
   db = openDb(dbName)
@@ -70,7 +79,7 @@ describe('PatientIndex — incremental maintenance', () => {
     const p = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
     index.apply(p)
     expect(index.size).toBe(1)
-    expect(index.search('traor').map((r) => r.id)).toContain(p.id)
+    expect(index.search('traor').patients.map((r) => r.id)).toContain(p.id)
     expect(index.findDuplicates({ family: 'Traore', given: ['Awa'] }).length).toBeGreaterThanOrEqual(1)
   })
 
@@ -79,12 +88,12 @@ describe('PatientIndex — incremental maintenance', () => {
     index.replaceAll([])
     const p = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
     index.apply(p)
-    expect(index.search('traor').map((r) => r.id)).toContain(p.id)
+    expect(index.search('traor').patients.map((r) => r.id)).toContain(p.id)
     // apply(saved) must replace the entry, not merge into it, so the old name stops matching.
     const renamed = await repos.patients.update(p.id, { family: 'Koné' }, ctx)
     index.apply(renamed)
-    expect(index.search('traor')).toHaveLength(0)
-    expect(index.search('kone').map((r) => r.id)).toContain(p.id)
+    expect(index.search('traor').patients).toHaveLength(0)
+    expect(index.search('kone').patients.map((r) => r.id)).toContain(p.id)
     expect(index.findDuplicates({ family: 'Traore', given: ['Awa'] })).toHaveLength(0)
     expect(index.findDuplicates({ family: 'Kone', given: ['Awa'] }).length).toBeGreaterThanOrEqual(1)
     expect(index.size).toBe(1)
@@ -98,17 +107,17 @@ describe('PatientIndex — incremental maintenance', () => {
     // An in-flight write resolving after sign-out must not re-insert plaintext.
     index.apply(late)
     expect(index.size).toBe(0)
-    expect(index.search('diallo')).toHaveLength(0)
+    expect(index.search('diallo').patients).toHaveLength(0)
   })
 
   it('apply() of a tombstone (del=1) removes the record from the index', async () => {
     const index = await buildPatientIndex(db, kp)
     const p = await repos.patients.create(draft('Diallo', ['Aminata']), ctx)
     index.apply(p)
-    expect(index.search('diallo')).toHaveLength(1)
+    expect(index.search('diallo').patients).toHaveLength(1)
     const deleted = await repos.patients.softDelete(p.id, 'doublon', ctx)
     index.apply(deleted)
-    expect(index.search('diallo')).toHaveLength(0)
+    expect(index.search('diallo').patients).toHaveLength(0)
     expect(index.size).toBe(0)
   })
 
@@ -120,8 +129,8 @@ describe('PatientIndex — incremental maintenance', () => {
     const gone = await repos.patients.softDelete(a.id, 'test', ctx)
     index.apply(gone)
     expect(index.size).toBe(1)
-    expect(index.search('traor')).toHaveLength(0)
-    expect(index.search('kone').map((r) => r.id)).toContain(b.id)
+    expect(index.search('traor').patients).toHaveLength(0)
+    expect(index.search('kone').patients.map((r) => r.id)).toContain(b.id)
     index.clear()
     expect(index.size).toBe(0)
     expect(index.isOpen).toBe(false)
@@ -149,10 +158,54 @@ describe('PatientIndex — incremental maintenance', () => {
     }
     const index = new PatientIndex()
     index.replaceAll(patients)
-    const res = index.search('traor')
+    const res = index.search('traor').patients
     expect(res).toHaveLength(50)
     expect(res[0].given).toEqual(['P59']) // the most recent comes first
     expect(res.some((r) => r.given[0] === 'P0')).toBe(false) // the oldest falls outside the top-50
+  })
+
+  it('finds one person by given name and surname among many who share one or the other', async () => {
+    // Sixty people share the surname and sixty the given name, all updated after the one looked for.
+    const wanted = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
+    const patients: Patient[] = [{ ...wanted, updatedAt: '2026-01-01T00:00:00.000Z' }]
+    for (let i = 0; i < 60; i++) {
+      const stamp = `2026-02-01T00:00:${String(i).padStart(2, '0')}.000Z`
+      const base = i % 2 ? draft('Traoré', ['Moussa']) : draft('Koné', ['Awa'])
+      patients.push({ ...wanted, ...base, id: `other-${i}`, updatedAt: stamp, ...namesOf(base) })
+    }
+    const index = new PatientIndex()
+    index.replaceAll(patients)
+
+    expect(index.search('Awa Traoré')).toEqual({ patients: [patients[0]], closest: false, more: false })
+    expect(index.search('Traoré Awa', 8).patients.map((p) => p.id)).toEqual([wanted.id])
+  })
+
+  it('says when nobody has every word, and gives the records that come nearest', async () => {
+    const awa = await repos.patients.create(draft('Coulibaly', ['Awa']), ctx)
+    const hawa = await repos.patients.create(draft('Coulibaly', ['Hawa']), ctx)
+    const oumar = await repos.patients.create(draft('Coulibaly', ['Oumar']), ctx)
+    const index = new PatientIndex()
+    index.replaceAll([awa, hawa, oumar])
+
+    // Misspelled: both women come as near in spelling, the one whose given name is as typed first.
+    const found = index.search('Awa Koulibaly')
+    expect(found.closest).toBe(true)
+    expect(found.patients.map((p) => p.id)).toEqual([awa.id, hawa.id])
+    // The wrong year does not hide the person.
+    expect(index.search('Oumar Coulibaly 1950')).toMatchObject({ closest: true, patients: [oumar] })
+    expect(index.search('Xyz')).toEqual({ patients: [], closest: false, more: false })
+  })
+
+  it('says when others answer past the limit', async () => {
+    const one = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
+    const two = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
+    const index = new PatientIndex()
+    index.replaceAll([one, two])
+
+    expect(index.search('Awa Traoré', 1)).toMatchObject({ more: true })
+    expect(index.search('Awa Traoré', 1).patients).toHaveLength(1)
+    expect(index.search('Awa Traoré', 2)).toMatchObject({ more: false })
+    expect(index.search('', 1)).toMatchObject({ more: true, closest: false })
   })
 
   it('listRecent() sorts from most recent to oldest', async () => {
@@ -188,7 +241,7 @@ describe('buildPatientIndex — decrypted rebuild', () => {
     // The stored row carries the sealed envelope; the index reopens it under the DEK.
     expect((await db.patients.get(p.id))?.enc).toBeDefined()
     const index = await buildPatientIndex(db, kp)
-    expect(index.search('traoré').map((r) => r.id)).toContain(p.id)
+    expect(index.search('traoré').patients.map((r) => r.id)).toContain(p.id)
     const dups = index.findDuplicates({ family: 'Traoré', given: ['Awa'], phone: '+223 06 11 22 33' })
     expect(dups.some((d) => d.patient.id === p.id)).toBe(true)
   })
@@ -227,32 +280,32 @@ describe('PatientIndex — forgiving search (step 0.5)', () => {
 
   it('finds by phone: full number, trailing digits, or +223 format with spaces', async () => {
     const { index, awa } = await seedTrio()
-    expect(index.search('06214308').map((r) => r.id)).toEqual([awa.id]) // full national number
-    expect(index.search('214308').map((r) => r.id)).toEqual([awa.id]) // trailing digits (substring)
-    expect(index.search('+223 06 21 43 08').map((r) => r.id)).toEqual([awa.id]) // the format used in the field
-    expect(index.search('00000')).toHaveLength(0) // number that exists for nobody
+    expect(index.search('06214308').patients.map((r) => r.id)).toEqual([awa.id]) // full national number
+    expect(index.search('214308').patients.map((r) => r.id)).toEqual([awa.id]) // trailing digits (substring)
+    expect(index.search('+223 06 21 43 08').patients.map((r) => r.id)).toEqual([awa.id]) // the format used in the field
+    expect(index.search('00000').patients).toHaveLength(0) // number that exists for nobody
   })
 
   it('finds by year of birth (exactly 4 digits)', async () => {
     const { index, awa, bakary } = await seedTrio()
-    expect(index.search('1990').map((r) => r.id)).toEqual([awa.id])
-    expect(index.search('2000').map((r) => r.id)).toEqual([bakary.id])
-    expect(index.search('1900')).toHaveLength(0) // nobody was born that year
+    expect(index.search('1990').patients.map((r) => r.id)).toEqual([awa.id])
+    expect(index.search('2000').patients.map((r) => r.id)).toEqual([bakary.id])
+    expect(index.search('1900').patients).toHaveLength(0) // nobody was born that year
   })
 
   it('finds a surname carrying a particle: "Ndiaye" matches "N’Diaye"', async () => {
     const { index, fatou } = await seedTrio()
-    expect(index.search('Ndiaye').map((r) => r.id)).toEqual([fatou.id]) // without the apostrophe
-    expect(index.search("N'Diaye").map((r) => r.id)).toEqual([fatou.id]) // with the apostrophe
-    expect(index.search('Fatou').map((r) => r.id)).toEqual([fatou.id]) // given name
+    expect(index.search('Ndiaye').patients.map((r) => r.id)).toEqual([fatou.id]) // without the apostrophe
+    expect(index.search("N'Diaye").patients.map((r) => r.id)).toEqual([fatou.id]) // with the apostrophe
+    expect(index.search('Fatou').patients.map((r) => r.id)).toEqual([fatou.id]) // given name
   })
 
   it('non-regression: the record number (IPP) and name-prefix search still work', async () => {
     const { index, awa, bakary } = await seedTrio()
-    expect(index.search(awa.readableId).map((r) => r.id)).toEqual([awa.id]) // exact IPP
-    expect(index.search('CSK-').map((r) => r.id)).toHaveLength(3) // site prefix
-    expect(index.search('traor').map((r) => r.id)).toEqual([awa.id]) // name prefix
-    expect(index.search('kon').map((r) => r.id)).toEqual([bakary.id])
+    expect(index.search(awa.readableId).patients.map((r) => r.id)).toEqual([awa.id]) // exact IPP
+    expect(index.search('CSK-').patients.map((r) => r.id)).toHaveLength(3) // site prefix
+    expect(index.search('traor').patients.map((r) => r.id)).toEqual([awa.id]) // name prefix
+    expect(index.search('kon').patients.map((r) => r.id)).toEqual([bakary.id])
   })
 })
 
@@ -264,9 +317,9 @@ describe('PatientIndex — deceased patients', () => {
 
     // Home list (empty query) excludes the deceased patient…
     expect(index.listRecent().map((r) => r.id)).toEqual([alive.id])
-    expect(index.search('').map((r) => r.id)).toEqual([alive.id])
+    expect(index.search('').patients.map((r) => r.id)).toEqual([alive.id])
     // …but an explicit search still reaches the record (history, or to reverse the mark).
-    expect(index.search('Koné').map((r) => r.id)).toEqual([dead.id])
+    expect(index.search('Koné').patients.map((r) => r.id)).toEqual([dead.id])
   })
 
   it('remain dedup candidates, so nobody re-registers a deceased person as new', async () => {
@@ -284,9 +337,9 @@ describe('PatientIndex — inactive patients (#83)', () => {
 
     // Home list (empty query) excludes the inactive patient…
     expect(index.listRecent().map((r) => r.id)).toEqual([active.id])
-    expect(index.search('').map((r) => r.id)).toEqual([active.id])
+    expect(index.search('').patients.map((r) => r.id)).toEqual([active.id])
     // …but an explicit search still reaches the record (history, or to reactivate).
-    expect(index.search('Koné').map((r) => r.id)).toEqual([inactive.id])
+    expect(index.search('Koné').patients.map((r) => r.id)).toEqual([inactive.id])
   })
 
   it('remain dedup candidates, so nobody re-registers a moved-away person as new', async () => {
@@ -339,15 +392,15 @@ describe('PatientIndex — search by issued identifier', () => {
 
   it('finds a patient by a structured identifier, whatever separators were typed', async () => {
     const { index, structured } = await seedPair()
-    expect(index.search(NINA).map((r) => r.id)).toEqual([structured.id])
-    expect(index.search('1234 5678 901234 N').map((r) => r.id)).toEqual([structured.id])
-    expect(index.search('1234-5678-901234-n').map((r) => r.id)).toEqual([structured.id])
+    expect(index.search(NINA).patients.map((r) => r.id)).toEqual([structured.id])
+    expect(index.search('1234 5678 901234 N').patients.map((r) => r.id)).toEqual([structured.id])
+    expect(index.search('1234-5678-901234-n').patients.map((r) => r.id)).toEqual([structured.id])
   })
 
   it('finds a patient by an identifier of any system, not just the NINA', async () => {
     const { index, structured } = await seedPair()
-    expect(index.search('AMO-77/2026').map((r) => r.id)).toEqual([structured.id])
-    expect(index.search('amo772026').map((r) => r.id)).toEqual([structured.id])
+    expect(index.search('AMO-77/2026').patients.map((r) => r.id)).toEqual([structured.id])
+    expect(index.search('amo772026').patients.map((r) => r.id)).toEqual([structured.id])
   })
 
   /**
@@ -356,13 +409,13 @@ describe('PatientIndex — search by issued identifier', () => {
    */
   it('does not match on a fragment of an identifier', async () => {
     const { index } = await seedPair()
-    expect(index.search(NINA.slice(0, 8))).toHaveLength(0)
-    expect(index.search(NINA.slice(6))).toHaveLength(0)
+    expect(index.search(NINA.slice(0, 8)).patients).toHaveLength(0)
+    expect(index.search(NINA.slice(6)).patients).toHaveLength(0)
   })
 
   it('an identifier nobody carries finds nobody', async () => {
     const { index } = await seedPair()
-    expect(index.search('00000000000000X')).toHaveLength(0)
+    expect(index.search('00000000000000X').patients).toHaveLength(0)
   })
 
   /**
@@ -374,9 +427,9 @@ describe('PatientIndex — search by issued identifier', () => {
     expect(
       index
         .search('1994')
-        .map((r) => r.id)
+        .patients.map((r) => r.id)
         .sort(),
     ).toEqual([structured.id, other.id].sort())
-    expect(index.search('traor').map((r) => r.id)).toEqual([structured.id])
+    expect(index.search('traor').patients.map((r) => r.id)).toEqual([structured.id])
   })
 })

@@ -1,13 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { focusUnreadNumber } from '@/ui/common/typedNumber'
-import { ArrowLeft, Plus, Trash2, Search } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import {
   Button,
   Card,
   FIELD_CLASS,
   IconButton,
   NumberInput,
-  SEARCH_WELL_CLASS,
   SelectField,
   Field,
 } from '@/ui/common/primitives'
@@ -18,6 +17,7 @@ import { sessionCan } from '@/auth/session'
 import type { Invoice, InvoiceLine, Patient, Tariff, TariffCategory } from '@kenelafia/domain/entities'
 import { estimateCoverageSplit, invoiceGrossXof, lineTotalXof } from '@kenelafia/domain/billing'
 import { createInvoice, listTariffs, seedDefaultTariffs } from '@/repo/billing'
+import { PatientPicker } from '@/ui/patient/PatientPicker'
 import { formatPatientName, patientAgeLine } from '@/ui/patient/patientLabels'
 import { tariffCategoryLabel } from './billingLabels'
 import { CoverageEstimatePanel } from './CoverageEstimatePanel'
@@ -167,7 +167,7 @@ export function InvoiceEditor({
           </div>
         </Card>
       ) : (
-        <PatientPicker rt={rt} onSelect={setPatient} />
+        <PatientStep rt={rt} onSelect={setPatient} />
       )}
 
       {patient ? (
@@ -230,44 +230,18 @@ export function InvoiceEditor({
   )
 }
 
-/** Patient search + selection (via in-memory index, like dossier search). */
-function PatientPicker({ rt, onSelect }: { rt: AppRuntime; onSelect: (p: Patient) => void }) {
+/** Patient search + selection; the recent records until something is typed. */
+function PatientStep({ rt, onSelect }: { rt: AppRuntime; onSelect: (p: Patient) => void }) {
   const [query, setQuery] = useState('')
-  const results = query.trim() ? rt.patientIndex.search(query) : rt.patientIndex.listRecent()
-
   return (
     <Card title={S.billing.selectPatient}>
-      <label className={`mb-3 max-w-2xl ${SEARCH_WELL_CLASS}`}>
-        <Search size={16} className="shrink-0 text-muted" aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={S.billing.searchPatient}
-          aria-label={S.billing.searchPatient}
-          className="min-h-10 w-full min-w-0 border-0 bg-transparent py-2 text-base text-ink outline-none placeholder:text-muted"
-        />
-      </label>
-      {results.length === 0 ? (
-        <p className="text-sm text-muted">{S.billing.noPatientMatch}</p>
-      ) : (
-        <ul className="flex flex-col">
-          {results.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(p)}
-                className="flex w-full flex-wrap items-baseline justify-between gap-x-4 rounded-md px-3 py-2 text-left transition-colors hover:bg-fill"
-              >
-                <span className="font-semibold break-words text-ink">{formatPatientName(p)}</span>
-                <span className="text-sm text-muted">
-                  {patientAgeLine(p)} · {p.readableId}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PatientPicker
+        label={S.billing.searchPatient}
+        query={query}
+        onQuery={setQuery}
+        found={rt.patientIndex.search(query)}
+        onPick={onSelect}
+      />
     </Card>
   )
 }

@@ -3,8 +3,8 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { SealedRecordLockedError } from '@kenelafia/domain/errors'
 import { openRecord } from '@/core/keyvault'
 import { nationalPhone, normalizeName, phoneticKeyFr, phoneticTokens } from '@/core/phonetics'
-import { matchesIdentifier, valueKey } from '@/core/identifier'
 import { scoreMatch, type MatchInput, type MatchScore } from '@kenelafia/domain/patientMatch'
+import { answersQuery, nearnessTo, readPatientQuery } from '@kenelafia/domain/patientSearch'
 import type { KeyProvider } from './keyProvider'
 
 /**
@@ -28,6 +28,21 @@ export interface DuplicateCandidate {
   patient: Patient
   match: MatchScore
 }
+
+/** What a search box shows. */
+export interface PatientSearch {
+  /** Most recently updated first. */
+  patients: Patient[]
+  /**
+   * No record has every word typed: these are the nearest ones. A screen that shows them says so,
+   * or a near name reads as the person asked for.
+   */
+  closest: boolean
+  /** Others answer as well, past the limit. */
+  more: boolean
+}
+
+const NOBODY: PatientSearch = { patients: [], closest: false, more: false }
 
 const SEARCH_LIMIT = 50
 
@@ -141,73 +156,37 @@ export class PatientIndex {
   }
 
   /**
-   * Tolerant search of active records. Empty query returns recent records. A record matches if any
-   * of these (accent/case insensitive) hit:
-   * 1. Record number (MRN) — digit/dash query prefixes `readableId`.
-   * 2. Issued identifier (NINA, CNI, insurance…) — matched whole, any system, never a prefix: a
-   *    partial identifier must not open a different patient's record.
-   * 3. Phone — 5+ digits, substring of the normalized national number.
-   * 4. Birth year — exactly 4 digits.
-   * 5. Name — a query token prefixes the normalized family or given name, or the no-space query
-   *    prefixes the family name (handles compound surnames like "N'Diaye").
-   * Criteria don't rank: a record is returned regardless of which one matched first.
+   * Search of active records, accents and case aside. Every word typed must be found: in a name, as a
+   * phone number (5+ digits), as a year or date of birth, as the beginning of a record number. An
+   * issued identifier (NINA, CNI, insurance…) is matched whole. When nobody has them all, the records
+   * that have the most of them, close spellings included, and `closest` is set.
+   *
+   * An empty query returns the recent records.
    */
-  search(query: string, limit = SEARCH_LIMIT): Patient[] {
-    const q = query.trim()
-    if (!q) return this.listRecent(limit)
+  search(query: string, limit = SEARCH_LIMIT): PatientSearch {
+    if (!query.trim()) return this.page(this.listRecent(limit + 1), limit, false)
     // After the empty-query short-circuit: an empty box is not a search.
     this.onSearch?.()
+    const asked = readPatientQuery(query)
+    if (!asked) return NOBODY
 
-    const results = new Map<string, Patient>()
-    const normalized = normalizeName(q)
-    const tokens = normalized.split(' ').filter(Boolean)
-    const nameNoSpace = normalized.replace(/ /g, '')
-    const idQuery = q.toUpperCase().replace(/\s+/g, '')
-    const idSearch = /[0-9-]/.test(idQuery)
-    const digits = q.replace(/\D+/g, '')
-    const yearQuery = /^\d{4}$/.test(digits) ? Number(digits) : undefined
-    const phoneQuery = digits.length >= 5 ? nationalPhone(q) : ''
-    const identifierQuery = valueKey(q)
+    const records = [...this.active.values()]
+    const answers = records.filter((p) => answersQuery(p, asked))
+    if (answers.length > 0) return this.page(answers.sort(byRecent), limit, false)
 
-    for (const p of this.active.values()) {
-      // 1. MRN prefix.
-      if (idSearch && p.readableId.toUpperCase().startsWith(idQuery)) {
-        results.set(p.id, p)
-        continue
-      }
-      // 2. Issued identifier.
-      if (identifierQuery !== '' && matchesIdentifier(p.identifiers ?? [], identifierQuery)) {
-        results.set(p.id, p)
-        continue
-      }
-      // 3. Phone.
-      if (phoneQuery !== '' && p.phoneDigits?.includes(phoneQuery)) {
-        results.set(p.id, p)
-        continue
-      }
-      // 4. Birth year.
-      if (yearQuery !== undefined && p.birthYear === yearQuery) {
-        results.set(p.id, p)
-        continue
-      }
-      // 5. Name / given.
-      let nameHit = false
-      for (const t of tokens) {
-        if (p.familyNormalized.startsWith(t) || p.givenNormalized.startsWith(t)) {
-          nameHit = true
-          break
-        }
-      }
-      if (
-        !nameHit &&
-        nameNoSpace.length >= 2 &&
-        p.familyNormalized.replace(/ /g, '').startsWith(nameNoSpace)
-      ) {
-        nameHit = true
-      }
-      if (nameHit) results.set(p.id, p)
-    }
-    return [...results.values()].sort(byRecent).slice(0, limit)
+    const nearness = nearnessTo(asked)
+    const near = records.map((patient) => ({ patient, ...nearness(patient) }))
+    const best = near.reduce((most, n) => Math.max(most, n.found), 0)
+    if (best === 0) return NOBODY
+    const closest = near
+      .filter((n) => n.found === best)
+      .sort((a, b) => b.asTyped - a.asTyped || byRecent(a.patient, b.patient))
+      .map((n) => n.patient)
+    return this.page(closest, limit, true)
+  }
+
+  private page(sorted: Patient[], limit: number, closest: boolean): PatientSearch {
+    return { patients: sorted.slice(0, limit), closest, more: sorted.length > limit }
   }
 
   /**

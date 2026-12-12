@@ -7,6 +7,7 @@ import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Patient } from '@kenelafia/domain/entities'
+import { foundPatients } from '@/test/foundPatients'
 
 /**
  * Household dwelling (§7.3). Two invariants at the screen level: the dwelling recorded on the head
@@ -40,7 +41,7 @@ function setup(members: Patient[], current: Patient) {
     Promise.resolve({ ...members.find((m) => m.id === id), ...fields }),
   )
   const rt = {
-    patientIndex: { all: () => members, apply: () => {}, search: () => [], listRecent: () => [] },
+    patientIndex: { all: () => members, apply: () => {}, search: () => foundPatients() },
     repos: {
       patients: {
         get: (id: string) => Promise.resolve(members.find((m) => m.id === id) ?? current),

@@ -620,7 +620,11 @@ export const fr = {
     emptySearch: 'Aucun dossier ne correspond à la recherche.',
     emptySearchHint:
       'Vérifiez l’orthographe ou cherchez par téléphone, année de naissance ou n° de dossier. Le patient n’a pas de dossier ? Créez-le avec « Nouveau patient ».',
-    searchPlaceholder: 'Nom, téléphone, année de naissance ou n° de dossier',
+    // Nobody has every word typed: the list below holds near names, not the person asked for.
+    searchClosest: 'Aucun dossier ne correspond à tous ces mots. Voici les plus proches :',
+    searchMore:
+      'D’autres dossiers correspondent : ajoutez le prénom, l’année de naissance ou le téléphone.',
+    searchPlaceholder: 'Nom et prénom, téléphone, date ou année de naissance, n° de dossier',
     colName: 'Nom',
     colSexAge: 'Sexe, âge',
     colLastVisit: 'Dernière visite',
@@ -4260,7 +4264,6 @@ export const fr = {
     // Nouvelle facture
     selectPatient: 'Patient',
     searchPatient: 'Rechercher un patient (nom, téléphone, n° de dossier)…',
-    noPatientMatch: 'Aucun patient ne correspond.',
     changePatient: 'Changer',
     lines: 'Actes et prestations',
     addFromCatalog: 'Ajouter depuis la grille',

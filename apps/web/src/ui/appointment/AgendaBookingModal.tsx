@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeft, CalendarPlus, ChevronRight, Search } from 'lucide-react'
+import { ArrowLeft, CalendarPlus } from 'lucide-react'
 import { ModalShell } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
@@ -15,6 +15,7 @@ import { useLoadEffect } from '@/ui/common/useLoadEffect'
 import { BookAppointmentModal } from './BookAppointmentModal'
 import { useBookingMotives } from './useBookingMotives'
 import { slotConflictViews } from './slotConflicts'
+import { PatientPicker } from '@/ui/patient/PatientPicker'
 import { usePatientQuickSearch } from '@/ui/patient/usePatientQuickSearch'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { usePendingBookings } from '@/ui/agenda/usePendingBookings'
@@ -57,7 +58,7 @@ export function AgendaBookingModal({
   const [program, setProgram] = useState<ProgramDef | null>(null)
   const [programs, setPrograms] = useState<ProgramDef[]>([])
   const [query, setQuery] = useState('')
-  const results = usePatientQuickSearch(rt, query)
+  const found = usePatientQuickSearch(rt, query, patient !== null)
   const { motives, ready: motivesRead, findNextFree } = useBookingMotives(rt)
   const asked = usePendingBookings(rt, session, pending === undefined)
   const held = pending ?? asked.pending
@@ -126,36 +127,13 @@ export function AgendaBookingModal({
       description={patient ? formatPatientName(patient) : S.agenda.bookPickPatient}
     >
       {!patient ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3">
-            <Search size={16} className="shrink-0 text-muted" aria-hidden />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={S.agenda.searchPatient}
-              autoFocus
-              aria-label={S.agenda.bookPickPatient}
-              className="w-full bg-transparent py-2 text-base text-ink outline-none"
-            />
-          </div>
-          {results.length > 0 ? (
-            <ul className="flex flex-col gap-1">
-              {results.map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPatient(p)}
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-left text-sm hover:border-ink hover:bg-fill"
-                  >
-                    <span className="break-words text-ink">{formatPatientName(p)}</span>
-                    <ChevronRight size={15} className="shrink-0 text-muted" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <PatientPicker
+          label={S.agenda.searchPatient}
+          query={query}
+          onQuery={setQuery}
+          found={found}
+          onPick={setPatient}
+        />
       ) : !motivesRead ? (
         // Whether the facility books by motive is not known yet: no programme list to flash.
         <ListSkeleton rows={3} />
