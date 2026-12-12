@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
-import { ArrowLeft, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Info, ShieldAlert } from 'lucide-react'
 import { Alert, Button } from '@/ui/common/primitives'
 import { buildConsultationReport, type ConsultationReportData } from '@/reports/consultationReport'
 import { PrintConsultationReport } from '@/reports/PrintConsultationReport'
@@ -17,6 +17,7 @@ import type { DerivationProvenance, Encounter, Patient, Pregnancy } from '@kenel
 import type { ProgramId } from '@kenelafia/domain/programs'
 import type { FormDefinition } from '@kenelafia/domain/forms'
 import { evaluateAlerts } from '@/clinical/alerts'
+import { clinicalSafetyDisabled } from '@/demo/config'
 import { growthEntryAlerts } from '@/clinical/growthEntryCheck'
 import { ageYears } from '@kenelafia/domain/birthDate'
 import { ClinicalContentWarning } from '@/ui/shell/ClinicalContentWarning'
@@ -368,7 +369,10 @@ export function VisitForm({
     () => (patient.birthDate ? ageYears(patient.birthDate, new Date(encounter.periodStart)) : undefined),
     [patient.birthDate, encounter.periodStart],
   )
-  const alerts = useMemo(() => evaluateAlerts(state.values, alertCtx), [state.values, alertCtx])
+  const alerts = useMemo(
+    () => (clinicalSafetyDisabled() ? [] : evaluateAlerts(state.values, alertCtx)),
+    [state.values, alertCtx],
+  )
   const plausibility = useMemo(
     () => checkPlausibility(state.values, { ageYears: patientAgeYears }),
     [state.values, patientAgeYears],
@@ -401,7 +405,10 @@ export function VisitForm({
     return flags
   }, [alerts, plausibility, concurrentConcepts])
   const growthAlerts = useMemo(
-    () => growthEntryAlerts(state.values, patient, encounter.periodStart ?? nowIso()),
+    () =>
+      clinicalSafetyDisabled()
+        ? []
+        : growthEntryAlerts(state.values, patient, encounter.periodStart ?? nowIso()),
     [state.values, patient, encounter.periodStart],
   )
 
@@ -778,7 +785,13 @@ export function VisitForm({
         <>
           <ClinicalContentWarning />
           <ConcurrentMeasuresBanner conceptCodes={concurrentConcepts} />
-          <ClinicalAlertBanner alerts={alerts} />
+          {clinicalSafetyDisabled() ? (
+            <Alert tone="info" icon={<Info size={16} aria-hidden />}>
+              {S.encounter.decisionSupportOff}
+            </Alert>
+          ) : (
+            <ClinicalAlertBanner alerts={alerts} />
+          )}
           <PlausibilityWarnings items={plausibility} />
           <GrowthEntryBanner alerts={growthAlerts} />
           <PreventionDueBanner

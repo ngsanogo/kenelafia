@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
-import { addIsoDays } from '@kenelafia/api-contract'
+import { addIsoDays, DEFAULT_BOOKING_POLICY } from '@kenelafia/api-contract'
 import { requirePayloadKeyring } from '../config.js'
 import { encryptPayload } from '../crypto/payloadCrypto.js'
 import { withTenant } from '../db/db.js'
 import { writeAgendaIndex } from '../agenda/agendaIndex.js'
+
+/**
+ * A facility config whose public page takes bookings. A facility that never saved a policy does
+ * not: tests that book say so here.
+ */
+export function bookableSiteConfig(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { timeZone: 'UTC', ...extra, booking: { ...DEFAULT_BOOKING_POLICY, enabled: true } }
+}
 
 /** Encrypted booking fixtures (motives and agendas) like a workstation push. */
 /** Weekdays 08:00–18:00 so tomorrow always has an open slot. */

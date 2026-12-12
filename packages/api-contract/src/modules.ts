@@ -59,13 +59,25 @@ export const SELLABLE_MODULE_IDS: readonly ModuleId[] = MODULE_IDS.filter(
 )
 
 /**
- * The consultation practice: what a facility runs when nothing says otherwise, and what the
- * create form ticks first. Optional modules (pharmacy, imaging, …) stay off until flagged.
+ * What a config that never says `explicit` still runs: a facility saved before modules were
+ * sold apart, portal included. A facility created now does not get this set (ADR 0018).
  */
 export const CONSULTATION_PRACTICE_FLAGS: Partial<Record<ModuleId, boolean>> = {
   record: true,
   agenda: true,
   portal: true,
+  prescription: true,
+  reports: true,
+  billing: true,
+}
+
+/**
+ * What the console ticks for a new facility, and what a creation that names no modules stores.
+ * The patient account, the pharmacy and the frozen modules stay off until an operator ticks them.
+ */
+export const PILOT_PRACTICE_FLAGS: Partial<Record<ModuleId, boolean>> = {
+  record: true,
+  agenda: true,
   prescription: true,
   reports: true,
   billing: true,

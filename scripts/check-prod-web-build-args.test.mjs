@@ -23,6 +23,9 @@ describe('production web Dockerfile ARG defaults', () => {
     assert.equal(argDefault('VITE_DEMO_BOOTSTRAP'), 'false')
     assert.equal(argDefault('VITE_ALLOW_DRAFT_CONTENT'), 'false')
     assert.equal(argDefault('VITE_E2E_ENROLLMENT'), 'false')
-    assert.equal(argDefault('VITE_DISABLE_CLINICAL_SAFETY'), 'false')
+  })
+
+  it('ships with decision support off', () => {
+    assert.equal(argDefault('VITE_DISABLE_CLINICAL_SAFETY'), 'true')
   })
 })

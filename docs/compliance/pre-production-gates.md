@@ -23,10 +23,10 @@ take none of these on, and this repository ships as its licence says, without wa
       `docs/clinical-thresholds-to-validate.md` is signed, or that content is disabled.
       The production image boots only on a pack signed under a production trust anchor
       ([`clinical-content-ceremony.md`](../runbooks/clinical-content-ceremony.md)).
-      **Option B (CDS off):** build with `VITE_DISABLE_CLINICAL_SAFETY=true` so prescription-safety
-      findings never run; record the medical-director decision in
-      [`residual-acceptance.md`](residual-acceptance.md). Do not combine Option B with a draft pack
-      that still boots under `VITE_ALLOW_DRAFT_CONTENT` on a patient-facing host.
+      The image leaves decision support off (`VITE_DISABLE_CLINICAL_SAFETY=true`). Turning that
+      argument to `false` waits on this sign-off, recorded in
+      [`residual-acceptance.md`](residual-acceptance.md). Do not set `VITE_ALLOW_DRAFT_CONTENT`
+      on a patient-facing host.
 - [ ] **Legal and data-protection review** under the law of the facility's country of
       establishment: the drafts of section C, data residency, and the intended-use classification
       ([`destination-usage.md`](destination-usage.md)), with a written opinion.

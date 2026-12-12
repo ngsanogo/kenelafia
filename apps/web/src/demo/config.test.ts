@@ -4,6 +4,7 @@ import {
   isDemoBootstrapEnabled,
   isE2eEnrollmentBundle,
   allowsDraftClinicalContentBoot,
+  clinicalSafetyDisabled,
   DEMO_CREDENTIALS,
   DEMO_PERSON_CREDENTIALS,
   DEMO_BOOTSTRAP_VERSION,
@@ -75,6 +76,14 @@ describe('demonstration tools — the gate', () => {
       build({ dev: false, demo: '', e2e: v })
       expect(demoToolsEnabled(), `VITE_E2E_ENROLLMENT=${JSON.stringify(v)}`).toBe(false)
     }
+  })
+
+  it('hides unsigned clinical rules only when the build says so', () => {
+    expect(clinicalSafetyDisabled()).toBe(false)
+    vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'true')
+    expect(clinicalSafetyDisabled()).toBe(true)
+    vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'false')
+    expect(clinicalSafetyDisabled()).toBe(false)
   })
 
   it('the demo password is NOT a production secret', () => {

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import type { CreateSiteResponse, ModuleId, PlatformPlan, SalesLead } from '@kenelafia/api-contract'
 import {
-  CONSULTATION_PRACTICE_FLAGS,
+  PILOT_PRACTICE_FLAGS,
   DEFAULT_CURRENCY,
   CREATE_SITE_SMS_CREDIT_MAX,
   moduleDependencyField,
@@ -42,7 +42,7 @@ export function CreateSiteForm({
   const [adminPassword, setAdminPassword] = useState('')
   const [adminPasswordConfirm, setAdminPasswordConfirm] = useState('')
   const [entitlements, setEntitlements] = useState(
-    () => new Set(SELLABLE_MODULE_IDS.filter((id) => CONSULTATION_PRACTICE_FLAGS[id] === true)),
+    () => new Set(SELLABLE_MODULE_IDS.filter((id) => PILOT_PRACTICE_FLAGS[id] === true)),
   )
   const [planId, setPlanId] = useState(lead?.planId ?? '')
   const [trialEndsOn, setTrialEndsOn] = useState(() => addCalendarDays(todayLocalIso(), 30))

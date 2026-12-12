@@ -15,7 +15,7 @@ import type { BookingIdentity } from '@kenelafia/api-contract'
 import { requirePayloadKeyring } from '../config.js'
 import { encryptField } from '../crypto/payloadCrypto.js'
 import { openTestPool } from '../sync/testHelpers.js'
-import { seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
+import { bookableSiteConfig, seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
 import { publicBook } from './service.js'
 
 let pool: pg.Pool
@@ -34,8 +34,8 @@ async function newPractice(): Promise<{ siteId: string; practitionerId: string; 
   const practitionerId = randomUUID()
   await pool.query(
     `INSERT INTO sites (id, name, code_prefix, status, verified_at, config)
-     VALUES ($1, 'Cabinet Course', 'RCE', 'active', now(), '{"timeZone":"UTC"}')`,
-    [siteId],
+     VALUES ($1, 'Cabinet Course', 'RCE', 'active', now(), $2::jsonb)`,
+    [siteId, JSON.stringify(bookableSiteConfig())],
   )
   await pool.query(
     `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)

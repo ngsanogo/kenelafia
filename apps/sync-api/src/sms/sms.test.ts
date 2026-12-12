@@ -12,6 +12,7 @@ import {
 import { createPool, databaseUrl, runMigrations, withTenant } from '../db/db.js'
 import { requireDatabase } from '../test/support.js'
 import {
+  bookableSiteConfig,
   seedBookableClinician,
   storeConfigEntity,
   storeIndexedAppointment,
@@ -56,7 +57,7 @@ describe('text messages to patients', () => {
     confirmation: '{site} : RDV le {date} à {time} avec {clinician}. Code {code}. Gérer : {link}',
     reminder: 'Rappel {site} : RDV le {date} à {time}. {link}',
   }
-  const config = { timeZone: 'UTC', callingCode: '+223', sms: settings }
+  const config = { ...bookableSiteConfig(), callingCode: '+223', sms: settings }
 
   beforeAll(async () => {
     for (const key of ENV) saved[key] = process.env[key]

@@ -35,7 +35,7 @@ import {
   TEST_AUTHOR,
   TEST_MAIN_USER,
 } from '../sync/testHelpers.js'
-import { seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
+import { bookableSiteConfig, seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
 import { type PayloadKeyring, decryptField, encryptField, singleKeyring } from './payloadCrypto.js'
 import {
   ACCOUNT_REKEYED_COLUMNS,
@@ -254,9 +254,9 @@ type WireChange = PushChangesRequest['changes'][number]
  */
 async function bookOnline(facility: Facility): Promise<void> {
   await pool.query(
-    `UPDATE sites SET verified_at = now(), config = COALESCE(config, '{}'::jsonb) || '{"timeZone":"UTC"}'
+    `UPDATE sites SET verified_at = now(), config = COALESCE(config, '{}'::jsonb) || $2::jsonb
       WHERE id = $1`,
-    [facility.siteId],
+    [facility.siteId, JSON.stringify(bookableSiteConfig())],
   )
   const motiveId = await seedBookableClinician(pool, facility.siteId, TEST_MAIN_USER)
   const booked = await publicBook(pool, facility.siteId, {

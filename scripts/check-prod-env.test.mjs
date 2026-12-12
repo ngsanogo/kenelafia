@@ -14,6 +14,7 @@ describe('check-prod-env', () => {
       CORS_ORIGIN: 'https://kenelafia.example',
       PLATFORM_OPERATOR_PASSWORD: 'LongPlatformPass9x!',
       SYNC_PAYLOAD_SECRET: 'not-a-placeholder-secret-value-32b',
+      VITE_DISABLE_CLINICAL_SAFETY: 'true',
     })
     assert.deepEqual(findings, [])
   })
@@ -22,7 +23,7 @@ describe('check-prod-env', () => {
     const findings = inspectProdEnv({
       SYNC_ACCEPT_DEMO_SECRETS: 'true',
       VITE_ALLOW_DRAFT_CONTENT: 'true',
-      VITE_DISABLE_CLINICAL_SAFETY: 'true',
+      VITE_DISABLE_CLINICAL_SAFETY: 'false',
       VITE_E2E_ENROLLMENT: 'true',
       CORS_ORIGIN: '*',
       PLATFORM_OPERATOR_MFA_REQUIRED: 'false',

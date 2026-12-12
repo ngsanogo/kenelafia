@@ -52,10 +52,13 @@ export function allowsDraftClinicalContentBoot(): boolean {
 }
 
 /**
- * Go-live Option B when the clinical pack is not yet signed: turn every prescription-safety
- * finding off so an unvalidated rule cannot influence a real prescription. Production default is
- * false (safety engine runs). Set only with an explicit medical-director decision recorded in
- * gate A / residual acceptance — never as a silent convenience.
+ * Whether this build hides unsigned clinical rules: prescription findings, thresholds on a
+ * vital or a visit, growth bands, and a risk level written when an antenatal visit closes.
+ *
+ * The image that ships sets `VITE_DISABLE_CLINICAL_SAFETY=true`. A development server and the
+ * test runner leave it unset, so the engine still runs there: that is how a rule is tested
+ * before a clinician signs it. `false` is a build that shows the rules, and it waits on that
+ * sign-off.
  */
 export function clinicalSafetyDisabled(): boolean {
   // `?.`: outside a Vite build (the sync scripts run the seeder under tsx) there is no

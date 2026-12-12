@@ -21,8 +21,10 @@ describe('parseBookingPolicy', () => {
     })
   })
 
-  it('reads the default policy as itself', () => {
+  it('reads the default policy as itself, with online booking closed and the directory unlisted', () => {
     expect(parseBookingPolicy(DEFAULT_BOOKING_POLICY)).toEqual(DEFAULT_BOOKING_POLICY)
+    expect(DEFAULT_BOOKING_POLICY.enabled).toBe(false)
+    expect(DEFAULT_BOOKING_POLICY.directoryListed).toBe(false)
   })
 
   it('drops a text that is only blanks', () => {

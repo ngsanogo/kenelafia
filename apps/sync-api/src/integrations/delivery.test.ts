@@ -19,7 +19,7 @@ import { encryptPayload } from '../crypto/payloadCrypto.js'
 import { BACKGROUND_JOBS } from '../jobs/backgroundJobDefinitions.js'
 import { publicBook } from '../booking/service.js'
 import { bindDeviceToRole, bootSyncApiFixture, syncAuthHeaders } from '../sync/testHelpers.js'
-import { seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
+import { bookableSiteConfig, seedBookableClinician, utcDayAt } from '../test/bookingFixture.js'
 import { deliverEventToWebhooks, drainWebhookDeliveries, type DeliveryOptions } from './delivery.js'
 import { emitIntegrationEvent, listEvents } from './service.js'
 import { verifyWebhookSignature } from './signature.js'
@@ -285,8 +285,8 @@ describe('webhook delivery', () => {
         // Verified: an unverified facility's public door is closed, which would refuse the
         // booking before its event is ever emitted.
         `INSERT INTO sites (id, name, code_prefix, status, verified_at, config)
-         VALUES ($1, 'Cabinet Évènement', 'EVT', 'active', now(), '{"timeZone":"UTC"}')`,
-        [bookingSite],
+         VALUES ($1, 'Cabinet Évènement', 'EVT', 'active', now(), $2::jsonb)`,
+        [bookingSite, JSON.stringify(bookableSiteConfig())],
       )
       await pool.query(
         `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)

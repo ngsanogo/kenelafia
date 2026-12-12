@@ -7,6 +7,7 @@ import { latestPatientVitals, countFinishedEncounters } from '@/repo/patientSumm
 import type { PatientVitalsSummary, VitalSummaryField } from '@kenelafia/domain/vitalsSummary'
 import { getCurrentPregnancy } from '@/repo/pregnancy'
 import { bloodPressureAlert, vitalAlertsByConcept } from '@/clinical/vitalAlerts'
+import { clinicalSafetyDisabled } from '@/demo/config'
 import { resolveAlertMessage, resolveAlertSource } from '@/clinical/alertCopy'
 import type { Alert } from '@/clinical/alerts'
 import type { AlertLevel } from '@/clinical/types'
@@ -41,7 +42,7 @@ export function PatientSummaryBanner({ rt, patient }: { rt: AppRuntime; patient:
   const visits = summary?.visits ?? null
 
   const alertsByConcept =
-    vitals && hasAnyVital(vitals)
+    vitals && hasAnyVital(vitals) && !clinicalSafetyDisabled()
       ? vitalAlertsByConcept(vitals, {
           birthDate: patient.birthDate,
           sex: patient.gender,

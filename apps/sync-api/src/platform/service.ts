@@ -14,7 +14,7 @@ import type {
   SiteStatus,
 } from '@kenelafia/api-contract'
 import {
-  CONSULTATION_PRACTICE_FLAGS,
+  PILOT_PRACTICE_FLAGS,
   FIRST_ACCOUNT_ROLE,
   DEFAULT_CURRENCY,
   DEFAULT_SITE_SECURITY,
@@ -291,7 +291,7 @@ export async function createSite(
     timeZone: input.timeZone,
     currency: input.currency ?? DEFAULT_CURRENCY,
     moduleEntitlements: 'explicit' as const,
-    moduleFlags: input.moduleFlags ?? { ...CONSULTATION_PRACTICE_FLAGS },
+    moduleFlags: input.moduleFlags ?? { ...PILOT_PRACTICE_FLAGS },
   }
 
   try {

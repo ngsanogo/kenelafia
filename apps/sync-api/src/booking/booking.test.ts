@@ -758,7 +758,7 @@ describe('public patient booking — facilities that cannot take bookings', () =
     const id = await site(true, {
       timeZone: 'UTC',
       city,
-      booking: { ...DEFAULT_BOOKING_POLICY, directoryListed: true },
+      booking: { ...DEFAULT_BOOKING_POLICY, enabled: true, directoryListed: true },
       moduleEntitlements: 'explicit',
       moduleFlags: { record: true },
     })
@@ -787,6 +787,23 @@ describe('public patient booking — facilities that cannot take bookings', () =
     ])
     const open = await createApp(pool).request(`/api/v1/book/${id}`)
     expect(((await open.json()) as PublicBookingCatalog).bookingEnabled).toBe(true)
+  })
+
+  it('keeps online booking closed when the facility never opened it', async () => {
+    const id = await site(true, {
+      timeZone: 'UTC',
+      moduleEntitlements: 'explicit',
+      moduleFlags: { record: true, agenda: true },
+    })
+    const doctor = randomUUID()
+    await pool.query(
+      `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)
+       VALUES ($1, $2, 'medecin', 'Dr Fermé', 'Physician', '{}')`,
+      [id, doctor],
+    )
+    await seedBookableClinician(pool, id, doctor)
+    const catalog = await createApp(pool).request(`/api/v1/book/${id}`)
+    expect(((await catalog.json()) as PublicBookingCatalog).bookingEnabled).toBe(false)
   })
 
   it('does not answer an unknown practice, and refuses an unverified one', async () => {
@@ -819,8 +836,14 @@ describe('public patient booking — an unexpected duplicate', () => {
     await runMigrations(pool)
     await pool.query(
       `INSERT INTO sites (id, name, code_prefix, status, verified_at, config)
-       VALUES ($1, 'Cabinet Doublon', 'DUP', 'active', now(), '{"timeZone":"UTC"}')`,
-      [siteId],
+       VALUES ($1, 'Cabinet Doublon', 'DUP', 'active', now(), $2::jsonb)`,
+      [
+        siteId,
+        JSON.stringify({
+          timeZone: 'UTC',
+          booking: { ...DEFAULT_BOOKING_POLICY, enabled: true },
+        }),
+      ],
     )
     await pool.query(
       `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash)

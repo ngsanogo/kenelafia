@@ -84,8 +84,9 @@ ARG VITE_E2E_ENROLLMENT=false
 ARG VITE_OBJECT_STORAGE=true
 # Demo / e2e may boot with a draft clinical pack; customer prod must not.
 ARG VITE_ALLOW_DRAFT_CONTENT=false
-# Go-live Option B: disable unvalidated CDS entirely (medical-director decision). Default off.
-ARG VITE_DISABLE_CLINICAL_SAFETY=false
+# Decision support stays off in the image that ships. Set to false only with a clinician's
+# sign-off of the rules that build would show.
+ARG VITE_DISABLE_CLINICAL_SAFETY=true
 # Release version stamped by the publish pipeline, exactly as `apps/sync-api/Dockerfile` does it.
 # Left unset, `vite.config.ts` falls back to the root package.json version rather than to the
 # never-bumped `apps/web/package.json` — an unstamped build stays truthful instead of claiming 0.1.0.
