@@ -7,6 +7,11 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A facility that runs the record without the agenda can finish a visit that carries a next date,
+  and its charts no longer offer appointments.
+
 ## [0.1.0] - 2026-12-11
 
 The first public version, under the [MIT License](LICENSE). It is published for development and

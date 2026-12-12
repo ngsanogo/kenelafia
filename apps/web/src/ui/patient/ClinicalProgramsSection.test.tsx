@@ -69,6 +69,34 @@ afterEach(async () => {
 })
 
 describe('ClinicalProgramsSection (single entry path for program consultations)', () => {
+  it('offers no appointment when the session may not book one (a facility without the agenda)', async () => {
+    const { rt, session, patient } = await setup()
+    const withAgenda = render(
+      <ClinicalProgramsSection rt={rt} session={session} patient={patient} onStartProgram={vi.fn()} />,
+    )
+    await screen.findByText(CPN_LABEL)
+    expect(screen.getAllByRole('button', { name: S.appointment.book }).length).toBeGreaterThan(0)
+    withAgenda.unmount()
+
+    const permissionOverrides = { grant: [], revoke: ['appointment:write' as const] }
+    const withoutAgenda: Session = {
+      ...session,
+      permissionOverrides,
+      ctx: { ...session.ctx, permissionOverrides },
+    }
+    render(
+      <ClinicalProgramsSection
+        rt={rt}
+        session={withoutAgenda}
+        patient={patient}
+        onStartProgram={vi.fn()}
+      />,
+    )
+    await screen.findByText(CPN_LABEL)
+    expect(screen.queryByRole('button', { name: S.appointment.book })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: S.encounter.new }).length).toBeGreaterThan(0)
+  })
+
   it('blocks the CPN launcher until a pregnancy exists', async () => {
     const { rt, session, patient } = await setup()
     render(

@@ -246,6 +246,7 @@ export function PatientDetail({
     prescriptions: prescriptionsTabVisible,
     imaging: imagingTabVisible,
     delivery: deliveryTabVisible,
+    appointments: moduleFlags.agenda,
     documents: clinicalReader,
     billing: billingTabVisible,
   }).map((spec) => ({
