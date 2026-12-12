@@ -5,7 +5,8 @@ import { decryptField } from '../../crypto/payloadCrypto.js'
 import { withTenant } from '../../db/db.js'
 import { errorName, log } from '../../runtime/observability.js'
 import { smsConfig, type SmsGateway } from '../gateway.js'
-import { LATE_AFTER_MINUTES, RETRY_MINUTES, SEND_BATCH, type SiteSms } from './shared.js'
+import { chartContacts } from './chartContacts.js'
+import { LATE_AFTER_MINUTES, RETRY_MINUTES, SEND_BATCH, sealedNumber, type SiteSms } from './shared.js'
 
 interface DueRow {
   id: string
@@ -19,6 +20,8 @@ interface DueRow {
   to_enc: string
   phone_hash: string
   attempts: number
+  /** The patient whose chart the text was planned from; `null` for a booking's or a test. */
+  chart_patient_id: string | null
 }
 
 /** Why a due message must not leave, or `null` when it may. */
@@ -62,6 +65,23 @@ async function stale(
     return (booking.rowCount ?? 0) > 0 ? null : 'changed'
   }
   return 'changed'
+}
+
+/** Sends to the number the chart holds now, where it was corrected since the text was planned. */
+async function readdress(
+  client: pg.PoolClient,
+  site: SiteSms,
+  row: DueRow,
+  phone: string,
+): Promise<void> {
+  const number = sealedNumber(site, phone)
+  if (!number || number.hash === row.phone_hash) return
+  row.phone_hash = number.hash
+  row.to_enc = number.toEnc
+  await client.query(
+    `UPDATE sms_messages SET to_enc = $3, phone_hash = $4 WHERE site_id = $1 AND id = $2`,
+    [site.siteId, row.id, number.toEnc, number.hash],
+  )
 }
 
 async function balanceOf(client: pg.PoolClient, siteId: string): Promise<number> {
@@ -149,7 +169,11 @@ async function claimDue(
     const { rows } = await client.query<DueRow>(
       `SELECT id::text AS id, kind, booking_id::text AS booking_id, appointment_id::text AS appointment_id,
               appointment_start, practitioner_id::text AS practitioner_id, offer_start, planned_for,
-              to_enc, phone_hash, attempts
+              to_enc, phone_hash, attempts,
+              CASE WHEN booking_id IS NULL THEN COALESCE(subject_id, (
+                SELECT i.subject_id FROM agenda_index i
+                 WHERE i.site_id = sms_messages.site_id AND i.entity_type = 'Appointment'
+                   AND i.entity_id = sms_messages.appointment_id)) END AS chart_patient_id
          FROM sms_messages
         WHERE site_id = $1 AND status = 'planned' AND planned_for <= now()
           AND (next_attempt_at IS NULL OR next_attempt_at <= now())
@@ -161,6 +185,11 @@ async function claimDue(
     )
     const keyring = requirePayloadKeyring()
     const claimed: Claimed[] = []
+    const contacts = await chartContacts(
+      client,
+      site.siteId,
+      rows.flatMap((row) => row.chart_patient_id ?? []),
+    )
     let balance = await balanceOf(client, site.siteId)
     for (const row of rows) {
       const close = (status: 'cancelled' | 'suppressed', reason: string) =>
@@ -170,6 +199,14 @@ async function claimDue(
         )
       const late =
         row.kind === 'reminder' && row.planned_for.getTime() < Date.now() - LATE_AFTER_MINUTES * 60_000
+      if (row.chart_patient_id) {
+        const { consents, phone } = contacts.of(row.chart_patient_id)
+        if (!consents || !phone) {
+          await close('cancelled', 'changed')
+          continue
+        }
+        await readdress(client, site, row, phone)
+      }
       const why = late ? 'changed' : await stale(client, site.siteId, row)
       if (why) {
         await close(why === 'changed' ? 'cancelled' : 'suppressed', why)

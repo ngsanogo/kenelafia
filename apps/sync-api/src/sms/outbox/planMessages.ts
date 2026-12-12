@@ -10,11 +10,9 @@ import {
   type RecallItem,
   type RecallResult,
 } from '@kenelafia/api-contract'
-import { latestConsentPerPurpose } from '@kenelafia/domain/consent'
-import type { Consent } from '@kenelafia/domain/entities'
 import { requirePayloadKeyring } from '../../config.js'
-import { decryptField, decryptPayload } from '../../crypto/payloadCrypto.js'
-import { loadPatientIdentities } from '../../crypto/identityVault.js'
+import { decryptField } from '../../crypto/payloadCrypto.js'
+import { chartContacts } from './chartContacts.js'
 import { PLAN_AHEAD_HOURS, phoneDigest, plan, type SiteSms } from './shared.js'
 
 /** A booking's confirmation, due now. Returns its id when it was planned. */
@@ -139,33 +137,6 @@ export async function planOffer(
   })
 }
 
-/** Effective `sms-reminders` consent per patient, from their Consent records. */
-async function consentingPatients(
-  client: pg.PoolClient,
-  siteId: string,
-  patientIds: readonly string[],
-): Promise<Set<string>> {
-  if (patientIds.length === 0) return new Set()
-  const { rows } = await client.query<{ subject_id: string | null; payload: Record<string, unknown> }>(
-    `SELECT subject_id, payload FROM entities
-      WHERE site_id = $1 AND entity_type = 'Consent' AND deleted_at IS NULL
-        AND subject_id = ANY($2::text[])`,
-    [siteId, [...patientIds]],
-  )
-  const keyring = requirePayloadKeyring()
-  const byPatient = new Map<string, Consent[]>()
-  for (const row of rows) {
-    const consent = decryptPayload(keyring, siteId, row.payload) as unknown as Consent
-    if (!row.subject_id || consent.purpose !== 'sms-reminders') continue
-    byPatient.set(row.subject_id, [...(byPatient.get(row.subject_id) ?? []), consent])
-  }
-  const out = new Set<string>()
-  for (const [patientId, consents] of byPatient) {
-    if (latestConsentPerPurpose(consents).get('sms-reminders')?.decision === 'permit') out.add(patientId)
-  }
-  return out
-}
-
 /** Desk recalls: consent, phone, opt-out, and {@link RECALL_INTERVAL_DAYS} window; one outcome per item. */
 export async function planRecalls(
   client: pg.PoolClient,
@@ -173,31 +144,33 @@ export async function planRecalls(
   items: readonly RecallItem[],
   now: Date,
 ): Promise<RecallResult[]> {
-  const patientIds = [...new Set(items.map((item) => item.patientId))]
-  const consenting = await consentingPatients(client, site.siteId, patientIds)
-  const identities = await loadPatientIdentities(client, site.siteId, [...consenting])
+  const contacts = await chartContacts(
+    client,
+    site.siteId,
+    items.map((item) => item.patientId),
+  )
   const { rows: recent } = await client.query<{ subject_id: string }>(
     `SELECT DISTINCT subject_id FROM sms_messages
       WHERE site_id = $1 AND kind = 'recall' AND subject_id = ANY($2::text[])
         AND created_at > $3::timestamptz - make_interval(days => $4)`,
-    [site.siteId, patientIds, now.toISOString(), RECALL_INTERVAL_DAYS],
+    [site.siteId, contacts.ids, now.toISOString(), RECALL_INTERVAL_DAYS],
   )
-  const recalled = new Set(recent.map((row) => row.subject_id))
+  const recalled = new Set(recent.map((row) => contacts.of(row.subject_id).personId))
   const day = now.toISOString().slice(0, 10)
   const results: RecallResult[] = []
   for (const item of items) {
     const answer = (outcome: RecallResult['outcome']) => results.push({ ...item, outcome })
-    if (!consenting.has(item.patientId)) {
+    const { personId, consents, phone } = contacts.of(item.patientId)
+    if (!consents) {
       answer('no_consent')
       continue
     }
-    const phone = identities.get(item.patientId)?.phone
-    if (typeof phone !== 'string' || phone.trim() === '') {
+    if (!phone) {
       answer('no_phone')
       continue
     }
     // One recall per patient in the window, even when several follow-ups are due at once.
-    if (recalled.has(item.patientId)) {
+    if (recalled.has(personId)) {
       answer('recent')
       continue
     }
@@ -211,12 +184,12 @@ export async function planRecalls(
     }
     await plan(client, site, {
       kind: 'recall',
-      dedupeKey: `recall:${item.patientId}:${day}`,
-      subjectId: item.patientId,
+      dedupeKey: `recall:${personId}:${day}`,
+      subjectId: personId,
       plannedFor: now,
       phone,
     })
-    recalled.add(item.patientId)
+    recalled.add(personId)
     answer('planned')
   }
   return results
@@ -299,13 +272,15 @@ export async function planSiteReminders(
         AND start_wall > $2 AND start_wall <= $3`,
     [site.siteId, nowWall, until],
   )
-  const patientIds = [...new Set(appointments.rows.flatMap((r) => (r.subject_id ? [r.subject_id] : [])))]
-  const consenting = await consentingPatients(client, site.siteId, patientIds)
-  const identities = await loadPatientIdentities(client, site.siteId, [...consenting])
+  const contacts = await chartContacts(
+    client,
+    site.siteId,
+    appointments.rows.flatMap((row) => row.subject_id ?? []),
+  )
   for (const row of appointments.rows) {
-    if (!row.subject_id || !consenting.has(row.subject_id)) continue
-    const phone = identities.get(row.subject_id)?.phone
-    if (typeof phone !== 'string' || phone.trim() === '') continue
+    if (!row.subject_id) continue
+    const { consents, phone } = contacts.of(row.subject_id)
+    if (!consents || !phone) continue
     await remind(`a:${row.entity_id}`, row.start_wall, phone, {
       appointmentId: row.entity_id,
       ...(row.practitioner_id ? { practitionerId: row.practitioner_id } : {}),

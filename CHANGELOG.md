@@ -30,6 +30,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- A reminder asks the chart again when it leaves: it stays back when the patient withdrew their consent
+  since it was planned, and goes to the number corrected since. Where two records were merged, the
+  decisions noted on both are read together, the latest counts, and the text goes to the number of the
+  record that stays: a refusal noted there did not stop the texts of a visit booked on the duplicate.
 - The patient's account, a record opened to another facility and the account's appointments follow the
   facility's merges: they show what was done before and after, and the chart that stays still knows the
   patient's account. Linked to a duplicate, they stopped at the merge. Where two accounts hold the
