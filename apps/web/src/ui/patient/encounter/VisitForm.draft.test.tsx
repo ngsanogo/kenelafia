@@ -5,8 +5,8 @@
  * The form is real except its renderer, stubbed to one input so the test can type; persistence is
  * real (a sealed repository), because what is asserted is what reached the workstation's store.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { encounterObservations } from '@/repo/clinical'
 import { findFormResponse } from '@/repo/formResponse'
@@ -39,11 +39,6 @@ let visit: OpenVisit
 
 beforeEach(async () => {
   visit = await openVisit(FORM)
-})
-
-afterEach(async () => {
-  cleanup()
-  await visit.close()
 })
 
 describe('VisitForm — the draft of a consultation being typed (CSL-03 / SA-01)', () => {

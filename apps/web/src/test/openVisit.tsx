@@ -1,5 +1,6 @@
-import { render, type RenderResult } from '@testing-library/react'
+import { cleanup, render, type RenderResult } from '@testing-library/react'
 import Dexie from 'dexie'
+import { afterEach } from 'vitest'
 import { generateDek, importDek } from '@/core/keyvault'
 import { nowIso } from '@/core/clock'
 import type { AppRuntime } from '@/app/runtime'
@@ -17,8 +18,15 @@ import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 /**
  * A visit open on a real, sealed workstation store: what a test of the visit form asserts is what
  * reached that store. The test mocks the panels around the form, and the renderer if it types in a
- * simpler one.
+ * simpler one. The store is closed and deleted after each test.
  */
+
+const opened: (() => Promise<void>)[] = []
+
+afterEach(async () => {
+  cleanup()
+  await Promise.all(opened.splice(0).map((close) => close()))
+})
 
 const ctx: WriteContext = {
   siteId: 'site-1',
@@ -42,6 +50,10 @@ export type OpenVisit = Awaited<ReturnType<typeof openVisit>>
 export async function openVisit(formDef: FormDefinition) {
   const dbName = `test-visit-${crypto.randomUUID()}`
   const db = openDb(dbName)
+  opened.push(async () => {
+    db.close()
+    await Dexie.delete(dbName)
+  })
   const keys = new SessionKeyProvider()
   keys.setDek(await importDek(generateDek()))
   const repos = makeRepositories(db, keys)
@@ -100,9 +112,5 @@ export async function openVisit(formDef: FormDefinition) {
           onDone={() => {}}
         />,
       ),
-    close: async () => {
-      db.close()
-      await Dexie.delete(dbName)
-    },
   }
 }
