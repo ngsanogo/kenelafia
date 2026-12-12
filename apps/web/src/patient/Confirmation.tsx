@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { AcceptedBooking, PublicBookingCatalog } from '@kenelafia/api-contract'
 import { calendarEvent, clockTime, longDay } from './format'
 import { directionsHref, managePath, telHref } from './route'
@@ -86,10 +87,19 @@ export function Confirmation({
   booking: AcceptedBooking
 }) {
   const manage = managePath(booking.manageToken)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  // The answer takes the place of the button that asked for it: bring it into view, and say it.
+  useEffect(() => {
+    heading.current?.focus()
+  }, [])
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold text-ink">{P.doneTitle}</h2>
+        <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+          {P.doneTitle}
+        </h2>
         <p className="text-lg text-ink first-letter:uppercase">
           {fmt(P.doneWhen, {
             date: longDay(booking.start.slice(0, 10)),
@@ -108,12 +118,6 @@ export function Confirmation({
         <div className="flex flex-col gap-1">
           <p className="font-medium text-ink">{P.instructionsTitle}</p>
           <p className="whitespace-pre-line text-ink">{booking.instructions}</p>
-        </div>
-      ) : null}
-      {catalog.accessInfo ? (
-        <div className="flex flex-col gap-1">
-          <p className="font-medium text-ink">{P.accessTitle}</p>
-          <p className="whitespace-pre-line text-ink">{catalog.accessInfo}</p>
         </div>
       ) : null}
 

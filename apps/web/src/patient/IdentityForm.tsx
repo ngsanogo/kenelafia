@@ -115,8 +115,11 @@ export function IdentityForm({
     if (refusals > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [refusals])
 
-  const set = (field: keyof IdentityDraft) => (value: string) =>
+  // What was said of a field was said of its former value: it goes as soon as that changes.
+  const set = (field: keyof IdentityDraft) => (value: string) => {
     setDraft((d) => ({ ...d, [field]: value }))
+    setErrors((found) => ({ ...found, [field]: undefined }))
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
