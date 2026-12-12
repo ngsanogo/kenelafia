@@ -15,8 +15,15 @@ import { recordCondition } from '@/repo/conditions'
 import * as allergiesRepo from '@/repo/allergies'
 import * as vitalsRepo from '@/repo/patientSummary'
 import { EncounterPatientStrip } from './EncounterPatientStrip'
+import { usePatientClinicalContext } from './PatientClinicalContextLine'
 import { fmt, S } from '@/i18n'
+import type { AppRuntime } from '@/app/runtime'
 import type { Patient } from '@kenelafia/domain/entities'
+
+/** The band as a visit screen draws it: the screen reads the context, the band shows it. */
+function Strip({ rt, patient }: { rt: AppRuntime; patient: Patient }) {
+  return <EncounterPatientStrip patient={patient} context={usePatientClinicalContext(rt, patient.id)} />
+}
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -87,7 +94,7 @@ describe('EncounterPatientStrip', () => {
     await recordHistory('atcd-medicaux-codes', ['HTA_CHRONIQUE'], '2026-01-10')
     await recordHistory('atcd-familiaux-codes', ['HTA_FAM'], '2026-02-01')
 
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
 
     await screen.findByText(/HTA chronique/i)
     expect(screen.getAllByText(S.history.stripPrefix).length).toBeGreaterThanOrEqual(1)
@@ -98,7 +105,7 @@ describe('EncounterPatientStrip', () => {
     // The visit must name the patient exactly as the chart does: one band component,
     // the clinical line as its children, never a second hand-rolled identity header.
     await recordHistory('atcd-medicaux-codes', ['HTA_CHRONIQUE'], '2026-01-10')
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
 
     const band = screen.getByRole('region', { name: S.patient.identityBand })
     expect(within(band).getByRole('heading', { level: 1 })).toHaveTextContent(/Diallo/)
@@ -107,7 +114,7 @@ describe('EncounterPatientStrip', () => {
 
   /** Pins the strip's loading triad: a failed allergy read must never look like "no allergies". */
   it('shows a loading placeholder before the context arrives, then removes it', async () => {
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
     expect(screen.getByRole('status', { name: S.patient.stripLoading })).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
@@ -116,7 +123,7 @@ describe('EncounterPatientStrip', () => {
 
   it('shouts when the allergy read fails, instead of rendering "no allergy"', async () => {
     vi.spyOn(allergiesRepo, 'listActivePatientAllergies').mockRejectedValue(new Error('unreadable'))
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(S.patient.stripAllergyUnreadable)
@@ -130,7 +137,7 @@ describe('EncounterPatientStrip', () => {
     // Hiding a known allergy on a prescribing screen is worse than the bug being fixed.
     const withSummary = { ...patient, allergiesSummary: 'Pénicilline (choc)' }
     vi.spyOn(allergiesRepo, 'listActivePatientAllergies').mockRejectedValue(new Error('unreadable'))
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={withSummary} />)
+    render(<Strip rt={{ db, repos } as never} patient={withSummary} />)
 
     expect(await screen.findByText(S.patient.flagAllergy)).toBeInTheDocument()
     expect(screen.getByText(/Pénicilline/)).toBeInTheDocument()
@@ -141,7 +148,7 @@ describe('EncounterPatientStrip', () => {
     // `allSettled` costs one chip; `Promise.all` would lose four good reads to one bad one.
     await recordHistory('atcd-medicaux-codes', ['HTA_CHRONIQUE'], '2026-01-10')
     vi.spyOn(vitalsRepo, 'latestPatientVitals').mockRejectedValue(new Error('unreadable'))
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
 
     await screen.findByText(/HTA chronique/i)
     const alert = await screen.findByRole('alert')
@@ -150,7 +157,7 @@ describe('EncounterPatientStrip', () => {
 
   it('shows no alert at all when every read succeeds', async () => {
     // The mirror-image check: a strip that always warns teaches clinicians to ignore the warning.
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
     await waitFor(() => {
       expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
     })
@@ -179,7 +186,7 @@ describe('EncounterPatientStrip', () => {
 
   it('names every allergy, however many there are', async () => {
     await recordAllergies('Pénicilline', 'Aspirine', 'Latex', 'Arachide', 'Iode')
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
     expect((await named(S.patient.allergies)).sort()).toEqual([
       'Arachide',
       'Aspirine',
@@ -192,14 +199,14 @@ describe('EncounterPatientStrip', () => {
   it('keeps the allergy typed as free text beside the structured ones', async () => {
     await recordAllergies('Latex')
     const withSummary = { ...patient, allergiesSummary: 'Pénicilline (choc)' }
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={withSummary} />)
+    render(<Strip rt={{ db, repos } as never} patient={withSummary} />)
     expect(await named(S.patient.allergies)).toEqual(['Latex', 'Pénicilline (choc)'])
   })
 
   it('does not say the same allergy twice', async () => {
     await recordAllergies('Pénicilline')
     const withSummary = { ...patient, allergiesSummary: ' pénicilline ' }
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={withSummary} />)
+    render(<Strip rt={{ db, repos } as never} patient={withSummary} />)
     expect(await named(S.patient.allergies)).toEqual(['Pénicilline'])
   })
 
@@ -214,9 +221,9 @@ describe('EncounterPatientStrip', () => {
       return rows
     })
     const rt = { db, repos } as never
-    const { rerender } = render(<EncounterPatientStrip rt={rt} patient={patient} />)
+    const { rerender } = render(<Strip rt={rt} patient={patient} />)
     await waitFor(() => expect(allergiesRepo.listActivePatientAllergies).toHaveBeenCalledTimes(1))
-    rerender(<EncounterPatientStrip rt={rt} patient={child} />)
+    rerender(<Strip rt={rt} patient={child} />)
     await waitFor(() => {
       expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
     })
@@ -233,7 +240,7 @@ describe('EncounterPatientStrip', () => {
       '2026-01-10',
     )
 
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
 
     await screen.findByText(/HTA chronique/i)
     const items = within(screen.getByRole('list', { name: S.history.stripPrefix })).getAllByRole(
@@ -263,7 +270,7 @@ describe('EncounterPatientStrip', () => {
       },
       ctx,
     )
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
     await waitFor(() => {
       expect(screen.queryByRole('status', { name: S.patient.stripLoading })).toBeNull()
     })
@@ -276,7 +283,7 @@ describe('EncounterPatientStrip', () => {
       { patientId: patient.id, conceptCode: 'diagnostic-general', code: 'HTA-ESSENTIELLE' },
       ctx,
     )
-    render(<EncounterPatientStrip rt={{ db, repos } as never} patient={patient} />)
+    render(<Strip rt={{ db, repos } as never} patient={patient} />)
     expect(await screen.findByText(/HTA essentielle|Hypertension/i)).toBeInTheDocument()
     expect(screen.queryByText(/Paludisme/i)).toBeNull()
   })
