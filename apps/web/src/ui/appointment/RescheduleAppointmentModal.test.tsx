@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { RescheduleAppointmentModal, type RescheduleDraft } from './RescheduleAppointmentModal'
-import type { SlotConflictView } from './BookAppointmentModal'
+import type { SlotConflictView } from './useSlotConflicts'
 import type { Appointment, User, VisitMotive } from '@kenelafia/domain/entities'
 import { S } from '@/i18n'
 
@@ -62,6 +62,11 @@ function setup(
 afterEach(cleanup)
 
 describe('RescheduleAppointmentModal', () => {
+  it('is named for a screen reader', () => {
+    setup(single)
+    expect(screen.getByRole('dialog', { name: S.appointment.rescheduleTitle })).toBeInTheDocument()
+  })
+
   it('pre-fills the current slot and submits it unchanged', async () => {
     const { onSubmit } = setup(single)
     await waitFor(() => expect(screen.getByLabelText(S.appointment.duration)).toBeInTheDocument())

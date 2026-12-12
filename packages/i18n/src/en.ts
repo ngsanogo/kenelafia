@@ -1072,7 +1072,6 @@ export const appointment: Strings['appointment'] = {
   frequencyWeekly: 'Every week',
   frequencyMonthly: 'Every month',
   recurrenceCount: 'Number of appointments',
-  recurrenceSummary: (n: number) => `${n} appointments will be created in the series.`,
   recurringBadge: 'Series',
   // Motivated + bulk cancellation (#39).
   cancelReasonPrompt: 'Cancellation reason (optional):',

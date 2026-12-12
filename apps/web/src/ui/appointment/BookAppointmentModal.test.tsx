@@ -2,11 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import {
-  BookAppointmentModal,
-  type BookAppointmentDraft,
-  type SlotConflictView,
-} from './BookAppointmentModal'
+import { BookAppointmentModal, type BookAppointmentDraft } from './BookAppointmentModal'
+import type { SlotConflictView } from './useSlotConflicts'
 import { getProgram } from '@/clinical/catalog'
 import type { User } from '@kenelafia/domain/entities'
 import { S } from '@/i18n'
@@ -54,6 +51,11 @@ describe('BookAppointmentModal — free slot', () => {
     setup()
     await waitFor(() => expect(screen.getByLabelText(S.appointment.duration)).toBeInTheDocument())
     expect(screen.queryByText(/rendez-vous sur ce créneau/)).not.toBeInTheDocument()
+  })
+
+  it('is named for a screen reader', () => {
+    setup()
+    expect(screen.getByRole('dialog', { name: S.appointment.new })).toBeInTheDocument()
   })
 
   it('books with the default duration (30 min), no recurrence', async () => {
@@ -118,6 +120,35 @@ describe('BookAppointmentModal — free slot', () => {
     )
   })
 
+  const countField = () =>
+    screen.getByRole('textbox', { name: new RegExp(S.appointment.recurrenceCount) })
+  const typeCount = (text: string) => {
+    fireEvent.change(countField(), { target: { value: text } })
+    fireEvent.blur(countField())
+  }
+
+  it('takes the number of appointments as it is typed, and refuses more than a series may hold', async () => {
+    const { onSubmit } = setup()
+    const book = () => fireEvent.click(screen.getByRole('button', { name: S.appointment.book }))
+    fireEvent.click(screen.getByLabelText(S.appointment.repeat))
+    // Emptied before the new number is typed: nothing comes back in the field by itself.
+    fireEvent.change(countField(), { target: { value: '' } })
+    expect(countField()).toHaveValue('')
+    typeCount('112')
+    expect(countField()).toHaveValue('112')
+    expect(countField()).toBeInvalid()
+    book()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    typeCount('12')
+    book()
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ recurrence: { frequency: 'weekly', interval: 1, count: 12 } }),
+      ),
+    )
+  })
+
   it('books a RECURRING series when "repeat" is on (#39)', async () => {
     const { onSubmit } = setup()
     fireEvent.click(screen.getByLabelText(S.appointment.repeat))
@@ -126,7 +157,7 @@ describe('BookAppointmentModal — free slot', () => {
     fireEvent.change(screen.getByLabelText(S.appointment.recurrenceFrequency), {
       target: { value: 'monthly' },
     })
-    fireEvent.change(screen.getByLabelText(S.appointment.recurrenceCount), { target: { value: '6' } })
+    typeCount('6')
     fireEvent.click(screen.getByRole('button', { name: S.appointment.book }))
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
