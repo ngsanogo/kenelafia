@@ -215,7 +215,10 @@ export function WorklistPanel({
     epi.length === 0
 
   return (
-    <Card title={S.worklist.title} description={S.worklist.hint}>
+    <Card
+      title={S.worklist.title}
+      description={canRecall ? `${S.worklist.hint} ${S.worklist.smsHint}` : S.worklist.hint}
+    >
       {recallError ? (
         <p className="mb-3 text-sm text-alert" role="alert">
           {recallError}

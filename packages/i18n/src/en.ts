@@ -1233,7 +1233,8 @@ export const backup: Strings['backup'] = {
 
 export const worklist: Strings['worklist'] = {
   title: 'Follow-ups & reminders',
-  hint: 'What needs following up today. A recall text goes only to a patient who accepted texts, and never says why.',
+  hint: 'What needs following up today.',
+  smsHint: 'A recall text goes only to a patient who accepted texts, and never says why.',
   overdueTitle: 'Appointments to follow up',
   overdueHint: 'Past appointments not attended — to contact again, reschedule or mark no-show.',
   confirmTitle: 'Appointments to confirm',
@@ -2378,72 +2379,95 @@ export const helpCentre: Strings['helpCentre'] = {
   guides: {
     start: {
       title: 'Getting the facility started',
-      steps: [
-        'Settings → My facility: check the address, city and phone. They appear on your public page and your documents.',
-        'Settings → Calendar and bookings: create the visit motives (one click offers the usual ones), then each clinician’s hours. Tick “bookable online” for those patients may book.',
-        'Billing → Tariffs: load the usual tariffs, then adjust your prices.',
-        'Settings → Team: create one account per person — physician, midwife, nurse, secretary, cashier. Each one sets up their second factor at first sign-in.',
-        'Upload a licence document: the operator verifies the facility, then your online booking page opens to patients.',
-        'Print the poster with the booking QR code and put it up at the front desk.',
-      ],
+      steps: {
+        facility:
+          'Settings → My facility: check the address, city and phone. They appear on your public page and your documents.',
+        agenda:
+          'Settings → Calendar and bookings: create the visit motives (one click offers the usual ones), then each clinician’s hours. Tick “bookable online” for those patients may book.',
+        tariffs: 'Billing → Tariffs: load the usual tariffs, then adjust your prices.',
+        team: 'Settings → Team: create one account per person — physician, midwife, nurse, secretary, cashier. Each one sets up their second factor at first sign-in.',
+        licence:
+          'Upload a licence document: the operator verifies the facility, then your online booking page opens to patients.',
+        poster: 'Print the poster with the booking QR code and put it up at the front desk.',
+      },
     },
     desk: {
       title: 'Front desk and secretariat',
-      steps: [
-        'In the morning, open “Today”: the day’s appointments, and online bookings to attach.',
-        'A patient arrives: “Check in”. They move to the waiting room and their clinician sees them.',
-        'An online booking shows in the calendar “to attach”: attach it to the right record by checking name, sex and birth date, or create the record. A patient giving their code: type it in “Online booking code”.',
-        'A new patient: search by name or phone first, then Patients → “New patient” if none exists.',
-        'An appointment: Calendar → “New appointment”, then the motive, the clinician and the time.',
-        'A cancellation: open the appointment in the Calendar → “Cancel”. The slot is freed for another patient.',
-        'Follow-ups: the “Follow-ups and reminders” part of Today lists missed appointments and those to confirm.',
-      ],
+      steps: {
+        today: 'In the morning, open “Today”: the day’s appointments, and online bookings to attach.',
+        arrival:
+          'A patient arrives: “Check in”. They move to the waiting room and their clinician sees them.',
+        booking:
+          'An online booking shows in the calendar “to attach”: attach it to the right record by checking name, sex and birth date, or create the record. A patient giving their code: type it in “Online booking code”.',
+        newPatient:
+          'A new patient: search by name or phone first, then Patients → “New patient” if none exists.',
+        appointment:
+          'An appointment: Calendar → “New appointment”, then the motive, the clinician and the time.',
+        cancel:
+          'A cancellation: open the appointment in the Calendar → “Cancel”. The slot is freed for another patient.',
+        followUps:
+          'Follow-ups: the “Follow-ups and reminders” part of Today lists missed appointments and those to confirm.',
+      },
     },
     clinician: {
       title: 'The visit — physician, midwife, nurse',
-      steps: [
-        'Open “Today”: your patients of the day, and those waiting.',
-        'On a checked-in patient, “Start”: the visit opens with the record beside it.',
-        'Enter the motive, the examination, the vital signs and the diagnosis, chosen from the list.',
-        '“Prescribe” from the visit: the app flags allergies, duplicates and some interactions, from lists that no health professional has validated. The absence of an alert proves nothing; the decision stays yours.',
-        '“Finish the visit”: the act goes to the cash desk, and the suggested follow-up can be booked.',
-        'Reports and certificates are written from the record; they are sealed when you sign them.',
-        'An interrupted visit is resumed from the patient’s record: “Resume”.',
-      ],
+      steps: {
+        today: 'Open “Today”: your patients of the day, and those waiting.',
+        start: 'On a checked-in patient, “Start”: the visit opens with the record beside it.',
+        open: 'Without an appointment, open the patient’s record: “Start consultation”.',
+        record:
+          'Enter the motive, the examination, the vital signs and the diagnosis, chosen from the list.',
+        prescribe:
+          '“Prescribe” from the visit: the app flags allergies, duplicates and some interactions, from lists that no health professional has validated. The absence of an alert proves nothing; the decision stays yours.',
+        finish: '“Finish the visit” closes it: it joins the history of the record.',
+        bill: 'The act of a finished visit goes to the cash desk.',
+        followUp: 'The follow-up suggested at the end of the visit can be booked.',
+        write:
+          'Reports and certificates are written from the record; they are sealed when you sign them.',
+        resume: 'An interrupted visit is resumed from the patient’s record: “Resume”.',
+      },
     },
     share: {
       title: 'Sharing across organisations',
-      steps: [
-        'By default you only see what was done in the organisation where you work. The rest stays where it was produced.',
-        'On the patient’s record, the “Sharing across organisations” card shows what they already opened for you, and lets you ask them to open another organisation.',
-        'The patient answers on My account (`/pro/compte`): they tick what they open, for how long, and can withdraw access. Their colleagues do not see what they opened for you.',
-        'The patient can also open an organisation for a doctor without waiting for a request, still from My account.',
-      ],
+      steps: {
+        default:
+          'By default you only see what was done in the organisation where you work. The rest stays where it was produced.',
+        card: 'On the patient’s record, the “Sharing across organisations” card shows what they already opened for you, and lets you ask them to open another organisation.',
+        answer:
+          'The patient answers on My account (`/pro/compte`): they tick what they open, for how long, and can withdraw access. Their colleagues do not see what they opened for you.',
+        open: 'The patient can also open an organisation for a doctor without waiting for a request, still from My account.',
+      },
     },
     cash: {
       title: 'The cash desk',
-      steps: [
-        'Billing → queue: patients with an invoice or medicines to pay.',
-        'Collect in cash, mobile money or third-party payer, in one or several payments; the receipt prints.',
-        'At the end of the day, “Cash closing”: count the drawer; a difference is recorded with its reason.',
-        'A collection mistake is corrected by a reversal, which only the administrator can make.',
-      ],
+      steps: {
+        queue: 'Billing → queue: patients with an invoice or medicines to pay.',
+        collect:
+          'Collect in cash, mobile money or third-party payer, in one or several payments; the receipt prints.',
+        closing:
+          'At the end of the day, “Cash closing”: count the drawer; a difference is recorded with its reason.',
+        mistake:
+          'A collection mistake is corrected by a reversal, which only the administrator can make.',
+      },
     },
     pharmacy: {
       title: 'The pharmacy',
-      steps: [
-        'Pharmacy → prescriptions to dispense: choose the lot — the one expiring first is suggested — and the quantity.',
-        'A delivery: “Receive” on the item, with the lot number and the expiry date.',
-        'Alerts flag stock-outs and expired lots.',
-      ],
+      steps: {
+        dispense:
+          'Pharmacy → prescriptions to dispense: choose the lot — the one expiring first is suggested — and the quantity.',
+        delivery: 'A delivery: “Receive” on the item, with the lot number and the expiry date.',
+        alerts: 'Alerts flag stock-outs and expired lots.',
+      },
     },
     offline: {
       title: 'No internet, no power',
-      steps: [
-        'Without internet, keep working: everything is saved on the workstation and goes to the server when the connection returns. The sync indicator says where you are.',
-        'After a power cut, open the app again: it reads back what was saved on the workstation and resumes the visit in progress from its draft.',
-        'Do not clear the browser’s data or switch browsers without the administrator’s advice: what has not left yet would be lost.',
-      ],
+      steps: {
+        work: 'Without internet, keep working: everything is saved on the workstation and goes to the server when the connection returns. The sync indicator says where you are.',
+        power:
+          'After a power cut, open the app again: it reads back what was saved on the workstation and resumes the visit in progress from its draft.',
+        browser:
+          'Do not clear the browser’s data or switch browsers without the administrator’s advice: what has not left yet would be lost.',
+      },
     },
   },
   faqTitle: 'Frequent questions',

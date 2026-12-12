@@ -47,6 +47,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
   brought back to the nearest bound (an Apgar of 11 became 10); the mouse wheel and the arrows do
   nothing; the price of a free invoice line is no longer rounded to the hundred (2 325 became 2 300);
   an initial stock typed `1 000` is a thousand, and was none.
+- The Help screen speaks only of what the facility runs: without the till, the pharmacy or the
+  calendar, it no longer explains their screens. It says how to start a visit without an appointment.
 - A reminder asks the chart again when it leaves: it stays back when the patient withdrew their consent
   since it was planned, and goes to the number corrected since. Where two records were merged, the
   decisions noted on both are read together, the latest counts, and the text goes to the number of the
