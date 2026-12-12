@@ -12,6 +12,7 @@ import {
   deactivateUser,
   reactivateUser,
   setAccessEnd,
+  setProfessionalNumber,
 } from './userManagement'
 
 let counter = 0
@@ -237,6 +238,24 @@ describe('setAccessEnd — a temporary account', () => {
       reason: 'self',
     })
     expect((await rt.repos.users.get(user.id))?.accessEndsOn).toBeUndefined()
+  })
+
+  it('records a professional number, on one’s own account too, and clears it', async () => {
+    const { admin } = await enrollAdmin()
+    const user = await intern(admin)
+    await setProfessionalNumber(rt, admin, user.id, '  M-1234   / 07 ')
+    expect((await rt.repos.users.get(user.id))?.professionalNumber).toBe('M-1234 / 07')
+    await setProfessionalNumber(rt, admin, user.id, ' ')
+    expect((await rt.repos.users.get(user.id))?.professionalNumber).toBeNull()
+    await setProfessionalNumber(rt, admin, admin.user.id, 'M-1')
+    expect((await rt.repos.users.get(admin.user.id))?.professionalNumber).toBe('M-1')
+  })
+
+  it('refuses a physician writing their own professional number', async () => {
+    const { site, admin } = await enrollAdmin()
+    const user = await intern(admin)
+    const self = (await login(rt, site, 'interne1', OTHER_PASSWORD))!
+    await expect(setProfessionalNumber(rt, self, user.id, 'M-9')).rejects.toThrow(ForbiddenError)
   })
 
   it("refuses a physician setting a colleague's last day", async () => {

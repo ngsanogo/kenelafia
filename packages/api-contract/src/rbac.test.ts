@@ -237,6 +237,28 @@ describe('field-level authorization — separation of duties on privileged trans
     expect(forbiddenFieldTransition('ItAdmin', user({ accessEndsOn: '2027-06-30' }), held)).toBeNull()
   })
 
+  it('a professional number is written by user:manage only, its own holder included', () => {
+    const user = (professionalNumber: string | null) => ({
+      entityType: 'User' as const,
+      entityId: 'doc',
+      patch: { professionalNumber },
+    })
+    const held = { role: 'Physician', professionalNumber: 'M-1234' }
+    expect(forbiddenFieldTransition('Physician', user('M-9999'), held, 'doc')).toBe('user:manage')
+    expect(forbiddenFieldTransition('Physician', user(null), held, 'doc')).toBe('user:manage')
+    // A whole record sent again repeats it; absent and null both say there is none.
+    expect(forbiddenFieldTransition('Physician', user('M-1234'), held, 'doc')).toBeNull()
+    expect(
+      forbiddenFieldTransition(
+        'Physician',
+        user(null),
+        { ...held, professionalNumber: undefined },
+        'doc',
+      ),
+    ).toBeNull()
+    expect(forbiddenFieldTransition('ItAdmin', user('M-9999'), held, 'admin')).toBeNull()
+  })
+
   it("an account's name is changed by its holder or by user:manage, nobody else", () => {
     const rename = (entityId: string, name: string) => ({
       entityType: 'User' as const,

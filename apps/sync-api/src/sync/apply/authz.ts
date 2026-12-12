@@ -103,12 +103,20 @@ export async function loadAccounts(
   return accounts
 }
 
-const ACCOUNT_POLICED_FIELDS = ['role', 'deletedAt', 'del', 'accessEndsOn', 'name', 'username'] as const
+const ACCOUNT_POLICED_FIELDS = [
+  'role',
+  'deletedAt',
+  'del',
+  'accessEndsOn',
+  'professionalNumber',
+  'name',
+  'username',
+] as const
 
 /**
  * Does this change touch a `User` field that is compared, not just seen — its role, its activation,
- * its last day, its name or its login (`User.role`, `.deletedAt`, `.del`, `.accessEndsOn`, `.name`,
- * `.username` in PRIVILEGED_FIELD_RULES)?
+ * its last day, its professional number, its name or its login (`User.role`, `.deletedAt`, `.del`,
+ * `.accessEndsOn`, `.professionalNumber`, `.name`, `.username` in PRIVILEGED_FIELD_RULES)?
  */
 export function touchesUserAccount(change: WireChange): boolean {
   return (
@@ -138,7 +146,12 @@ export function heldPolicedValues(
     const held = typeof value === 'string' ? value : account?.[field]
     return held === undefined ? {} : { [field]: held }
   }
-  const named = { ...recorded('name'), ...recorded('username') }
+  const named = {
+    ...recorded('name'),
+    ...recorded('username'),
+    // Held by the record alone: the account row has no use for it.
+    professionalNumber: stored?.payload.professionalNumber ?? null,
+  }
   if (account !== undefined) {
     return {
       role: account.role,

@@ -1,4 +1,5 @@
 import { PrintDocument } from './PrintDocument'
+import { PrintHandSignature } from './PrintHandSignature'
 import { S, fmt } from '@/i18n'
 import type { MedicationLine, Patient, Prescription } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -17,6 +18,7 @@ export function PrintPrescription({
   prescription,
   patient,
   prescriberName,
+  prescriberNumber,
   integrityVerified,
   site,
   onClose,
@@ -24,6 +26,7 @@ export function PrintPrescription({
   prescription: Prescription
   patient: Patient
   prescriberName: string
+  prescriberNumber?: string
   integrityVerified: boolean
   site: SiteSingleton
   onClose: () => void
@@ -43,14 +46,7 @@ export function PrintPrescription({
               {S.documents.integrityFailed}
             </p>
           )}
-          <div className="mt-4 flex items-end justify-between gap-4">
-            <div className="text-[#5c635e]">
-              {S.documents.practitioner} : <span className="text-[#191d1a]">{prescriberName}</span>
-            </div>
-            <div className="w-56 border-t border-[#d3d6cf] pt-1 text-center text-[#5c635e]">
-              {S.documents.signature}
-            </div>
-          </div>
+          <PrintHandSignature name={prescriberName} number={prescriberNumber} />
         </>
       }
     >

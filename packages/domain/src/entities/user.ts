@@ -17,6 +17,12 @@ export interface User extends SyncMeta {
    */
   accessEndsOn?: string | null
   /**
+   * The number the profession gave this person (registration with the order, national number), as
+   * written on their own papers: printed under their name on what they prescribe and sign. Absent or
+   * null: none. Set by `user:manage` only: it vouches for a right to practise.
+   */
+  professionalNumber?: string | null
+  /**
    * This workstation's last sign-in or unlock by this person (ISO). Local-only: stripped before
    * sync and kept across pulls. Offline, the idle delay runs from it (ADR 0004).
    */

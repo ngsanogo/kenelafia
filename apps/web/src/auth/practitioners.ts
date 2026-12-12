@@ -2,7 +2,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { ReadScope } from '@/auth/readGuard'
 import { listActiveUsers } from '@/auth/session'
 import { can } from '@kenelafia/api-contract'
-import type { Appointment, Encounter, User } from '@kenelafia/domain/entities'
+import type { Appointment, ClinicalReport, Encounter, User } from '@kenelafia/domain/entities'
 import { primaryPerformerId } from '@kenelafia/domain/encounterPerformer'
 import { listAgendas } from '@/repo/practitionerAgendas'
 
@@ -97,10 +97,33 @@ export async function encounterPractitionerName(
  * `undefined` when the account is unknown on this workstation.
  */
 export async function staffName(rt: AppRuntime, userId: string): Promise<string | undefined> {
-  const user = await rt.readGuard.runAsSystem(STAFF_NAMES_SCOPE, () =>
-    rt.repos.users.getIncludingDeleted(userId),
-  )
-  return user?.name
+  return (await staffAccount(rt, userId))?.name
+}
+
+/** The number printed under the name of whoever wrote or signed, when the facility recorded one. */
+export async function professionalNumber(
+  rt: AppRuntime,
+  userId: string | undefined,
+): Promise<string | undefined> {
+  if (!userId) return undefined
+  return (await staffAccount(rt, userId))?.professionalNumber ?? undefined
+}
+
+/** The number of each signatory of a report, by account. */
+export async function signatoryNumbers(
+  rt: AppRuntime,
+  report: Pick<ClinicalReport, 'signature' | 'coSignature'>,
+): Promise<ReadonlyMap<string, string>> {
+  const numbers = new Map<string, string>()
+  for (const signature of [report.signature, report.coSignature]) {
+    const number = await professionalNumber(rt, signature?.signatoryId)
+    if (signature && number) numbers.set(signature.signatoryId, number)
+  }
+  return numbers
+}
+
+function staffAccount(rt: AppRuntime, userId: string): Promise<User | undefined> {
+  return rt.readGuard.runAsSystem(STAFF_NAMES_SCOPE, () => rt.repos.users.getIncludingDeleted(userId))
 }
 
 /** Agenda filter: `'all'`, `'me'`, or a practitioner user id. */

@@ -21,6 +21,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - A facility writes what its country calls its national identity number (Settings, My facility): that
   kind takes the place of the NINA in patient records, under its name, on the printed card and in FHIR
   (ADR 0017). Update every workstation before writing it: an older one refuses to save such a record.
+- An administrator records the professional number of a member of the team (registration with the order
+  or the register), their own included: it is printed under their name on prescriptions, certificates,
+  letters and reports. Nobody writes their own without that right. A document signed by hand leaves room
+  to sign and stamp.
 
 ### Changed
 

@@ -140,8 +140,8 @@ export const ENTITY_CLEAR_KEYS: Record<EntityKind, readonly string[]> = {
   StockMovement: ['stockItemId', 'type', 'at', 'patientId', 'delta', 'batchNumber', 'expiryDate'],
   // No seal on the product path; strip is a no-op without `enc`. Every field listed is
   // server-policed (`PRIVILEGED_FIELD_RULES`): were `User` ever sealed, the job, the last day, the
-  // signatory's name and the login must stay observable without it.
-  User: ['role', 'accessEndsOn', 'name', 'username'],
+  // signatory's name and number and the login must stay observable without it.
+  User: ['role', 'accessEndsOn', 'professionalNumber', 'name', 'username'],
   UserPolicy: [],
   DebugRecord: ['label'],
   // The ACT CODE is deliberately NOT here: it is the clinical content of the record and stays inside

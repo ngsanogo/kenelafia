@@ -39,7 +39,8 @@ import type { FieldFlag } from '@/forms/FieldRenderer'
 import { EncounterPatientStrip } from '@/ui/patient/EncounterPatientStrip'
 import { usePatientClinicalContext } from '@/ui/patient/PatientClinicalContextLine'
 import { PregnancyFlowsheetPanel } from '@/ui/patient/PregnancyFlowsheetPanel'
-import { encounterPractitionerName } from '@/auth/practitioners'
+import { encounterPractitionerName, professionalNumber } from '@/auth/practitioners'
+import { primaryPerformerId } from '@kenelafia/domain/encounterPerformer'
 import {
   cancelEncounter,
   concurrentActiveConceptCodes,
@@ -719,6 +720,10 @@ export function VisitForm({
         encounter: liveEncounter,
         observations: obs,
         practitionerName: await encounterPractitionerName(rt, liveEncounter, session.user.name),
+        practitionerNumber: await professionalNumber(
+          rt,
+          primaryPerformerId(liveEncounter) ?? session.user.id,
+        ),
         at: nowIso(),
       }),
     )

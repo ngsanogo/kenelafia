@@ -6,6 +6,7 @@ import { SessionKeyProvider } from '@/repo/keyProvider'
 import { generateDek, importDek } from '@/core/keyvault'
 import type { WriteContext } from '@/repo/repository'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
+import type { ReportSignature } from '@kenelafia/domain/entities'
 import { nowIso } from '@/core/clock'
 import type { AppRuntime } from '@/app/runtime'
 import { ReadGuard } from '@/auth/readGuard'
@@ -18,6 +19,8 @@ import {
   listBookablePractitioners,
   listClinicians,
   listStaff,
+  professionalNumber,
+  signatoryNumbers,
   staffName,
 } from './practitioners'
 
@@ -204,6 +207,19 @@ describe('encounterPractitionerName — report attribution follows the performer
     const performers = [{ practitionerId: 'user-2', role: 'primary' as const }]
     expect(await encounterPractitionerName(rt, { performers }, 'Dr A')).toBe('SF B')
     expect(await staffName(rt, 'user-2')).toBe('SF B')
+  })
+
+  it('gives the number of each signatory of a report, and of nobody else', async () => {
+    const admin = { ...ctx, role: 'ItAdmin' as const }
+    await repos.users.update('user-2', { professionalNumber: 'SF-22' }, admin)
+    const signed = (signatoryId: string) => ({ signatoryId }) as ReportSignature
+    expect(await professionalNumber(rt, 'user-2')).toBe('SF-22')
+    expect(await professionalNumber(rt, undefined)).toBeUndefined()
+    const numbers = await signatoryNumbers(rt, {
+      signature: signed('user-1'),
+      coSignature: signed('user-2'),
+    })
+    expect([...numbers]).toEqual([['user-2', 'SF-22']])
   })
 
   it('credits nobody else with a visit whose performer is unknown here', async () => {

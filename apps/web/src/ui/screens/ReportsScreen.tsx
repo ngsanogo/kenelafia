@@ -24,6 +24,7 @@ import { RowAction } from '@/ui/screens/RowAction'
 import { sessionCan } from '@/auth/session'
 import { PrintConsultationReport } from '@/reports/PrintConsultationReport'
 import { signedReportPrintData } from '@/reports/signedReportView'
+import { signatoryNumbers } from '@/auth/practitioners'
 import type { ConsultationReportData } from '@/reports/consultationReport'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
@@ -74,7 +75,7 @@ export function ReportsScreen({ rt, site, session, nav }: ModuleScreenProps) {
     setBusy(true)
     setError(null)
     try {
-      setPrinting(await signedReportPrintData(report))
+      setPrinting(await signedReportPrintData(report, await signatoryNumbers(rt, report)))
     } catch (e) {
       setError(userFacingError(e))
     }

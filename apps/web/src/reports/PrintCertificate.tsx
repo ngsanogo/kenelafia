@@ -1,4 +1,5 @@
 import { PrintDocument } from './PrintDocument'
+import { PrintHandSignature } from './PrintHandSignature'
 import { S, fmt } from '@/i18n'
 import { roleLabel } from '@/auth/roleLabel'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
@@ -11,15 +12,19 @@ export interface CertificatePrintData {
   certificate: MedicalCertificate
   patient: Patient
   integrityVerified: boolean
+  /** Of the signatory, or of the author while it is a draft. */
+  professionalNumber?: string
 }
 
 export async function buildCertificatePrintData(
   certificate: MedicalCertificate,
   patient: Patient,
+  professionalNumber?: string,
 ): Promise<CertificatePrintData> {
   return {
     certificate,
     patient,
+    professionalNumber,
     integrityVerified:
       certificate.status === 'issued' ? await verifyCertificateIntegrity(certificate) : false,
   }
@@ -116,17 +121,15 @@ export function PrintCertificate({
                   role: roleLabel(cert.signature!.signatoryRole),
                 })}
               </span>
+              {data.professionalNumber ? (
+                <p className="text-[#5c635e]">
+                  {fmt(S.documents.professionalNumber, { number: data.professionalNumber })}
+                </p>
+              ) : null}
             </div>
           </div>
         ) : (
-          <div className="mt-4 flex items-end justify-between gap-4">
-            <div className="text-[#5c635e]">
-              {S.documents.practitioner} : <span className="text-[#191d1a]">{cert.authorName}</span>
-            </div>
-            <div className="w-56 border-t border-[#d3d6cf] pt-1 text-center text-[#5c635e]">
-              {S.documents.signature}
-            </div>
-          </div>
+          <PrintHandSignature name={cert.authorName} number={data.professionalNumber} />
         )
       }
     >

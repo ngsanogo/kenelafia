@@ -263,6 +263,24 @@ export async function setAccessEnd(
   return { ok: true, user }
 }
 
+/**
+ * Set or clear the number the profession gave `targetUserId` (`User.professionalNumber`). Unlike the
+ * last day, an administrator may write their own: in a small practice they also prescribe.
+ */
+export async function setProfessionalNumber(
+  rt: AppRuntime,
+  admin: Session,
+  targetUserId: string,
+  typed: string,
+): Promise<UserAdminResult> {
+  assertPermission(admin.user.role, 'user:manage')
+  const target = await rt.repos.users.get(targetUserId)
+  if (!target) return { ok: false, reason: 'not-found' }
+  const professionalNumber = typed.trim().replace(/\s+/g, ' ') || null
+  const user = await rt.repos.users.update(targetUserId, { professionalNumber }, admin.ctx)
+  return { ok: true, user }
+}
+
 export async function deactivateUser(
   rt: AppRuntime,
   admin: Session,

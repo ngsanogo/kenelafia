@@ -512,6 +512,15 @@ describe('payloadInvariantViolation — clinical chart kinds', () => {
     })
   })
 
+  it('takes a professional number as written, or null', () => {
+    const number = (professionalNumber: unknown) =>
+      payloadInvariantViolation(change('User', { professionalNumber }))
+    expect(number('M-1234 / 07')).toBeNull()
+    expect(number(null)).toBeNull()
+    expect(number(' ')).toEqual({ field: 'professionalNumber', code: 'invariant.blank' })
+    expect(number(1234)).toEqual({ field: 'professionalNumber', code: 'invariant.invalid_type' })
+  })
+
   it('takes a User last day as a real calendar day or null, nothing else', () => {
     expect(payloadInvariantViolation(change('User', { accessEndsOn: '2026-12-31' }))).toBeNull()
     expect(payloadInvariantViolation(change('User', { accessEndsOn: null }))).toBeNull()

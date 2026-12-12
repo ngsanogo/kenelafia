@@ -653,7 +653,8 @@ export interface PrivilegedFieldRule {
 }
 
 const isTombstoned = (deletedAt: unknown): boolean => deletedAt != null
-const lastDay = (accessEndsOn: unknown): unknown => accessEndsOn ?? null
+/** Absent and null say the same of an optional field: there is none. */
+const orNone = (value: unknown): unknown => value ?? null
 const isDeletedFlag = (del: unknown): boolean => del === 1
 /** The rename `reconcileUsernames` writes on a twin record: decided by the login and the id alone. */
 const isTwinRename = (held: unknown, next: unknown, entityId: string | undefined): boolean =>
@@ -703,7 +704,16 @@ export const PRIVILEGED_FIELD_RULES: readonly PrivilegedFieldRule[] = [
     entity: 'User',
     field: 'accessEndsOn',
     whenChanged: true,
-    meaning: lastDay,
+    meaning: orNone,
+    permission: 'user:manage',
+  },
+  // The number printed under a prescriber's name vouches for a right to practise: the facility
+  // answers for it, so nobody writes their own.
+  {
+    entity: 'User',
+    field: 'professionalNumber',
+    whenChanged: true,
+    meaning: orNone,
     permission: 'user:manage',
   },
   // An account's display name is the signatory of every document its holder issues next

@@ -32,6 +32,8 @@ export interface ReportSignatureLine {
   label: string
   name: string
   detail: string
+  /** Professional number of the signatory, when the facility recorded one. */
+  number?: string
 }
 
 /**
@@ -57,6 +59,7 @@ export interface ConsultationReportData {
   encounter: ReportField[]
   observations: ReportObservation[]
   practitionerName: string
+  practitionerNumber?: string
   generatedAt: string // 'YYYY-MM-DD'
   /** Clinical content pack clinician-approved at print time. */
   contentApproved: boolean
@@ -77,6 +80,7 @@ export interface ConsultationReportInput {
   encounter: Encounter
   observations: Observation[]
   practitionerName: string
+  practitionerNumber?: string
   at: string // generation date (ISO)
 }
 
@@ -131,6 +135,7 @@ export function buildConsultationReport(input: ConsultationReportInput): Consult
     encounter,
     observations,
     practitionerName: input.practitionerName,
+    practitionerNumber: input.practitionerNumber,
     generatedAt: localCalendarDate(input.at),
     contentApproved: isClinicalContentApproved(),
     patientId: p.id,

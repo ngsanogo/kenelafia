@@ -1399,6 +1399,7 @@ export const fr = {
     signedBy: 'Signé par',
     coSignedBy: 'Co-signé par',
     signedAtBy: '{date} · {role}',
+    professionalNumber: 'N° professionnel : {number}',
     integrityVerified: 'Intégrité vérifiée',
     integrityFailed: 'ALERTE : contenu altéré depuis la signature',
   },
@@ -1881,6 +1882,11 @@ export const fr = {
     usersResetPasswordShort: 'Mot de passe',
     usersResetPasswordFor: 'Nouveau mot de passe pour {name}',
     usersDeactivate: 'Désactiver',
+    usersNumber: 'Numéro professionnel',
+    usersNumberFor: 'Numéro professionnel de {name}',
+    usersNumberHint:
+      'Le numéro d’inscription à l’Ordre ou au registre de la profession. Il s’imprime sous le nom, sur les ordonnances, les certificats et les comptes rendus. Laissez vide s’il n’y en a pas.',
+    usersNumberSaved: 'Numéro professionnel de « {name} » enregistré.',
     usersAccessEnd: 'Fin d’accès',
     usersAccessEndFor: 'Fin d’accès de {name}',
     usersAccessEndHint:
