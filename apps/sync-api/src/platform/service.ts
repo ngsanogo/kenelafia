@@ -27,8 +27,8 @@ import {
 } from '@kenelafia/api-contract'
 import type { ProblemCode } from '@kenelafia/api-contract'
 import { hashToken, newToken } from '../auth/auth.js'
-import { asTenant, isUniqueViolation, withTenant, withTransaction } from '../db/db.js'
-import { insertBootstrapNote, insertFacilityUserFromBootstrap } from '../facility/service.js'
+import { isUniqueViolation, withTenant, withTransaction } from '../db/db.js'
+import { provisionFirstAdministrator } from '../facility/service.js'
 import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from '../auth/loginLockout.js'
 import { countReadyVerificationDocuments } from '../verification/service.js'
 import {
@@ -311,20 +311,13 @@ export async function createSite(
       )
       // Who the platform provisioned is the platform's own note, written as the owner; the account
       // that person signs in with, password and role, is a tenant row, under RLS.
-      await insertBootstrapNote(client, siteId, {
+      await provisionFirstAdministrator(client, siteId, {
         userId: adminUserId,
         username: adminUsername,
         name: adminName,
+        role: adminRole,
+        passwordHash: adminPasswordHash,
       })
-      await asTenant(client, siteId, (tenant) =>
-        insertFacilityUserFromBootstrap(tenant, siteId, {
-          userId: adminUserId,
-          username: adminUsername,
-          name: adminName,
-          role: adminRole,
-          passwordHash: adminPasswordHash,
-        }),
-      )
       // Created from a demo request: the request is converted in the same transaction, so a
       // facility never exists without its request marked, nor a request marked without its facility.
       if (input.leadId !== undefined && !(await convertLead(client, input.leadId, siteId))) {

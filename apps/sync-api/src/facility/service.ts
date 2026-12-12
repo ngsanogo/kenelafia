@@ -9,6 +9,7 @@ export {
   reopenIdleAccount,
   insertFacilityUserFromBootstrap,
   insertBootstrapNote,
+  provisionFirstAdministrator,
 } from './service/users.js'
 export { loadLoginSiteRow } from './service/siteInfo.js'
 export {
