@@ -682,6 +682,7 @@ export const fr = {
     identifierValue: 'Numéro',
     identifierSystem: 'Type',
     identifierNina: 'NINA',
+    identifierNational: 'N° national d’identité',
     identifierCni: "Carte d'identité (CNI)",
     identifierInsurance: 'N° assuré (AMO / mutuelle)',
     identifierProgram: 'N° de programme',
@@ -1653,15 +1654,18 @@ export const fr = {
     dhis2ElementMapHint:
       'Objet JSON associant chaque clé d’indicateur interne à un UID de dataElement DHIS2, ex. { "cpn_total": "abc123" }.',
     dhis2ElementMapInvalid: 'JSON invalide : objet plat « clé »: « UID » attendu. Non enregistré.',
-    facilityClock: 'Fuseau horaire et indicatif',
+    facilityClock: 'Pays de l’établissement',
     facilityClockHint:
-      'Le serveur lit l’heure de l’établissement dans ce fuseau : créneaux en ligne, délai d’annulation, envoi des rappels.',
+      'Le serveur lit l’heure de l’établissement dans le fuseau choisi ici : créneaux en ligne, délai d’annulation, envoi des rappels.',
     timeZone: 'Fuseau horaire',
     timeZoneMissing:
       'Aucun fuseau horaire enregistré : la prise de rendez-vous en ligne reste fermée. Vérifiez le fuseau proposé puis enregistrez.',
     callingCode: 'Indicatif téléphonique du pays',
     callingCodeHint: 'Par exemple +223. Il complète les numéros saisis sans indicatif.',
     callingCodeInvalid: 'Un indicatif commence par + suivi de 1 à 4 chiffres.',
+    nationalIdName: 'Nom du numéro national d’identité',
+    nationalIdNameHint:
+      'Tel qu’il est écrit sur la carte : il remplace le NINA dans le dossier des patients. Laissez vide pour garder le NINA.',
     agendaHours: 'Horaires de l’agenda',
     agendaHoursHint:
       'Plage horaire de l’agenda et des rendez-vous pris en ligne. Sans réglage : agenda affiché de 07:00 à 20:00, rendez-vous en ligne de 08:00 à 18:00, du lundi au vendredi. Un rendez-vous déjà pris en dehors de cette plage reste affiché.',

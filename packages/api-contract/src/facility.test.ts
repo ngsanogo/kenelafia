@@ -161,6 +161,17 @@ describe('validateSiteConfigPatch (strict write boundary)', () => {
     expect(validateSiteConfigPatch({ currency: 'EUR' })).toEqual({ ok: false, field: 'currency' })
   })
 
+  it('takes the name of the national identity number, short and printable, or none', () => {
+    const write = (nationalIdName: unknown) => validateSiteConfigPatch({ nationalIdName }).ok
+    expect(write('NNI')).toBe(true)
+    expect(write('')).toBe(true)
+    expect(write(' NNI')).toBe(false)
+    expect(write('N\u0000NI')).toBe(false)
+    expect(write('N'.repeat(31))).toBe(false)
+    expect(write(7)).toBe(false)
+    expect(parseSiteConfig({ nationalIdName: 'NNI' })).toEqual({ nationalIdName: 'NNI' })
+  })
+
   it('refuses moduleFlags on the facility door (operator entitlements only)', () => {
     expect(validateSiteConfigPatch({ moduleFlags: { pharmacy: true } })).toEqual({
       ok: false,

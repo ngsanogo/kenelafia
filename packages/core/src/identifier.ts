@@ -30,6 +30,11 @@
 export const IDENTIFIER_SYSTEM = {
   /** Numéro d'Identification NAtionale (NINA) — national identity number in the default catalog. */
   nina: 'nina',
+  /**
+   * The national number of another country, under the name its facility gives it
+   * (`PatientIdentifier.name`). Its shape is not ours to know.
+   */
+  national: 'national',
   /** Carte Nationale d'Identité. */
   cni: 'cni',
   /** Health-coverage membership number (mutuelle, AMO, private insurer). */
@@ -46,6 +51,11 @@ export interface PatientIdentifier {
   system: IdentifierSystem
   /** Storage form — see `normalizeValue`. Never blank on a validated identifier. */
   value: string
+  /**
+   * What the facility calls a `national` number ("NNI"). Written with the number, so that whoever
+   * reads the record elsewhere, or after the setting changed, still knows which one it is.
+   */
+  name?: string
 }
 
 /**
@@ -114,7 +124,8 @@ export function valueKey(value: string): string {
 const NINA_SHAPE = new RegExp(`^[0-9]{${NINA_DIGITS}}[A-Z]{${NINA_LENGTH - NINA_DIGITS}}$`)
 
 /**
- * Validates ONE identifier typed by a human, and returns it in storage form.
+ * Validates ONE identifier typed by a human, and returns it in storage form. `name` is the caller's
+ * to add: it comes from the facility, not from the person typing.
  *
  * Reports a stable `problem` code rather than a message: the wording belongs to the locale files,
  * and a validation reason travels into logs, where an identifier value must never appear (§5).

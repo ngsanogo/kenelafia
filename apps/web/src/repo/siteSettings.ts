@@ -33,6 +33,7 @@ type SiteSettingsPatch = Partial<
     | 'agendaEndHour'
     | 'timeZone'
     | 'callingCode'
+    | 'nationalIdName'
     | 'booking'
     | 'sms'
   >
@@ -65,6 +66,7 @@ function toSiteConfigPatch(patch: SiteSettingsPatch): FacilitySiteConfigPatch {
   if (patch.agendaEndHour !== undefined) out.agendaEndHour = patch.agendaEndHour
   if (patch.timeZone !== undefined) out.timeZone = patch.timeZone
   if (patch.callingCode !== undefined) out.callingCode = patch.callingCode
+  if (patch.nationalIdName !== undefined) out.nationalIdName = patch.nationalIdName
   if (patch.booking !== undefined) out.booking = patch.booking
   if (patch.sms !== undefined) out.sms = patch.sms
   return out

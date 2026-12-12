@@ -63,6 +63,7 @@ export function PatientFormAdminFields({
   setNationality,
   identifiers,
   setIdentifiers,
+  nationalIdName,
   maritalStatus,
   setMaritalStatus,
   occupation,
@@ -110,6 +111,7 @@ export function PatientFormAdminFields({
   setNationality: (v: string) => void
   identifiers: PatientIdentifier[]
   setIdentifiers: (next: PatientIdentifier[]) => void
+  nationalIdName?: string
   maritalStatus: MaritalStatus
   setMaritalStatus: (v: MaritalStatus) => void
   occupation: string
@@ -169,6 +171,7 @@ export function PatientFormAdminFields({
         <PatientIdentifierFields
           identifiers={identifiers}
           setIdentifiers={setIdentifiers}
+          nationalIdName={nationalIdName}
           errorMessage={identifiersError}
         />
       </FormSection>

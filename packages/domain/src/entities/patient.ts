@@ -119,7 +119,7 @@ export interface Patient extends SyncMeta {
   maritalStatus?: MaritalStatus
   occupation?: string
   /**
-   * Identifiers issued by an outside authority — NINA, CNI, insurer, programme, another facility's
+   * Identifiers issued by an outside authority — national number, CNI, insurer, programme, another facility's
    * record number. Each carries its system, so the FHIR projection can attribute it and an exact
    * search can find it.
    *

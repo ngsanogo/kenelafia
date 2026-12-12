@@ -18,6 +18,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
   the exports, the public page and the FHIR invoice are in it, with its decimals. It is chosen once,
   by the platform operator, and an existing facility stays in CFA francs
   ([ADR 0016](docs/adr/0016-a-facility-counts-in-one-currency.md)).
+- A facility writes what its country calls its national identity number (Settings, My facility): that
+  kind takes the place of the NINA in patient records, under its name, on the printed card and in FHIR
+  (ADR 0017). Update every workstation before writing it: an older one refuses to save such a record.
 
 ### Changed
 

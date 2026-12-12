@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canonicalizeBirthDate, type BirthDateInput } from '../birthDate'
 import type { Patient } from '../entities'
-import { CODE_SYSTEM, EXTENSION, IDENTIFIER_SYSTEM_URI } from './namespace'
+import { CODE_SYSTEM, EXTENSION, identifierSystemUri } from './namespace'
 import { patientToFhir } from './patientProjection'
 
 const project = (over: Partial<Patient> = {}) =>
@@ -41,8 +41,18 @@ describe('patientToFhir — the rest of the identity', () => {
     const { identifier } = project({ identifiers: [{ system: 'nina', value: 'N-000' }] })
     expect(identifier).toEqual([
       { system: `${CODE_SYSTEM.local}/readable-id`, value: 'R1' },
-      { system: IDENTIFIER_SYSTEM_URI.nina, value: 'N-000' },
+      { system: identifierSystemUri('nina', 'any'), value: 'N-000' },
     ])
+  })
+
+  it('names a national number, and never gives two facilities the same system for it', () => {
+    const national = (siteId: string) =>
+      (
+        project({ siteId, identifiers: [{ system: 'national', name: 'NNI', value: '77' }] })
+          .identifier as { system: string }[]
+      )[1]
+    expect(national('site-a')).toMatchObject({ type: { text: 'NNI' }, value: '77' })
+    expect(national('site-a').system).not.toBe(national('site-b').system)
   })
 
   it('says a death with its date when known, as a plain fact otherwise, and nothing unrecorded', () => {

@@ -118,6 +118,8 @@ export interface SiteSingleton {
   timeZone?: string
   /** Country calling code (`+223`) a local phone number gets. Server-homed. */
   callingCode?: string
+  /** What the country calls its national identity number; absent or empty, the NINA. Server-homed. */
+  nationalIdName?: string
   /** The currency the facility counts in (ISO 4217); absent, XOF. Server-homed, never changed. */
   currency?: string
   /** How the facility opens itself to patients (`bookingPolicy.ts`). Server-homed. */

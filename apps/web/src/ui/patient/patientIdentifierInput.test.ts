@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateIdentifiers } from './patientIdentifierInput'
+import { identifierChoices, identifierLabel, validateIdentifiers } from './patientIdentifierInput'
 import { S } from '@/i18n'
 import type { PatientIdentifier } from '@/core/identifier'
 
@@ -10,9 +10,35 @@ function row(system: PatientIdentifier['system'], value: string): PatientIdentif
   return { system, value }
 }
 
+describe('identifierChoices — the kinds a row offers', () => {
+  const labels = (over?: PatientIdentifier, name?: string) =>
+    identifierChoices(over, name).map(identifierLabel)
+
+  it('offers the NINA until the facility names the number of its country', () => {
+    expect(labels()[0]).toBe('NINA')
+    expect(labels(undefined, '')[0]).toBe('NINA')
+    expect(labels(undefined, 'NNI')[0]).toBe('NNI')
+    expect(labels(undefined, 'NNI')).not.toContain('NINA')
+    expect(labels(undefined, 'NNI')).toHaveLength(labels().length)
+  })
+
+  it('keeps in its list what a row already holds, under the name it was written with', () => {
+    expect(labels(row('nina', NINA), 'NNI').slice(0, 2)).toEqual(['NNI', 'NINA'])
+    const named = { ...row('national', '77'), name: 'NNI' }
+    expect(labels(named, 'CMU')[0]).toBe('NNI')
+    expect(labels(named)[0]).toBe('NNI')
+    expect(labels(row('national', '77'))[0]).toBe(S.patient.identifierNational)
+  })
+})
+
 describe('validateIdentifiers — the form gate', () => {
   it('accepts a well-formed list', () => {
     const rows = [row('nina', NINA), row('insurance', 'AMO-77')]
+    expect(validateIdentifiers(rows)).toEqual({ ok: true, value: rows })
+  })
+
+  it('keeps the name written with a national number, whose shape is not checked', () => {
+    const rows = [{ ...row('national', '1840 0751'), name: 'NNI' }]
     expect(validateIdentifiers(rows)).toEqual({ ok: true, value: rows })
   })
 

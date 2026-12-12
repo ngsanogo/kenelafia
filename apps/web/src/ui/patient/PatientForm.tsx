@@ -46,6 +46,7 @@ export function PatientForm({
   rt,
   session,
   patient,
+  nationalIdName,
   onSaved,
   onOpenExisting,
   onCancel,
@@ -53,6 +54,7 @@ export function PatientForm({
   rt: AppRuntime
   session: Session
   patient?: Patient
+  nationalIdName?: string
   onSaved: (p: Patient) => void
   onOpenExisting: (id: string) => void
   onCancel: () => void
@@ -375,6 +377,7 @@ export function PatientForm({
                 setNationality={setNationality}
                 identifiers={identifiers}
                 setIdentifiers={clearingOnEdit(setIdentifiers, 'identifiers')}
+                nationalIdName={nationalIdName}
                 identifiersError={fieldErrors.identifiers}
                 maritalStatus={maritalStatus}
                 setMaritalStatus={setMaritalStatus}

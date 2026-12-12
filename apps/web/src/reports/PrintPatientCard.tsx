@@ -4,7 +4,7 @@ import { S } from '@/i18n'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { Patient } from '@kenelafia/domain/entities'
 import { birthDateLabel, formatPatientName, genderLabel } from '@/ui/patient/patientLabels'
-import { IDENTIFIER_LABEL } from '@/ui/patient/patientIdentifierInput'
+import { identifierLabel } from '@/ui/patient/patientIdentifierInput'
 import { identifierKey } from '@/core/identifier'
 
 /**
@@ -43,7 +43,7 @@ export function PrintPatientCard({
             <dd className="font-medium text-[#191d1a]">{birthDateLabel(patient)}</dd>
             {(patient.identifiers ?? []).map((id) => (
               <div key={identifierKey(id)} className="contents">
-                <dt className="text-[#5c635e]">{IDENTIFIER_LABEL[id.system]}</dt>
+                <dt className="text-[#5c635e]">{identifierLabel(id)}</dt>
                 <dd className="font-mono font-medium text-[#191d1a]">{id.value}</dd>
               </div>
             ))}

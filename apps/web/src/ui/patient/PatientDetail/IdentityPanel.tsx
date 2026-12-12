@@ -4,7 +4,7 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { birthDateLabel, genderLabel, maritalLabel, patientAgeLine, rhesusLabel } from '../patientLabels'
 import { describeCoverage } from '../coverageLabels'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
-import { IDENTIFIER_LABEL } from '../patientIdentifierInput'
+import { identifierLabel } from '../patientIdentifierInput'
 import { useCurrency } from '@/ui/common/money'
 
 export function IdentityPanel({ patient }: { patient: Patient }) {
@@ -25,7 +25,7 @@ export function IdentityPanel({ patient }: { patient: Patient }) {
       {patient.phone ? <Info label={S.patient.phone} value={patient.phone} /> : null}
       {patient.email ? <Info label={S.patient.email} value={patient.email} /> : null}
       {(patient.identifiers ?? []).map((id) => (
-        <Info key={identifierKey(id)} label={IDENTIFIER_LABEL[id.system]} value={id.value} />
+        <Info key={identifierKey(id)} label={identifierLabel(id)} value={id.value} />
       ))}
       {patient.nationality ? <Info label={S.patient.nationality} value={patient.nationality} /> : null}
       {/* `'unknown'` is the clearable sentinel these fields store, not a value worth a row. */}

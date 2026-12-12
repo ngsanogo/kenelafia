@@ -39,7 +39,7 @@ import {
   EXTENSION,
   EXTERNAL_SYSTEM,
   FHIR_BASE,
-  IDENTIFIER_SYSTEM_URI,
+  identifierSystemUri,
   IG_PROFILE_NAME,
   igProfileUri,
 } from '@kenelafia/domain/fhir/namespace'
@@ -197,8 +197,8 @@ describe('FHIR builders — boundary', () => {
     })
     expect(r.identifier).toEqual([
       { system: `${CODE_SYSTEM.local}/readable-id`, value: patient.readableId },
-      { system: IDENTIFIER_SYSTEM_URI.nina, value: '12345678901234N' },
-      { system: IDENTIFIER_SYSTEM_URI.insurance, value: 'AMO-77' },
+      { system: identifierSystemUri('nina', 'any'), value: '12345678901234N' },
+      { system: identifierSystemUri('insurance', 'any'), value: 'AMO-77' },
     ])
   })
 
@@ -211,8 +211,8 @@ describe('FHIR builders — boundary', () => {
       ],
     })
     expect(issued(r)).toEqual([
-      { system: IDENTIFIER_SYSTEM_URI.nina, value: '1234' },
-      { system: IDENTIFIER_SYSTEM_URI.cni, value: '1234' },
+      { system: identifierSystemUri('nina', 'any'), value: '1234' },
+      { system: identifierSystemUri('cni', 'any'), value: '1234' },
     ])
   })
 

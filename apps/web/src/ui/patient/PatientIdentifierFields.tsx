@@ -1,13 +1,8 @@
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { Button, Field, IconButton, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
-import { IDENTIFIER_SYSTEM, type IdentifierSystem, type PatientIdentifier } from '@/core/identifier'
-import { IDENTIFIER_LABEL } from './patientIdentifierInput'
-
-const SYSTEM_OPTIONS = Object.keys(IDENTIFIER_SYSTEM).map((key) => ({
-  key,
-  label: IDENTIFIER_LABEL[key as IdentifierSystem],
-}))
+import type { PatientIdentifier } from '@/core/identifier'
+import { identifierChoices, identifierLabel } from './patientIdentifierInput'
 
 /**
  * Identifier rows hold raw input; shape checks run on save. Empty rows are legal here; refusals
@@ -16,10 +11,13 @@ const SYSTEM_OPTIONS = Object.keys(IDENTIFIER_SYSTEM).map((key) => ({
 export function PatientIdentifierFields({
   identifiers,
   setIdentifiers,
+  nationalIdName,
   errorMessage,
 }: {
   identifiers: PatientIdentifier[]
   setIdentifiers: (next: PatientIdentifier[]) => void
+  /** What the facility's country calls its national number (`SiteConfig.nationalIdName`). */
+  nationalIdName?: string
   errorMessage?: string
 }) {
   const patch = (at: number, over: Partial<PatientIdentifier>) =>
@@ -34,9 +32,17 @@ export function PatientIdentifierFields({
           <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 sm:gap-2">
             <SelectField
               label={S.patient.identifierSystem}
-              options={SYSTEM_OPTIONS}
+              options={identifierChoices(id, nationalIdName).map((c) => ({
+                key: c.system,
+                label: identifierLabel(c),
+              }))}
               selectedKey={id.system}
-              onChange={(k) => patch(at, { system: k as IdentifierSystem })}
+              onChange={(k) =>
+                patch(at, {
+                  name: undefined,
+                  ...identifierChoices(id, nationalIdName).find((c) => c.system === k),
+                })
+              }
             />
             <Field
               label={S.patient.identifierValue}
@@ -68,7 +74,12 @@ export function PatientIdentifierFields({
           type="button"
           variant="quiet"
           className="-ml-4"
-          onPress={() => setIdentifiers([...identifiers, { system: 'nina', value: '' }])}
+          onPress={() =>
+            setIdentifiers([
+              ...identifiers,
+              { ...identifierChoices(undefined, nationalIdName)[0], value: '' },
+            ])
+          }
         >
           <Plus size={16} aria-hidden /> {S.patient.identifierAdd}
         </Button>
