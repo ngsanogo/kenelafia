@@ -64,6 +64,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
   them in. The given name now counts as much as the surname, the full birth date and
   the sex speak for or against, and each proposal says on what the two records agree and differ. An
   import leaves a line out only when a record says the same on every point.
+- The patient import reads a file as a spreadsheet writes it. A CSV saved by Excel on Windows lost its
+  accents, and the names were recorded without them. Dates written month first and phone numbers
+  rounded by the spreadsheet are refused with their line instead of being recorded wrong. The first
+  people are shown before anything is created, and the report names every line to look at.
 - A request for a copy or an erasure, filed from the patient's account, covers every record the facility
   keeps for that person. It covered one of them only. Requests already closed are worth reading again.
 - The lists that ask the desk to call somebody give the number to call, with the sex and the age: the

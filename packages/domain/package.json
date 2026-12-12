@@ -68,6 +68,7 @@
     "./patientSearch": "./src/patientSearch.ts",
     "./pharmacy": "./src/pharmacy.ts",
     "./smallCounts": "./src/smallCounts.ts",
+    "./textFile": "./src/textFile.ts",
     "./prescription": "./src/prescription.ts",
     "./prescriptionBilling": "./src/prescriptionBilling.ts",
     "./prescriptionCatalog": "./src/prescriptionCatalog.ts",

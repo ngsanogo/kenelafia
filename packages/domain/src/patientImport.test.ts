@@ -65,6 +65,44 @@ describe('parsePatientImportCsv — header handling', () => {
   })
 })
 
+describe('parsePatientImportCsv — what a spreadsheet changes', () => {
+  const HEADER = 'family;given;gender;birth_date;phone'
+
+  it('refuses the file when its dates are written month first, rather than swap half of them', () => {
+    const r = parse(`${HEADER}\nTraoré;Awa;F;5/4/1990;\nKoné;Issa;M;5/14/1990;\nDiarra;Oumou;F;1988;`)
+
+    expect(r).toEqual({
+      ok: false,
+      code: 'month-first-dates',
+      example: { line: 3, value: '5/14/1990' },
+    })
+  })
+
+  it('refuses only the line when the other dates are written day first', () => {
+    const r = parse(`${HEADER}\nTraoré;Awa;F;14/5/1990;\nKoné;Issa;M;5/14/1990;`)
+
+    if (!r.ok) throw new Error(`unexpected file error ${r.code}`)
+    expect(r.rows.map((x) => x.birth.birthDate)).toEqual(['1990-05-14'])
+    expect(r.errors).toEqual([{ line: 3, code: 'bad-birth-date', detail: '5/14/1990' }])
+  })
+
+  it.each(['2,23061E+10', '2.23061e10', '2E+10'])('refuses a phone number rounded to %s', (phone) => {
+    const r = parse(`${HEADER}\nTraoré;Awa;F;1990;${phone}`)
+
+    if (!r.ok) throw new Error(`unexpected file error ${r.code}`)
+    expect(r.rows).toEqual([])
+    expect(r.errors).toEqual([{ line: 2, code: 'bad-phone', detail: phone }])
+  })
+
+  it('reads the tabs of "Unicode text"', () => {
+    const r = parse('Nom\tPrénoms\tSexe\tDDN\nTraoré\tAwa\tF\t1990')
+
+    if (!r.ok) throw new Error(`unexpected file error ${r.code}`)
+    expect(r.delimiter).toBe('\t')
+    expect(r.rows[0]).toMatchObject({ family: 'Traoré', given: ['Awa'] })
+  })
+})
+
 describe('parsePatientImportCsv — cells', () => {
   it('honours quoted cells containing the delimiter and escaped quotes', () => {
     const r = parse('family,given,gender,birth_date\n"Diallo, dit ""Vieux""",Amadou,M,1970')
