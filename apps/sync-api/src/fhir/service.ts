@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import { type EntityKind, isUuidV4 } from '@kenelafia/api-contract'
+import { patientOfAllergySummary } from '@kenelafia/domain/fhir/patientProjection'
 import { withTenant } from '../db/db.js'
 import { requireIdentityKeyring, requirePayloadKeyring } from '../config.js'
 import { decryptPayload, encryptField, type PayloadKeyring } from '../crypto/payloadCrypto.js'
@@ -17,6 +18,7 @@ import { subjectIdOf } from '../sites/entityPurge.js'
 import { loadSensitiveEncounterIds, withholdsSensitiveContent } from '../sync/sensitiveAccess.js'
 import {
   FHIR_EXPORT_KINDS,
+  FHIR_READ_RESOURCE_TYPES,
   FHIR_SOURCE_KINDS,
   type FhirReadResourceType,
   type FhirResource,
@@ -303,6 +305,12 @@ function sourceOf(
       ? { kinds: [parsed.kind], entityId: parsed.entityId }
       : null
   }
+  if (resourceType === 'AllergyIntolerance') {
+    const patientId = patientOfAllergySummary(resourceId)
+    if (patientId !== null) {
+      return isUuidV4(patientId) ? { kinds: ['Patient'], entityId: patientId } : null
+    }
+  }
   return isUuidV4(resourceId) ? { kinds: FHIR_SOURCE_KINDS[resourceType], entityId: resourceId } : null
 }
 
@@ -395,6 +403,8 @@ export async function searchFhirByPatientAudited(
 
 /** Where the next page of an export starts: after this row, in the export's (kind, hlc, id) order. */
 export interface FhirExportCursor {
+  /** The list of types it walks ({@link exportedTypes}): a position in one list means nothing in another. */
+  types: string
   kind: EntityKind
   hlc: string
   id: string
@@ -408,7 +418,8 @@ export type FhirExportResult =
 
 /** Opaque to the client: base64url of the position, so it travels as one query or Parameters value. */
 export function encodeExportCursor(cursor: FhirExportCursor): string {
-  return Buffer.from(JSON.stringify([cursor.kind, cursor.hlc, cursor.id]), 'utf8').toString('base64url')
+  const { types, kind, hlc, id } = cursor
+  return Buffer.from(JSON.stringify([types, kind, hlc, id]), 'utf8').toString('base64url')
 }
 
 /** The position a cursor names, or null when it is not one this server wrote. */
@@ -421,14 +432,19 @@ export function decodeExportCursor(raw: string): FhirExportCursor | null {
     // Not base64url JSON: not a cursor of ours. The caller answers 400.
     return null
   }
-  if (!Array.isArray(value) || value.length !== 3) return null
-  const [kind, hlc, id] = value as unknown[]
+  if (!Array.isArray(value) || value.length !== 4) return null
+  const [types, kind, hlc, id] = value as unknown[]
+  if (typeof types !== 'string') return null
   if (typeof kind !== 'string' || !(FHIR_EXPORT_KINDS as readonly string[]).includes(kind)) return null
   if (typeof hlc !== 'string' || hlc.length === 0 || hlc.length > 128) return null
   // Entity ids are UUID v4 (the push refuses any other), so a cursor's row is one too.
   if (typeof id !== 'string' || !isUuidV4(id)) return null
-  return { kind: kind as EntityKind, hlc, id }
+  return { types, kind: kind as EntityKind, hlc, id }
 }
+
+/** The types an export walks, in one order whatever the one they were asked in; all when none is. */
+const exportedTypes = (types: readonly FhirReadResourceType[] | undefined): string =>
+  FHIR_READ_RESOURCE_TYPES.filter((type) => !types?.length || types.includes(type)).join(',')
 
 function exportKinds(types: readonly FhirReadResourceType[] | undefined): readonly EntityKind[] {
   if (!types?.length) return FHIR_EXPORT_KINDS
@@ -463,7 +479,9 @@ export async function bulkExportFhirAudited(
   const kinds = exportKinds(opts.types)
   const pageSize = opts.pageSize ?? FHIR_BULK_EXPORT_MAX_RESOURCES
   const after = opts.after ?? null
-  if (after && !kinds.includes(after.kind)) return { status: 'cursor-invalid' }
+  const types = exportedTypes(opts.types)
+  if (after && (after.types !== types || !kinds.includes(after.kind)))
+    return { status: 'cursor-invalid' }
   const wantedTypes = opts.types?.length ? new Set<string>(opts.types) : null
   const patientIds = opts.patientIds?.length ? [...new Set(opts.patientIds)] : null
   return withTenant(pool, auth.siteId, async (client) => {
@@ -487,7 +505,7 @@ export async function bulkExportFhirAudited(
         at.next = at.last
         return false
       }
-      at.last = { kind: row.kind, hlc: row.hlc, id: row.id }
+      at.last = { types, kind: row.kind, hlc: row.hlc, id: row.id }
       if (hiddenAsSensitive(row, gate)) return true
       // No patient subject → cannot journal → does not leave.
       const subject = subjectIdOf(row.kind, row.id, row.payload)

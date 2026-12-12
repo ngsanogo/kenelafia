@@ -320,6 +320,10 @@ record here (404 otherwise). Live rows only; an appointment only when `checked-i
 
 A Condition carries its local code and label; a stored coding in an external system is dropped.
 
+The allergies typed as free text on the identity form leave as one `AllergyIntolerance` of their own,
+id `{patientUuid}-allergy-summary`, `unconfirmed` and without a code, beside the coded ones. The text
+leaves even when it repeats one of them.
+
 **Merged records.** A search, a read or an export answers for the surviving record: what was noted on
 a duplicate it absorbed comes with it, under the survivor's id, and is journalled against the
 survivor. The duplicate itself is no longer a live record: its Patient read and a search that names

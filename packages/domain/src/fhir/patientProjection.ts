@@ -67,6 +67,21 @@ function birthDateFhir(p: Patient): string {
   return p.birthDate
 }
 
+const ALLERGY_SUMMARY_SUFFIX = '-allergy-summary'
+
+/**
+ * The id of the `AllergyIntolerance` made from the identity form's free text. Derived from the
+ * patient's, and the same from a workstation and from the server, so that whoever receives it twice
+ * replaces the first.
+ */
+export const allergySummaryId = (patientId: string): string => `${patientId}${ALLERGY_SUMMARY_SUFFIX}`
+
+/** The patient an {@link allergySummaryId} names, or null when the id is of another shape. */
+export const patientOfAllergySummary = (resourceId: string): string | null =>
+  resourceId.endsWith(ALLERGY_SUMMARY_SUFFIX)
+    ? resourceId.slice(0, -ALLERGY_SUMMARY_SUFFIX.length)
+    : null
+
 export function patientToFhir(p: Patient): FhirResource {
   return {
     resourceType: 'Patient',

@@ -38,6 +38,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - The FHIR read API answers for a record that absorbed a duplicate with everything noted on both, under
   the surviving patient. A search used to leave out the duplicate's allergies, visits and
   prescriptions.
+- The FHIR read API carries the allergy the record holds only as free text. A search for the allergies
+  of such a patient answered an empty list, which reads as none.
 - The patient export and the FHIR read API give a birth date as precisely as it is known: a year stays
   a year, where it left as 1 July of that year. The export also carries the allergy the record holds
   only as free text, and the code of the others.

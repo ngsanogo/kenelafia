@@ -36,7 +36,8 @@ export const FHIR_SOURCE_KINDS: Record<FhirReadResourceType, readonly EntityKind
   Observation: ['Observation'],
   Condition: ['Condition'],
   Procedure: ['Procedure'],
-  AllergyIntolerance: ['AllergyIntolerance'],
+  // The identity form holds allergies too, as free text.
+  AllergyIntolerance: ['Patient', 'AllergyIntolerance'],
   MedicationRequest: ['Prescription'],
   Appointment: ['Appointment'],
   DocumentReference: ['ClinicalReport', 'Attachment'],
@@ -56,9 +57,9 @@ export const FHIR_RESOURCE_MODULE: Record<FhirReadResourceType, ModuleId> = {
 }
 
 /** Export order: Patient first, then compartment kinds. */
-export const FHIR_EXPORT_KINDS: readonly EntityKind[] = FHIR_READ_RESOURCE_TYPES.flatMap(
-  (type) => FHIR_SOURCE_KINDS[type],
-)
+export const FHIR_EXPORT_KINDS: readonly EntityKind[] = [
+  ...new Set(FHIR_READ_RESOURCE_TYPES.flatMap((type) => FHIR_SOURCE_KINDS[type])),
+]
 
 /**
  * Patient-naming search params per type (FHIR R4). Refused in URLs — patient search is POST body.

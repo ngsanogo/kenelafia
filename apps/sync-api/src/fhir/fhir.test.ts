@@ -143,7 +143,11 @@ async function store(
 }
 
 /** Patient with identity in the vault and clinical stub in `entities` (push-path shape). */
-async function patient(siteId: string, family: string): Promise<string> {
+async function patient(
+  siteId: string,
+  family: string,
+  form: Record<string, unknown> = {},
+): Promise<string> {
   const id = randomUUID()
   const clinical = await withTenant(pool, siteId, (client) =>
     partitionAndStorePatientIdentity(
@@ -157,6 +161,7 @@ async function patient(siteId: string, family: string): Promise<string> {
         gender: 'female',
         birthDate: '1990-01-01',
         bloodGroup: 'O',
+        ...form,
       },
       requireIdentityKeyring(),
     ),
@@ -837,6 +842,21 @@ describe('FHIR R4 read API', () => {
       expect((await outcome(res)).issue[0].diagnostics).toContain('_cursor')
     })
 
+    it('refuses it even when the two lists share the kind it stopped at', async () => {
+      const chart = await chartedFacility()
+      const { cursors } = await walkPages(chart, 1, { types: ['Condition', 'AllergyIntolerance'] })
+      const onCondition = cursors.find((c) => c.kind === 'Condition')!
+      const exportOf = (types: string) =>
+        postExport(chart, '/$export', [
+          { name: '_type', valueString: types },
+          { name: '_cursor', valueString: encodeExportCursor(onCondition) },
+        ])
+
+      // Patients come before conditions: resumed there, the file would hold none, and not say so.
+      expect((await exportOf('Condition,Patient')).status).toBe(400)
+      expect((await exportOf('AllergyIntolerance,Condition')).status).toBe(200)
+    })
+
     it.each<[string, (patientId: string) => string]>([
       ['as patient', (id) => `/$export?patient=${id}`],
       ['as patient of a Patient export', (id) => `/Patient/$export?patient=Patient/${id}`],
@@ -910,6 +930,68 @@ describe('FHIR R4 read API', () => {
   })
 
   // Projection must mark the superseded order stopped, or a receiver holds two running orders.
+  describe('allergies typed as free text on the identity form', () => {
+    const typed = async () => {
+      const f = await facility()
+      const id = await patient(f.siteId, 'Typed', { allergiesSummary: ' Pénicilline (choc) ' })
+      return { ...f, id, summaryId: `${id}-allergy-summary` }
+    }
+
+    it('answers a search, where nothing coded is recorded', async () => {
+      const f = await typed()
+
+      const res = await postSearch(f, 'AllergyIntolerance', `patient=Patient/${f.id}`)
+
+      const bundle = (await res.json()) as Bundle
+      expect(bundle.total).toBe(1)
+      expect(bundle.entry[0].resource).toMatchObject({
+        resourceType: 'AllergyIntolerance',
+        id: f.summaryId,
+        code: { text: 'Pénicilline (choc)' },
+        verificationStatus: { coding: [expect.objectContaining({ code: 'unconfirmed' })] },
+        patient: { reference: `Patient/${f.id}` },
+      })
+    })
+
+    it('stands beside the coded ones, and a Patient search stays a search of patients', async () => {
+      const f = await typed()
+      const coded = await allergy(f, f.id, 'Latex')
+
+      const allergies = (await (
+        await postSearch(f, 'AllergyIntolerance', `patient=Patient/${f.id}`)
+      ).json()) as Bundle
+      const patients = (await (await postSearch(f, 'Patient', `_id=${f.id}`)).json()) as Bundle
+
+      expect(entryIds(allergies).sort()).toEqual([coded, f.summaryId].sort())
+      expect(entryIds(patients)).toEqual([f.id])
+    })
+
+    it('is read by its own id, and journalled against the patient', async () => {
+      const f = await typed()
+
+      const { res, rows } = await journalOf(f, () => read(f, `/AllergyIntolerance/${f.summaryId}`))
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ id: f.summaryId, code: { text: 'Pénicilline (choc)' } })
+      expect(rows.map((r) => r.target_id)).toEqual([f.id])
+    })
+
+    it('is not found for a patient whose form says nothing, nor under the patient’s own id', async () => {
+      const f = await typed()
+      const silent = await patient(f.siteId, 'Silent', { allergiesSummary: '  ' })
+
+      for (const id of [`${silent}-allergy-summary`, 'nobody-allergy-summary', f.id]) {
+        expect((await read(f, `/AllergyIntolerance/${id}`)).status).toBe(404)
+      }
+    })
+
+    it('leaves with an export of allergies alone, without the patient it comes from', async () => {
+      const f = await typed()
+      const res = await read(f, '/$export?_type=AllergyIntolerance')
+      expect(ndjson(await res.text()).map((r) => r.id)).toEqual([f.summaryId])
+    })
+  })
+
   describe('a record that absorbed a duplicate', () => {
     it("searches with the duplicates' rows, under the surviving patient", async () => {
       const chart = await mergedChart()
