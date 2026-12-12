@@ -7,6 +7,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
 ### Added
 
 - A partogram measure entered by mistake can be withdrawn while the labour is open.
