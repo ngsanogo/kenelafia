@@ -199,6 +199,8 @@ function PendingBookingCard({
       family: identity.family,
       given: [identity.given],
       birthDate: identity.birthDate,
+      birthDatePrecision: 'day',
+      gender: identity.gender,
       phone: identity.bookedBy ? undefined : identity.phone,
     })
     .slice(0, 3)

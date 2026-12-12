@@ -1,7 +1,8 @@
-import { ArrowLeft, AlertTriangle, CircleAlert } from 'lucide-react'
+import { ArrowLeft, AlertTriangle } from 'lucide-react'
 import { Button } from '@/ui/common/primitives'
 import { S } from '@/i18n'
-import { formatAge, formatPatientName } from './patientLabels'
+import { DuplicateMatch } from './DuplicateMatch'
+import { formatAge, formatPatientName, genderLabel } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
 import type { DuplicateCandidate } from '@/repo/patientIndex'
 
@@ -29,8 +30,6 @@ export function PatientDuplicateReview({
 
       <ul className="flex flex-col gap-2">
         {candidates.map(({ patient, match }) => {
-          const exact = match.level === 'exact'
-          const Icon = exact ? AlertTriangle : CircleAlert
           return (
             <li
               key={patient.id}
@@ -42,20 +41,11 @@ export function PatientDuplicateReview({
                   <span className="tabular-nums">
                     {formatDisplayReadableId(patient.readableId, patient.provisionalIdentity)}
                   </span>{' '}
-                  · {formatAge(patient.birthDate, patient.birthDateEstimated)}
+                  · {genderLabel(patient.gender)} ·{' '}
+                  {formatAge(patient.birthDate, patient.birthDateEstimated)}
                   {patient.village ? ` · ${patient.village}` : ''}
                 </p>
-                <p className="mt-1 flex flex-wrap items-center gap-x-1">
-                  <Icon size={16} aria-hidden className={exact ? 'text-alert' : 'text-warn'} />
-                  <span className={`font-semibold ${exact ? 'text-alert' : 'text-warn'}`}>
-                    {exact ? S.patient.dupScoreExact : S.patient.dupScoreLikely}
-                  </span>
-                  {match.reasons.length ? (
-                    <span className="text-muted">
-                      — {match.reasons.map((code) => S.patient.matchReasons[code] ?? code).join(', ')}
-                    </span>
-                  ) : null}
-                </p>
+                <DuplicateMatch match={match} />
               </div>
               <Button className="shrink-0" onPress={() => onOpenExisting(patient.id)}>
                 {S.patient.dupOpenExisting}

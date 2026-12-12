@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { GitMerge } from 'lucide-react'
 import { Button, Card } from '@/ui/common/primitives'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
-import { formatPatientName } from './patientLabels'
+import { useLoadMore } from '@/ui/common/useLoadMore'
+import { DuplicateMatch } from './DuplicateMatch'
+import { formatPatientName, genderLabel, patientAgeLine } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
@@ -82,6 +84,7 @@ export function MergePatientPanel({
   const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { limit, loadMore } = useLoadMore(5)
 
   // In-memory deduplication, synchronous on the already decrypted index: the candidate list is
   // derived, not loaded via an effect, so the duplicate warning never appears a frame late.
@@ -91,6 +94,8 @@ export function MergePatientPanel({
         family: patient.family,
         given: patient.given,
         birthDate: patient.birthDate,
+        birthDatePrecision: patient.birthDatePrecision,
+        gender: patient.gender,
         phone: patient.phone,
         excludeId: patient.id,
       }),
@@ -152,26 +157,34 @@ export function MergePatientPanel({
       description={S.patient.mergeExplain}
     >
       <ul className="flex flex-col">
-        {candidates.slice(0, 5).map(({ patient: dup, match }) => (
+        {candidates.slice(0, limit).map(({ patient: dup, match }) => (
           <li
             key={dup.id}
             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 text-sm"
           >
-            <span className="min-w-0 break-words">
-              <span className="font-semibold text-ink">{formatPatientName(dup)}</span>
-              <span className="ml-2 text-muted tabular-nums">
-                {formatDisplayReadableId(dup.readableId, dup.provisionalIdentity)}
-              </span>
-              <span className="ml-2 text-muted">
-                {match.level === 'exact' ? S.patient.dupScoreExact : S.patient.dupScoreLikely}
-              </span>
-            </span>
+            <div className="min-w-0 flex-1 break-words">
+              <p>
+                <span className="font-semibold text-ink">{formatPatientName(dup)}</span>
+                <span className="ml-2 text-muted">
+                  {genderLabel(dup.gender)}, {patientAgeLine(dup)},{' '}
+                  <span className="tabular-nums">
+                    {formatDisplayReadableId(dup.readableId, dup.provisionalIdentity)}
+                  </span>
+                </span>
+              </p>
+              <DuplicateMatch match={match} />
+            </div>
             <Button isDisabled={busy} onPress={() => void mergeInto(patient.id, dup.id)}>
               {S.patient.mergeInto}
             </Button>
           </li>
         ))}
       </ul>
+      {candidates.length > limit ? (
+        <Button variant="quiet" onPress={loadMore}>
+          {S.common.loadMore}
+        </Button>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-2 text-sm text-alert">
           {error}

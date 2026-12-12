@@ -6,6 +6,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { S } from '@/i18n'
 import { ConfirmProvider } from '@/ui/common/ConfirmDialog'
+import type { MatchScore } from '@kenelafia/domain/patientMatch'
 import type { Patient } from '@kenelafia/domain/entities'
 import { MergePatientPanel } from './MergePatientPanel'
 import { mergeDisagreements } from './mergeDisagreements'
@@ -32,6 +33,12 @@ const session = {
   ctx: { siteId: 's', deviceId: 'd', userId: 'u', role: 'ItAdmin' },
 } as unknown as Session
 
+const MATCH: MatchScore = {
+  score: 65,
+  level: 'likely',
+  reasons: ['identicalFamily', 'differentGiven', 'sameBirthDate'],
+}
+
 function open(kept: Patient, duplicate: Patient) {
   const onMerged = vi.fn()
   const byId: Record<string, Patient> = { [kept.id]: kept, [duplicate.id]: duplicate }
@@ -39,7 +46,7 @@ function open(kept: Patient, duplicate: Patient) {
     db: {},
     repos: { patients: { get: (id: string) => Promise.resolve(byId[id]) } },
     patientIndex: {
-      findDuplicates: () => [{ patient: duplicate, match: { level: 'exact' } }],
+      findDuplicates: () => [{ patient: duplicate, match: MATCH }],
       apply: vi.fn(),
     },
   } as unknown as AppRuntime
@@ -58,6 +65,15 @@ afterEach(() => {
 })
 
 describe('MergePatientPanel', () => {
+  it('says on what the two records resemble each other, and on what they do not', () => {
+    open(form(), duplicateOf())
+
+    const { identicalFamily, differentGiven, sameBirthDate } = S.patient.matchReasons
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      `${S.patient.dupScoreLikely}— ${identicalFamily}, ${differentGiven}, ${sameBirthDate}`,
+    )
+  })
+
   it('names both records and merges nothing until the person agrees', async () => {
     merge.mockResolvedValue(duplicateOf())
     const onMerged = open(form(), duplicateOf())
@@ -124,6 +140,15 @@ describe('mergeDisagreements', () => {
       S.patient.rhesus,
       S.patient.phone,
     ])
+  })
+
+  it('names another surname or given name, not another way of writing it', () => {
+    expect(fields({ given: ['Adama'] }, { family: 'Diarra' })).toEqual([
+      S.patient.family,
+      S.patient.given,
+    ])
+    expect(fields({ given: ['Jumeau 1'] }, { given: ['Jumeau 2'] })).toEqual([S.patient.given])
+    expect(fields({}, { family: 'TRAORE', given: ['awa'] })).toEqual([])
   })
 
   it('names another person to call, or another cover: the merge keeps one of the two', () => {

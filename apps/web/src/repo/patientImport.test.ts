@@ -139,4 +139,54 @@ describe('importPatients', () => {
     const count = await db.patients.where('del').equals(0).count()
     expect(count).toBe(2)
   })
+
+  const HEADER = 'family,given,gender,birth_date,phone,village'
+  const importFile = async (...lines: string[]) => {
+    const index = await buildPatientIndex(db, kp)
+    return importPatients({ repos, index }, rowsFrom([HEADER, ...lines].join('\n')), ctx)
+  }
+
+  it('creates both twins, and two people who share a surname and a year', async () => {
+    const outcome = await importFile(
+      'Traoré,Adama,F,2024-02-03,00112233,Kati',
+      'Traoré,Awa,F,2024-02-03,00112233,Kati',
+      'Diarra,Aminata,F,1990,,Kati',
+      'Diarra,Awa,F,1990,,Kati',
+    )
+
+    expect(outcome).toMatchObject({ created: 4, skippedExactDuplicates: [] })
+    // The twins share a phone number and a birthday: someone looks. The two women of 1990 do not.
+    expect(outcome.possibleDuplicateLines).toEqual([3])
+  })
+
+  it('creates both newborns who have a number for a name', async () => {
+    const outcome = await importFile(
+      'Traoré,Jumeau 1,F,2026-02-03,,Kati',
+      'Traoré,Jumeau 2,F,2026-02-03,,Kati',
+    )
+
+    expect(outcome).toMatchObject({ created: 2, skippedExactDuplicates: [] })
+  })
+
+  it('a file imported twice creates nobody twice', async () => {
+    const lines = ['Traoré,Awa,F,1994-05-02,,', 'Keita,Moussa Sékou,M,1988,00112233,Kati']
+    await importFile(...lines)
+    const again = await importFile(...lines)
+
+    expect(again.created).toBe(0)
+    expect(again.skippedExactDuplicates.map((s) => s.line)).toEqual([2, 3])
+  })
+
+  it('a birth year alone does not make two namesakes of different villages one person', async () => {
+    await importFile('Traoré,Awa,F,1990,,Kati')
+    const outcome = await importFile(
+      'Traoré,Awa,F,1990,,Sanankoroba',
+      'Traoré,Awa,M,1990,,Kati',
+      'Traoré,Awa,F,1990,00112233,KATI',
+    )
+
+    // The last line adds a phone number the record lacks: nothing in it speaks of somebody else.
+    expect(outcome).toMatchObject({ created: 2, possibleDuplicateLines: [2, 3] })
+    expect(outcome.skippedExactDuplicates.map((s) => s.line)).toEqual([4])
+  })
 })
