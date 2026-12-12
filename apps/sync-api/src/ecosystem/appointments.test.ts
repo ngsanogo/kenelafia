@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountAppointmentsResponse, BookingRequest } from '@kenelafia/api-contract'
 import { createApp } from '../app.js'
 import { claimBooking, listStaffBookings, markBookingImported } from '../booking/service.js'
+import { requirePayloadKeyring } from '../config.js'
+import { encryptPayload } from '../crypto/payloadCrypto.js'
 import { createPool, databaseUrl, runMigrations } from '../db/db.js'
 import { requireDatabase } from '../test/support.js'
 import { seedBookableClinician, storeIndexedAppointment, utcDayAt } from '../test/bookingFixture.js'
@@ -114,6 +116,37 @@ describe('the account lists its appointments across establishments', () => {
       [utcDayAt(3, '11:00'), 'Dr Awa', 'booked', false],
     ])
     expect(appointments[0]).toMatchObject({ siteName: 'Cabinet Compte', motiveLabel: 'Consultation' })
+  })
+
+  it('shows the appointments taken before and after its record was merged into another', async () => {
+    const survivor = randomUUID()
+    const keyring = requirePayloadKeyring()
+    const duplicate = { id: patientId, kind: 'Patient', patientId, del: 1, mergedInto: survivor }
+    await pool.query(
+      `INSERT INTO entities (id, site_id, entity_type, payload, version, updated_at_hlc, subject_id, deleted_at)
+       VALUES ($1::uuid, $2, 'Patient', $3, 1, '000000000000001:00001:acct', $1::uuid::text, now())`,
+      [patientId, siteId, JSON.stringify(encryptPayload(keyring, siteId, duplicate))],
+    )
+    for (const [subject, hour] of [
+      [patientId, '09:00'],
+      [survivor, '10:00'],
+    ]) {
+      const appointmentId = randomUUID()
+      await storeIndexedAppointment(pool, siteId, appointmentId, {
+        patientId: subject,
+        practitionerId: doctor,
+        scheduledStart: utcDayAt(3, hour),
+        scheduledEnd: utcDayAt(3, hour.replace(':00', ':30')),
+        status: 'booked',
+      })
+      await pool.query(`UPDATE agenda_index SET subject_id = $3 WHERE site_id = $1 AND entity_id = $2`, [
+        siteId,
+        appointmentId,
+        subject,
+      ])
+    }
+
+    expect((await listed()).map((a) => a.start)).toEqual([utcDayAt(3, '09:00'), utcDayAt(3, '10:00')])
   })
 
   it('shows a booking a desk attached to the linked chart once, as its appointment', async () => {

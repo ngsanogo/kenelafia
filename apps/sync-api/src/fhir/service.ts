@@ -13,7 +13,7 @@ import {
   projectEntityToFhir,
   type FhirProjectionContext,
 } from './projectors.js'
-import { mergeRootOf, readMergeParents } from '../rights/record.js'
+import { openMergeFamilies, type MergeFamilies } from '../rights/record.js'
 import { subjectIdOf } from '../sites/entityPurge.js'
 import { loadSensitiveEncounterIds, withholdsSensitiveContent } from '../sync/sensitiveAccess.js'
 import {
@@ -124,39 +124,16 @@ function requireKeyrings(): Keyrings {
 }
 
 /** What one response reads with: the keys, and which records the facility has merged. */
-interface Reader extends Keyrings {
-  /** The record a patient id stands for: itself, or the one that absorbed it. */
-  survivorOf: (patientId: string) => string
-  /** Every id the rows of these patients may carry: their own and those of absorbed duplicates. */
-  withDuplicates: (patientIds: readonly string[]) => string[]
-}
+type Reader = Keyrings & MergeFamilies
 
-/**
- * A merge deletes the duplicate and moves none of its rows. Read by one id only, a search on the
- * survivor would answer half a history, and half a list of allergies, with nothing to show it.
- *
- * A merge that cannot be read stops the response: it would be short without saying so.
- */
-async function openReader(client: pg.PoolClient, keyrings: Keyrings, siteId: string): Promise<Reader> {
-  const { parentOf, unreadable } = await readMergeParents(client, keyrings.payload, siteId, {
-    tombstonesOnly: true,
-  })
-  if (unreadable > 0) {
-    throw new Error(`FHIR read refused: ${unreadable} deleted Patient row(s) do not decrypt`)
-  }
-  const survivorOf = mergeRootOf(parentOf)
-  return {
-    ...keyrings,
-    survivorOf,
-    withDuplicates: (patientIds) => {
-      const asked = new Set(patientIds)
-      return [
-        ...asked,
-        ...[...parentOf.keys()].filter((id) => !asked.has(id) && asked.has(survivorOf(id))),
-      ]
-    },
-  }
-}
+const openReader = async (
+  client: pg.PoolClient,
+  keyrings: Keyrings,
+  siteId: string,
+): Promise<Reader> => ({
+  ...keyrings,
+  ...(await openMergeFamilies(client, keyrings.payload, siteId)),
+})
 
 /**
  * Decrypt rows and rejoin Patient identity from the vault in the caller's tenant transaction,

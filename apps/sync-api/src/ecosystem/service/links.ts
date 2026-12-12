@@ -19,6 +19,7 @@ import {
   type Fail,
   type Ok,
 } from './common.js'
+import { accountsHolding } from './linkedRecords.js'
 
 async function portalOpen(pool: pg.Pool, siteId: string): Promise<boolean> {
   const { rows } = await pool.query<{ config: unknown }>('SELECT config FROM sites WHERE id = $1', [
@@ -28,7 +29,7 @@ async function portalOpen(pool: pg.Pool, siteId: string): Promise<boolean> {
 }
 
 /**
- * The patient detaches one establishment's record from the account. Every grant that record backed
+ * The patient detaches one establishment from the account. Every grant its record backed
  * closes with it, and the establishment's journal says so: closing access is an access act too.
  */
 export async function unlinkRecord(
@@ -40,21 +41,22 @@ export async function unlinkRecord(
     `DELETE FROM patient_links WHERE person_id = $1 AND site_id = $2 RETURNING patient_id`,
     [personId, siteId],
   )
-  const patientId = removed.rows[0]?.patient_id
-  if (removed.rowCount !== 1 || !patientId) return { ok: false, code: 'ecosystem.not_linked' }
+  if (removed.rows.length === 0) return { ok: false, code: 'ecosystem.not_linked' }
   await pool.query(
     `UPDATE chart_grants SET revoked_at = now()
      WHERE patient_person_id = $1 AND site_id = $2 AND revoked_at IS NULL`,
     [personId, siteId],
   )
-  await audit(pool, {
-    siteId,
-    userId: personId,
-    deviceId: PORTAL_DEVICE_ID,
-    action: 'ecosystem.unlink',
-    targetType: 'Patient',
-    targetId: patientId,
-  })
+  for (const { patient_id } of removed.rows) {
+    await audit(pool, {
+      siteId,
+      userId: personId,
+      deviceId: PORTAL_DEVICE_ID,
+      action: 'ecosystem.unlink',
+      targetType: 'Patient',
+      targetId: patient_id,
+    })
+  }
   return { ok: true, body: { ok: true } }
 }
 
@@ -204,13 +206,11 @@ export async function linkPatient(
     ),
   )
   if (patient.rowCount !== 1) return { ok: false, code: 'ecosystem.not_linked' }
-  const current = await pool.query<{ person_id: string }>(
-    `SELECT person_id FROM patient_links WHERE site_id = $1 AND patient_id = $2`,
-    [siteId, input.patientId],
-  )
-  const owner = current.rows[0]?.person_id
-  if (owner && owner !== person.id) return { ok: false, code: 'ecosystem.link_conflict' }
-  if (!owner) {
+  const holders = await accountsHolding(pool, siteId, input.patientId)
+  if (holders.some((holder) => holder.personId !== person.id)) {
+    return { ok: false, code: 'ecosystem.link_conflict' }
+  }
+  if (holders.length === 0) {
     await pool.query(`INSERT INTO patient_links (person_id, site_id, patient_id) VALUES ($1, $2, $3)`, [
       person.id,
       siteId,

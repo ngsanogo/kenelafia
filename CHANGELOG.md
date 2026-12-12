@@ -30,6 +30,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- The patient's account, a record opened to another facility and the account's appointments follow the
+  facility's merges: they show what was done before and after, and the chart that stays still knows the
+  patient's account. Linked to a duplicate, they stopped at the merge. Where two accounts hold the
+  merged records, each keeps to its own.
+- An account linked to two records of one facility can open that facility to a clinician, and detaching
+  it closes the accesses it had opened. The first was refused; the second answered an error.
 - The patient's account, and the record a patient opens to a clinician of another facility, say the
   allergies known at each facility, ahead of what was done there: recorded ones with their reaction,
   and those written on the form as free text, marked as such. They said none, with nothing to show it.

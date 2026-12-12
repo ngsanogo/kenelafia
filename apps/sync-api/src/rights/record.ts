@@ -90,6 +90,43 @@ export function mergeRootOf(parentOf: ReadonlyMap<string, string | null>): (id: 
   }
 }
 
+export interface MergeFamilies {
+  /** The record a patient id stands for: itself, or the one that absorbed it. */
+  survivorOf: (patientId: string) => string
+  /** Every id the rows of these records may carry: their own and those of absorbed duplicates. */
+  withDuplicates: (patientIds: readonly string[]) => string[]
+}
+
+/**
+ * A merge deletes the duplicate and moves none of its rows. Read by one id only, the surviving
+ * record answers half a history, and half a list of allergies, with nothing to show it.
+ *
+ * A merge that cannot be read stops the reader: what it returns would be short without saying so.
+ */
+export async function openMergeFamilies(
+  client: pg.PoolClient,
+  keyring: PayloadKeyring,
+  siteId: string,
+): Promise<MergeFamilies> {
+  const { parentOf, unreadable } = await readMergeParents(client, keyring, siteId, {
+    tombstonesOnly: true,
+  })
+  if (unreadable > 0) {
+    throw new Error(`Read refused: ${unreadable} deleted Patient row(s) do not decrypt`)
+  }
+  const survivorOf = mergeRootOf(parentOf)
+  return {
+    survivorOf,
+    withDuplicates: (patientIds) => {
+      const asked = new Set(patientIds)
+      return [
+        ...asked,
+        ...[...parentOf.keys()].filter((id) => !asked.has(id) && asked.has(survivorOf(id))),
+      ]
+    },
+  }
+}
+
 /** Every Patient id sharing `patientId`'s merge root. */
 export async function resolveRecordFamily(
   client: pg.PoolClient,

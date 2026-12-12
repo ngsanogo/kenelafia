@@ -13,6 +13,7 @@ import { requirePayloadKeyring } from '../config.js'
 import { decryptField, decryptPayload } from '../crypto/payloadCrypto.js'
 import { withTenant } from '../db/db.js'
 import { audit, PORTAL_DEVICE_ID } from './service.js'
+import { linkedRecordsOf } from './service/linkedRecords.js'
 import { relativeNames } from './profiles.js'
 
 /** How far back the account shows past appointments. */
@@ -65,7 +66,8 @@ async function motivesOf(client: pg.PoolClient, siteId: string): Promise<Map<str
 async function atSite(
   client: pg.PoolClient,
   site: Site,
-  patientId: string | null,
+  /** Every id the linked records' appointments may carry. */
+  patientIds: readonly string[],
   /** The person's bookings here, each with the relative it is for, when it is for one. */
   bookingsFor: ReadonlyMap<string, string | undefined>,
   since: string,
@@ -75,7 +77,7 @@ async function atSite(
   const base = { siteId: site.id, siteName: site.name }
   const rows: Row[] = []
 
-  if (patientId) {
+  if (patientIds.length > 0) {
     const { rows: index } = await client.query<{
       entity_id: string
       practitioner_id: string | null
@@ -88,8 +90,9 @@ async function atSite(
       `SELECT entity_id::text AS entity_id, practitioner_id, start_wall, end_wall, status,
               motive_id::text AS motive_id, deleted
          FROM agenda_index
-        WHERE site_id = $1 AND entity_type = 'Appointment' AND subject_id = $2 AND start_wall >= $3`,
-      [site.id, patientId, since],
+        WHERE site_id = $1 AND entity_type = 'Appointment' AND subject_id = ANY($2::text[])
+          AND start_wall >= $3`,
+      [site.id, patientIds, since],
     )
     for (const a of index) {
       const motiveLabel = a.motive_id ? motives.get(a.motive_id) : undefined
@@ -153,10 +156,7 @@ export async function readOwnAppointments(
   pool: pg.Pool,
   personId: string,
 ): Promise<AccountAppointment[]> {
-  const links = await pool.query<{ site_id: string; patient_id: string }>(
-    `SELECT site_id, patient_id::text AS patient_id FROM patient_links WHERE person_id = $1`,
-    [personId],
-  )
+  const records = await linkedRecordsOf(pool, personId)
   const bookings = await pool.query<{ site_id: string; booking_id: string; profile_id: string | null }>(
     `SELECT site_id, booking_id::text AS booking_id, profile_id::text AS profile_id
        FROM person_bookings WHERE person_id = $1`,
@@ -166,9 +166,7 @@ export async function readOwnAppointments(
   const relatives = bookings.rows.some((b) => b.profile_id)
     ? await relativeNames(pool, personId)
     : new Map<string, string>()
-  const siteIds = [
-    ...new Set([...links.rows.map((r) => r.site_id), ...bookings.rows.map((r) => r.site_id)]),
-  ]
+  const siteIds = [...new Set([...records.map((r) => r.siteId), ...bookings.rows.map((r) => r.site_id)])]
   if (siteIds.length === 0) return []
   const { rows: sites } = await pool.query<Site>(
     `SELECT id, name, config FROM sites WHERE id = ANY($1::text[]) AND status = 'active'`,
@@ -184,16 +182,22 @@ export async function readOwnAppointments(
       Date.now() - PAST_DAYS * 86_400_000,
       isTimeZone(zone) ? zone : 'UTC',
     )
-    const patientId = links.rows.find((l) => l.site_id === site.id)?.patient_id ?? null
+    const linked = records.filter((record) => record.siteId === site.id)
     const here = new Map(
       bookings.rows
         .filter((b) => b.site_id === site.id)
         .map((b) => [b.booking_id, b.profile_id ? relatives.get(b.profile_id) : undefined] as const),
     )
     const rows = await withTenant(pool, site.id, (client) =>
-      atSite(client, site, patientId, here, since),
+      atSite(
+        client,
+        site,
+        linked.flatMap((record) => record.ids),
+        here,
+        since,
+      ),
     )
-    if (patientId) {
+    for (const { patientId } of linked) {
       await audit(pool, {
         siteId: site.id,
         userId: personId,

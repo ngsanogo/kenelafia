@@ -66,7 +66,7 @@ async function membershipsOf(
 
 async function recordsOf(pool: pg.Pool, personId: string): Promise<EcosystemRecordLink[]> {
   const { rows } = await pool.query<{ site_id: string; name: string }>(
-    `SELECT l.site_id, s.name
+    `SELECT DISTINCT l.site_id, s.name
      FROM patient_links l
      JOIN sites s ON s.id = l.site_id
      WHERE l.person_id = $1
