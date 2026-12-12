@@ -19,6 +19,7 @@ export interface FacilityAccessAuditFilters {
   targetId?: string
   limit: number
   before?: string
+  beforeId?: string
 }
 
 /** Who is reading the journal — used to write the `journal.view` / `journal.export` row. */
@@ -65,7 +66,8 @@ export function mapAccessAuditEntry(row: AccessAuditListRow): AccessAuditEntry {
 
 /**
  * Build the WHERE clause + params for a filtered journal read. `site_id` is always bound as $1;
- * further filters append. The keyset uses `at < before` (DESC pages).
+ * further filters append. A page is cut at a row, named by its id: one push writes many rows at the
+ * same instant, and `at < before` alone leaves out those the cut falls among.
  */
 function accessAuditFilterSql(
   siteId: string,
@@ -96,6 +98,12 @@ function accessAuditFilterSql(
   if (filters.before) {
     params.push(filters.before)
     parts.push(`at < $${params.length}::timestamptz`)
+  }
+  if (filters.beforeId) {
+    params.push(filters.beforeId)
+    parts.push(
+      `(at, id) < (SELECT at, id FROM access_audit WHERE site_id = $1 AND id = $${params.length}::uuid)`,
+    )
   }
   return { where: parts.join(' AND '), params }
 }
@@ -129,7 +137,7 @@ export async function listFacilityAccessAudit(
               actor_kind, session_id, request_id, changed_fields, authoritative_user_id
        FROM access_audit
        WHERE ${where}
-       ORDER BY at DESC
+       ORDER BY at DESC, id DESC
        LIMIT $${params.length}`,
       params,
     )
@@ -175,6 +183,7 @@ export async function exportFacilityAccessAuditCsv(
       ...filters,
       limit: ACCESS_AUDIT_QUERY_LIMITS.exportMax,
       before: undefined,
+      beforeId: undefined,
     }
     const { where, params } = accessAuditFilterSql(reader.siteId, exportFilters)
     params.push(ACCESS_AUDIT_QUERY_LIMITS.exportMax)

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangle, Download, Search, ShieldAlert, ShieldCheck, UserX } from 'lucide-react'
 import type { FacilityAccessAuditQuery, FacilityAccessAuditResponse } from '@kenelafia/api-contract'
 import {
@@ -45,8 +45,8 @@ const AUDIT_ACTION_CHOICES = [
   'reidentify',
 ] as const
 
-/** Entries asked for in one read; every one of them is shown. */
-const PAGE_SIZE = 50
+/** Entries asked for in one read; the older ones come on request. */
+const PAGE_SIZE = 20
 
 /**
  * Admin view of the central access journal. Filters by period / person / action / dossier; export
@@ -67,6 +67,9 @@ export function AccessAttestationPanel({
   const askStepUp = useStepUp()
   const [data, setData] = useState<FacilityAccessAuditResponse | null>(null)
   const [failed, setFailed] = useState(false)
+  const [older, setOlder] = useState<'idle' | 'loading' | 'failed'>('idle')
+  /** The search `data` answers: an older page that comes back after a new search is dropped. */
+  const current = useRef<FacilityAccessAuditQuery | null>(null)
   const [action, setAction] = useState('')
   const [userId, setUserId] = useState('')
   const [targetId, setTargetId] = useState('')
@@ -82,6 +85,8 @@ export function AccessAttestationPanel({
     if (!canAudit || !hasServer) return
     setFailed(false)
     setData(null)
+    setOlder('idle')
+    current.current = query
     let cancelled = false
     fetchFacilityAccessAudit(site.siteId, query)
       .then((r) => {
@@ -109,6 +114,20 @@ export function AccessAttestationPanel({
       to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
       limit: PAGE_SIZE,
     })
+  }
+
+  async function onOlder() {
+    const last = data?.recent.at(-1)
+    if (!data || !last) return
+    setOlder('loading')
+    try {
+      const page = await fetchFacilityAccessAudit(site.siteId, { ...query, beforeId: last.id })
+      if (current.current !== query) return
+      setData({ ...page, recent: [...data.recent, ...page.recent] })
+      setOlder('idle')
+    } catch {
+      if (current.current === query) setOlder('failed')
+    }
   }
 
   async function onExport() {
@@ -303,7 +322,18 @@ export function AccessAttestationPanel({
                 ))}
               </tbody>
             </Table>
-            {data.hasMore ? <p className="text-sm text-muted">{T.hasMore}</p> : null}
+            {data.hasMore ? (
+              <div className="flex flex-col items-center gap-2">
+                {older === 'failed' ? (
+                  <p role="alert" className="text-sm text-alert">
+                    {T.olderFailed}
+                  </p>
+                ) : null}
+                <Button onPress={() => void onOlder()} isDisabled={older === 'loading'}>
+                  {S.common.loadMore}
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>

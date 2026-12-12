@@ -552,8 +552,10 @@ export interface FacilityAccessAuditQuery {
   targetId?: string
   /** Page size (capped server-side). */
   limit?: number
-  /** Keyset cursor: ISO `at` of the last row of the previous page. */
+  /** Keyset cursor: ISO `at` of the last row of the previous page. Skips the rows that share it. */
   before?: string
+  /** Keyset cursor: `id` of the last row of the previous page. Skips none. */
+  beforeId?: string
 }
 
 /**
@@ -566,7 +568,7 @@ export interface FacilityAccessAuditResponse {
   counts: { attested: number; unbound: number; mismatch: number }
   recent: AccessAuditEntry[]
   serverTime: string
-  /** True when more rows exist before `recent[recent.length - 1].at`. */
+  /** True when more rows exist after the last of `recent`: ask for them with its id as `beforeId`. */
   hasMore: boolean
 }
 

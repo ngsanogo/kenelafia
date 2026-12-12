@@ -330,6 +330,7 @@ export function validateFacilityAccessAuditQuery(
   targetId?: string
   limit: number
   before?: string
+  beforeId?: string
 }> {
   const out: {
     from?: string
@@ -339,6 +340,7 @@ export function validateFacilityAccessAuditQuery(
     targetId?: string
     limit: number
     before?: string
+    beforeId?: string
   } = { limit: ACCESS_AUDIT_QUERY_LIMITS.default }
 
   const parseIso = (value: string | undefined): { ok: true; iso?: string } | { ok: false } => {
@@ -364,6 +366,10 @@ export function validateFacilityAccessAuditQuery(
   if (raw.targetId != null && raw.targetId !== '') {
     if (!isUuidV4(raw.targetId)) return fail('targetId', 'validation.invalid_uuid_v4')
     out.targetId = raw.targetId
+  }
+  if (raw.beforeId != null && raw.beforeId !== '') {
+    if (!isUuidV4(raw.beforeId)) return fail('beforeId', 'validation.invalid_uuid_v4')
+    out.beforeId = raw.beforeId
   }
   if (raw.action != null && raw.action !== '') {
     if (raw.action.length > 128) return fail('action', 'validation.invalid_type')

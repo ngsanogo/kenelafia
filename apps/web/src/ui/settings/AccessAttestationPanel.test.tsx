@@ -185,11 +185,32 @@ describe('AccessAttestationPanel — who opened which record', () => {
     expect(within(row).getByText(/p1/)).toBeInTheDocument()
   })
 
-  it('shows every entry it fetched', async () => {
-    const many = Array.from({ length: 50 }, (_, i) => entry({ id: `e${i}` }))
-    mocks.fetchFacilityAccessAudit.mockResolvedValue(answer(many))
+  it('adds the older entries under the others, in the same search, until there are none', async () => {
+    const page = (from: number, hasMore: boolean) => ({
+      ...answer(Array.from({ length: 20 }, (_, i) => entry({ id: `e${from + i}` }))),
+      hasMore,
+    })
+    mocks.fetchFacilityAccessAudit.mockResolvedValue(page(0, true))
     render(<AccessAttestationPanel site={site} session={admin} rt={rt} />)
     expect(await rows()).toHaveLength(lastQuery().limit ?? 0)
+    const search = lastQuery()
+
+    mocks.fetchFacilityAccessAudit.mockResolvedValue(page(20, false))
+    fireEvent.click(screen.getByRole('button', { name: S.common.loadMore }))
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(40))
+    expect(lastQuery()).toEqual({ ...search, beforeId: 'e19' })
+    expect(screen.queryByRole('button', { name: S.common.loadMore })).toBeNull()
+  })
+
+  it('keeps the entries on screen, and says so, when the older ones cannot be read', async () => {
+    mocks.fetchFacilityAccessAudit.mockResolvedValue({ ...answer([entry()]), hasMore: true })
+    render(<AccessAttestationPanel site={site} session={admin} rt={rt} />)
+    await rows()
+    mocks.fetchFacilityAccessAudit.mockRejectedValue(new Error('unreachable'))
+    fireEvent.click(screen.getByRole('button', { name: S.common.loadMore }))
+    expect(await screen.findByText(T.olderFailed)).toBeInTheDocument()
+    expect(await rows()).toHaveLength(1)
+    expect(screen.getByRole('button', { name: S.common.loadMore })).toBeEnabled()
   })
 })
 
