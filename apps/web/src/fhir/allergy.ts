@@ -19,21 +19,17 @@ function allergyClinicalStatusToFhir(
   return s
 }
 
-/**
- * The allergy the record holds only as free text, on the identity form, as a resource of its own:
- * left out, a receiver would read the record as having none. Nobody has checked it against the
- * coded list, hence `unconfirmed` and no coding. The id is derived from the patient's, so that a
- * second export replaces the first.
- */
-export function allergySummaryToFhir(patientId: string, summary: string): FhirResource {
+/** The two statuses FHIR asks of every allergy, under the code systems it fixes. */
+function allergyStatuses(
+  clinical: ReturnType<typeof allergyClinicalStatusToFhir>,
+  verification: AllergyIntolerance['verificationStatus'],
+) {
   return {
-    resourceType: 'AllergyIntolerance',
-    id: `${patientId}-allergy-summary`,
     clinicalStatus: {
       coding: [
         {
           system: 'http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical',
-          code: 'active',
+          code: clinical,
         },
       ],
     },
@@ -41,12 +37,10 @@ export function allergySummaryToFhir(patientId: string, summary: string): FhirRe
       coding: [
         {
           system: 'http://terminology.hl7.org/CodeSystem/allergyintolerance-verification',
-          code: 'unconfirmed',
+          code: verification,
         },
       ],
     },
-    code: { text: summary },
-    patient: ref('Patient', patientId),
   }
 }
 
@@ -56,22 +50,7 @@ export function allergyToFhir(a: AllergyIntolerance): FhirResource {
     resourceType: 'AllergyIntolerance',
     id: a.id,
     meta: { versionId: String(a.version), lastUpdated: a.updatedAt },
-    clinicalStatus: {
-      coding: [
-        {
-          system: 'http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical',
-          code: allergyClinicalStatusToFhir(a.clinicalStatus),
-        },
-      ],
-    },
-    verificationStatus: {
-      coding: [
-        {
-          system: 'http://terminology.hl7.org/CodeSystem/allergyintolerance-verification',
-          code: a.verificationStatus,
-        },
-      ],
-    },
+    ...allergyStatuses(allergyClinicalStatusToFhir(a.clinicalStatus), a.verificationStatus),
     type: 'allergy',
     // FHIR's list is closed and has no `other`: none is better than one a receiver refuses.
     ...(a.category === 'other' ? {} : { category: [a.category] }),
@@ -93,5 +72,21 @@ export function allergyToFhir(a: AllergyIntolerance): FhirResource {
           },
         ]
       : undefined,
+  }
+}
+
+/**
+ * The allergy the record holds only as free text, on the identity form, as a resource of its own:
+ * left out, a receiver would read the record as having none. Nobody has checked it against the
+ * coded list, hence `unconfirmed` and no coding. The id is derived from the patient's, so that a
+ * second export replaces the first.
+ */
+export function allergySummaryToFhir(patientId: string, summary: string): FhirResource {
+  return {
+    resourceType: 'AllergyIntolerance',
+    id: `${patientId}-allergy-summary`,
+    ...allergyStatuses('active', 'unconfirmed'),
+    code: { text: summary },
+    patient: ref('Patient', patientId),
   }
 }
