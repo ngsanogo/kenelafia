@@ -177,6 +177,8 @@ réellement exécutée par l'application ne vaudrait rien.
   **indicatif**. Indiquez les champs/colonnes et l'ordre du **carnet national**. ☐ à conformer
 - **Registre CPN par période (CSCOM / HMIS / SNIS-DHIS2)** : colonnes exactes du registre officiel du
   pays cible. ☐ liste des colonnes : _______________
+  Le produit inscrit la dernière hémoglobine et la dernière sérologie de la grossesse en cours, prises
+  au plus tard à la fin de la période, et « référée » si la décision date de la période. ☐ conforme
 
 ---
 

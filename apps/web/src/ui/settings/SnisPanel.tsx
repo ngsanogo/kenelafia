@@ -99,11 +99,14 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
               date: e.periodStart,
               finished: e.status === 'finished',
             })),
-            observations: observations.map((o) => ({
-              patientId: o.patientId,
-              conceptCode: o.conceptCode,
-              value: o.value,
-            })),
+            observations: observations
+              .filter((o) => o.status !== 'entered-in-error')
+              .map((o) => ({
+                patientId: o.patientId,
+                conceptCode: o.conceptCode,
+                value: o.value,
+                date: o.effectiveDateTime,
+              })),
             diagnoses,
           },
           {

@@ -44,6 +44,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
   allergies known at each facility, ahead of what was done there: recorded ones with their reaction,
   and those written on the form as free text, marked as such. They said none, with nothing to show it.
   An allergy recorded during a sensitive visit stays at its facility, like the visit.
+- The antenatal register shows the latest haemoglobin and HIV result of the pregnancy it lists. It
+  took one at random among all the woman ever had, earlier pregnancies and entries marked as errors
+  included. It also lists her visits in their order, and gives the pregnancy they followed and its term
+  at the last of them, where a register printed later showed the pregnancy and the term of that day.
+- The activity report counts the screenings, anaemias and referrals of the period, where it counted
+  those of any year for the women seen this month.
 - The activity report counts a person once, whichever of their merged records a visit was noted on, and
   the antenatal register lists the visits noted on both, where it left out the duplicate's. A refusal
   to appear in the reports, or a decision on research, noted on one of them holds for both, and the
