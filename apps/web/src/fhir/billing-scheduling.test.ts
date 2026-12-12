@@ -140,6 +140,16 @@ describe('invoiceToFhir', () => {
     expect((r.lineItem as unknown[]).length).toBe(2)
   })
 
+  it('says an amount in the main unit of its currency', () => {
+    const r = invoiceToFhir({
+      ...invoice,
+      currency: 'EUR',
+      lines: [{ label: 'Consultation', category: 'consultation', unitPriceXof: 2_650, quantity: 2 }],
+    })
+    expect(r.totalGross).toEqual({ value: 53, currency: 'EUR' })
+    expect(JSON.stringify(r.lineItem)).toContain('"amount":{"value":26.5,"currency":"EUR"}')
+  })
+
   it('maps a voided invoice to cancelled and carries the reason', () => {
     const r = invoiceToFhir({ ...invoice, status: 'void', voidReason: 'Erreur de saisie' })
     expect(r.status).toBe('cancelled')

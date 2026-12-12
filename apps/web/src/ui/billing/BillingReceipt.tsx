@@ -3,15 +3,10 @@ import { S, fmt } from '@/i18n'
 import { formatRecordedDateTime } from '@/ui/agenda/agendaFormat'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { Invoice, Patient, Payment } from '@kenelafia/domain/entities'
-import {
-  formatXof,
-  invoiceGrossXof,
-  invoiceBalanceXof,
-  lineTotalXof,
-  settledXof,
-} from '@kenelafia/domain/billing'
+import { invoiceGrossXof, invoiceBalanceXof, lineTotalXof, settledXof } from '@kenelafia/domain/billing'
 import { paymentMeansLabel } from './billingLabels'
 import { formatPatientName } from '@/ui/patient/patientLabels'
+import { useAmountLabel, useMoney } from '@/ui/common/money'
 
 /**
  * Printable A5 receipt — reuses the `PrintDocument` shell (facility name, address and phone in its
@@ -36,6 +31,8 @@ export function BillingReceipt({
   patient?: Patient
   onClose: () => void
 }) {
+  const money = useMoney()
+  const amountLabel = useAmountLabel()
   const lines = invoice.lines
   const gross = invoiceGrossXof(lines)
   const settled = settledXof(payments)
@@ -63,7 +60,7 @@ export function BillingReceipt({
           <tr className="border-b border-[#d3d6cf] text-left text-xs text-[#868d88]">
             <th className="py-1">{S.billing.lineLabel}</th>
             <th className="py-1 text-right">{S.billing.lineQty}</th>
-            <th className="py-1 text-right">{S.billing.lineUnitPrice}</th>
+            <th className="py-1 text-right">{amountLabel(S.billing.lineUnitPrice)}</th>
             <th className="py-1 text-right">{S.billing.lineTotal}</th>
           </tr>
         </thead>
@@ -72,8 +69,8 @@ export function BillingReceipt({
             <tr key={i} className="border-b border-[#eceee9]">
               <td className="py-1">{line.label}</td>
               <td className="py-1 text-right tabular-nums">{line.quantity}</td>
-              <td className="py-1 text-right tabular-nums">{formatXof(line.unitPriceXof)}</td>
-              <td className="py-1 text-right tabular-nums">{formatXof(lineTotalXof(line))}</td>
+              <td className="py-1 text-right tabular-nums">{money(line.unitPriceXof)}</td>
+              <td className="py-1 text-right tabular-nums">{money(lineTotalXof(line))}</td>
             </tr>
           ))}
         </tbody>
@@ -82,16 +79,16 @@ export function BillingReceipt({
       <dl className="ml-auto max-w-xs text-sm">
         <div className="flex justify-between py-1">
           <dt className="text-[#5c635e]">{S.billing.receiptTotalDue}</dt>
-          <dd className="font-medium tabular-nums">{formatXof(gross)}</dd>
+          <dd className="font-medium tabular-nums">{money(gross)}</dd>
         </div>
         <div className="flex justify-between py-1">
           <dt className="text-[#5c635e]">{S.billing.receiptTotalPaid}</dt>
-          <dd className="font-medium tabular-nums">{formatXof(settled)}</dd>
+          <dd className="font-medium tabular-nums">{money(settled)}</dd>
         </div>
         {/* Never a negative "still owed" on paper: money taken beyond the bill is an overpayment. */}
         <div className="flex justify-between border-t border-[#d3d6cf] py-1 text-base font-semibold">
           <dt>{balance < 0 ? S.billing.statusOverpaid : S.billing.receiptBalance}</dt>
-          <dd className="tabular-nums">{formatXof(Math.abs(balance))}</dd>
+          <dd className="tabular-nums">{money(Math.abs(balance))}</dd>
         </div>
       </dl>
 
@@ -108,7 +105,7 @@ export function BillingReceipt({
                     {formatRecordedDateTime(p.receivedAt)} · {paymentMeansLabel(p)}
                     {p.reference ? ` · ${p.reference}` : ''}
                   </span>
-                  <span className="tabular-nums">{formatXof(p.amountXof)}</span>
+                  <span className="tabular-nums">{money(p.amountXof)}</span>
                 </div>
                 {p.cashierName ? (
                   <p className="text-xs text-[#5c635e]">

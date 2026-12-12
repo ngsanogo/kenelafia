@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  coverageForSave,
-  coverageInputFromPatient,
+  coverageForSave as coverageForSaveIn,
+  coverageInputFromPatient as coverageInputFromPatientIn,
   isInsuranceCoverage,
-  normalizeCoverage,
+  normalizeCoverage as normalizeCoverageIn,
+  type CoverageInput,
 } from './coverage'
+import type { PatientCoverage } from './entities'
 
 /**
  * Structured coverage — SSOT for NORMALISATION: trimming, rate bounds (0–100), dropping
@@ -12,6 +14,12 @@ import {
  * (self-pay with no detail → no coverage). Labels are pinned web-side in
  * apps/web/src/ui/patient/coverageLabels.test.ts.
  */
+
+// A facility in francs, unless the test says otherwise.
+const normalizeCoverage = (input: CoverageInput) => normalizeCoverageIn(input, 'XOF')
+const coverageInputFromPatient = (c?: PatientCoverage) => coverageInputFromPatientIn(c, 'XOF')
+const coverageForSave = (input: CoverageInput, previous: PatientCoverage | undefined) =>
+  coverageForSaveIn(input, previous, 'XOF')
 
 describe('isInsuranceCoverage', () => {
   it('true for the types that carry an insurer, false otherwise', () => {
@@ -34,7 +42,7 @@ describe('normalizeCoverage', () => {
       payer: '  CANAM  ',
       memberId: ' AMO-1 ',
       ratePercent: '70',
-      ceilingXof: '150000',
+      ceiling: '150000',
       directBilling: true,
       verified: true,
     })
@@ -64,9 +72,20 @@ describe('normalizeCoverage', () => {
   })
 
   it('FCFA ceiling: negative or non-numeric → ignored', () => {
-    expect(normalizeCoverage({ type: 'amo', ceilingXof: '-1' })).toEqual({ type: 'amo' })
-    expect(normalizeCoverage({ type: 'amo', ceilingXof: 'abc' })).toEqual({ type: 'amo' })
-    expect(normalizeCoverage({ type: 'amo', ceilingXof: '0' })).toEqual({ type: 'amo', ceilingXof: 0 })
+    expect(normalizeCoverage({ type: 'amo', ceiling: '-1' })).toEqual({ type: 'amo' })
+    expect(normalizeCoverage({ type: 'amo', ceiling: 'abc' })).toEqual({ type: 'amo' })
+    expect(normalizeCoverage({ type: 'amo', ceiling: '0' })).toEqual({ type: 'amo', ceilingXof: 0 })
+  })
+
+  it('reads a ceiling in the currency it is typed in, and keeps nothing finer than its decimals', () => {
+    const inEuros = (ceiling: string) => normalizeCoverageIn({ type: 'amo', ceiling }, 'EUR')?.ceilingXof
+    expect(inEuros('1 500,50')).toBe(150_050)
+    expect(inEuros('1500.5')).toBe(150_050)
+    expect(inEuros('1.005')).toBeUndefined()
+    expect(normalizeCoverage({ type: 'amo', ceiling: '12.5' })).toEqual({ type: 'amo' })
+    expect(coverageInputFromPatientIn({ type: 'amo', ceilingXof: 150_050 }, 'EUR').ceiling).toBe(
+      '1500.5',
+    )
   })
 
   it('validity dates: kept for an INSURER, dropped for a non-insurer type (matches the UI)', () => {

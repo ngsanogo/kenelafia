@@ -16,6 +16,7 @@ import type {
 import {
   CONSULTATION_PRACTICE_FLAGS,
   FIRST_ACCOUNT_ROLE,
+  DEFAULT_CURRENCY,
   DEFAULT_SITE_SECURITY,
   hashPassword,
   moduleContextFromConfig,
@@ -230,6 +231,8 @@ export interface CreateSiteInput {
   }
   /** IANA zone, validated at the route (`validateCreateSiteRequest`). */
   timeZone: string
+  /** ISO 4217, validated there too. Absent: XOF. */
+  currency?: string
   moduleFlags?: Partial<Record<ModuleId, boolean>>
   /** The demo request this facility is created from. */
   leadId?: string
@@ -287,6 +290,7 @@ export async function createSite(
    */
   const config = {
     timeZone: input.timeZone,
+    currency: input.currency ?? DEFAULT_CURRENCY,
     moduleEntitlements: 'explicit' as const,
     moduleFlags: input.moduleFlags ?? { ...CONSULTATION_PRACTICE_FLAGS },
   }

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Banknote, Coins, HandHeart, ShieldCheck, Smartphone } from 'lucide-react'
-import { Button, Field, ModalShell, NumberInput } from '@/ui/common/primitives'
+import { Button, Field, ModalShell } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
-import { formatXof, paymentMethodRequiresReference } from '@kenelafia/domain/billing'
+import { paymentMethodRequiresReference } from '@kenelafia/domain/billing'
 import type { PaymentMethod } from '@kenelafia/domain/entities'
 import { recordFullCashPayment, recordPayment } from '@/repo/billing'
 import { paymentMethodLabel } from './billingLabels'
 import { OperatorChoice } from './OperatorChoice'
+import { AmountInput, useMoney } from '@/ui/common/money'
 
 type PanelMethod = 'partial-cash' | 'mobile-money' | 'insurance-tp' | 'waiver'
 
@@ -38,6 +39,7 @@ export function QuickCashPayButton({
   balanceXof: number
   onPaid: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<PanelMethod | null>(null)
@@ -76,7 +78,7 @@ export function QuickCashPayButton({
   }
 
   async function payPanel(method: PaymentMethod) {
-    const amountXof = Math.trunc(amount)
+    const amountXof = amount
     if (amountXof <= 0 || amountXof > balanceXof) {
       setError(S.billing.quickPayAmountInvalid)
       return
@@ -121,7 +123,7 @@ export function QuickCashPayButton({
     }
   }
 
-  const balanceLabel = formatXof(balanceXof)
+  const balanceLabel = money(balanceXof)
   const close = () => {
     setPanel(null)
     setError(null)
@@ -185,12 +187,11 @@ export function QuickCashPayButton({
                 autoComplete="off"
               />
             ) : null}
-            <NumberInput
+            <AmountInput
               label={S.billing.amount}
               description={fmt(S.billing.quickPayBalanceHint, { balance: balanceLabel })}
               minValue={1}
               maxValue={balanceXof}
-              grouping
               value={amount}
               onChange={(v) => setAmount(Number.isNaN(v) ? 0 : v)}
             />

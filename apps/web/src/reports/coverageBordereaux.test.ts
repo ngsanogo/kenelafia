@@ -226,7 +226,7 @@ describe('buildCoverageBordereaux (CAI-10)', () => {
       ],
       paymentsByInvoice: new Map([['inv-1', [pay()]]]),
     })
-    const csv = coverageBordereauxCsv(report)
+    const csv = coverageBordereauxCsv(report, 'XOF')
     expect(csv.split('\n')[0]).toContain('payer;receivedAt')
     expect(csv).toContain('CANAM')
     expect(csv).toContain('"PEC;CANAM"')

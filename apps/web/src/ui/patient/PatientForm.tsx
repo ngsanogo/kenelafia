@@ -29,6 +29,7 @@ import { PatientFormAdminFields, PatientFormIdentityFields } from './PatientForm
 import { userFacingError } from '@/ui/common/errorMessage'
 import { formatPatientName } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
+import { useCurrency } from '@/ui/common/money'
 
 /** Why a value was refused at save, by field; written under that field. */
 interface FieldErrors {
@@ -83,8 +84,9 @@ export function PatientForm({
   const [advanceDirectivesSummary, setAdvanceDirectivesSummary] = useState(
     patient?.advanceDirectivesSummary ?? '',
   )
+  const currency = useCurrency()
   const [coverage, setCoverage] = useState<CoverageInput>(() =>
-    coverageInputFromPatient(patient?.coverage),
+    coverageInputFromPatient(patient?.coverage, currency),
   )
   const patchCoverage = (p: Partial<CoverageInput>) => setCoverage((c) => ({ ...c, ...p }))
   // `normalizeBloodGroup` defends the select against a legacy free-text value: a clean 'A'/'O'
@@ -236,7 +238,7 @@ export function PatientForm({
           advanceDirectivesSummary,
           prev?.advanceDirectivesSummary,
         ),
-        coverage: coverageForSave(coverage, prev?.coverage),
+        coverage: coverageForSave(coverage, prev?.coverage, currency),
         bloodGroup: clearableChoice(bloodGroup, 'unknown', prev?.bloodGroup),
         rhesus: clearableChoice(rhesus, 'unknown', prev?.rhesus),
         allergiesSummary: clearableText(allergiesSummary, prev?.allergiesSummary),

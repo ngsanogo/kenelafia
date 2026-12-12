@@ -4,8 +4,9 @@ import type { WriteContext } from '../repository'
 import type { Tariff, TariffCategory } from '@kenelafia/domain/entities'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
 import { BillingError } from '@kenelafia/domain/errors'
-import { isValidXofAmount } from '@kenelafia/domain/billing'
+import { isValidAmount } from '@kenelafia/domain/billing'
 import { DEFAULT_TARIFFS } from '@kenelafia/domain/billingCatalog'
+import { facilityCurrency } from '@/repo/siteSettings'
 
 // ── Tariff catalog ──────────────────────────────────────────────────────
 
@@ -16,10 +17,10 @@ export interface CreateTariffInput {
   priceXof: number
 }
 
-/** Validates a tariff price (integer FCFA ≥ 0) — otherwise `BillingError('invalid-amount')`. */
+/** Validates a tariff price (integer ≥ 0) — otherwise `BillingError('invalid-amount')`. */
 function assertValidPrice(priceXof: number): void {
-  if (!isValidXofAmount(priceXof)) {
-    throw new BillingError('invalid-amount', `Invalid price: ${priceXof} (integer FCFA ≥ 0 expected).`)
+  if (!isValidAmount(priceXof)) {
+    throw new BillingError('invalid-amount', `Invalid price: ${priceXof} (integer ≥ 0 expected).`)
   }
 }
 
@@ -91,6 +92,8 @@ export async function listTariffs(
 /**
  * Seeds the default tariff grid if a `code` does not exist yet. IDEMPOTENT (never overwrites an
  * existing tariff, active or not) → replayable without duplicates. RBAC `billing:tariffs`.
+ * Its prices are orders of magnitude in CFA francs: a facility that counts in another currency gets
+ * the acts with a price of zero, to fill in.
  * Returns the number of tariffs created.
  */
 export async function seedDefaultTariffs(
@@ -101,10 +104,11 @@ export async function seedDefaultTariffs(
   assertPermissionForContext(ctx, 'billing:tariffs')
   const existing = await db.tariffs.where('del').equals(0).toArray()
   const known = new Set(existing.map((t) => t.code))
+  const inFrancs = ['XOF', 'XAF'].includes(await facilityCurrency(db))
   let created = 0
   for (const t of DEFAULT_TARIFFS) {
     if (known.has(t.code)) continue
-    await repos.tariffs.create({ ...t, active: true }, ctx)
+    await repos.tariffs.create({ ...t, ...(inFrancs ? {} : { priceXof: 0 }), active: true }, ctx)
     created++
   }
   return created

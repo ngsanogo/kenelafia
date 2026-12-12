@@ -13,7 +13,9 @@ import { nowIso } from '@/core/clock'
 import { createInvoice } from '@/repo/billing'
 import { PatientBillingPanel } from './PatientBillingPanel'
 import { S, fmt } from '@/i18n'
-import { formatXof } from '@kenelafia/domain/billing'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -104,7 +106,7 @@ describe('PatientBillingPanel — invoice deep-link', () => {
     render(<PatientBillingPanel rt={{ db, repos } as never} patientId={patientId} />)
     await screen.findByRole('heading', { name: S.patient.billingTitle })
     expect(
-      screen.getByText(fmt(S.patient.billingOutstanding, { amount: formatXof(2000), n: 1 })),
+      screen.getByText(fmt(S.patient.billingOutstanding, { amount: inFrancs(2000), n: 1 })),
     ).toBeInTheDocument()
   })
 

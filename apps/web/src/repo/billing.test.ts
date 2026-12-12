@@ -211,6 +211,21 @@ describe('invoice issuance', () => {
     expect(inv.currency).toBe('XOF')
   })
 
+  it('counts in the currency of the facility, and starts its grid at zero outside the franc zone', async () => {
+    const site = (await db.singletons.get(SINGLETON.site)) as SiteSingleton
+    await db.singletons.put({ ...site, currency: 'EUR' })
+    const inv = await createInvoice(
+      db,
+      repos,
+      { patientId, lines: [line({ unitPriceXof: 2_650 })] },
+      ctx,
+    )
+    expect(inv.currency).toBe('EUR')
+    // The common prices are in francs: 2 000 of them are not 20 euros.
+    await seedDefaultTariffs(db, repos, { ...ctx, role: 'ItAdmin' })
+    expect(new Set((await listTariffs(db, repos)).map((t) => t.priceXof))).toEqual(new Set([0]))
+  })
+
   it('allocates sequential invoice numbers', async () => {
     const a = await createInvoice(db, repos, { patientId, lines: [line()] }, ctx)
     const b = await createInvoice(db, repos, { patientId, lines: [line()] }, ctx)

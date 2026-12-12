@@ -16,12 +16,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
 import type { Invoice, InvoiceLine, Patient, Tariff, TariffCategory } from '@kenelafia/domain/entities'
-import {
-  estimateCoverageSplit,
-  formatXof,
-  invoiceGrossXof,
-  lineTotalXof,
-} from '@kenelafia/domain/billing'
+import { estimateCoverageSplit, invoiceGrossXof, lineTotalXof } from '@kenelafia/domain/billing'
 import { createInvoice, listTariffs, seedDefaultTariffs } from '@/repo/billing'
 import { formatPatientName, patientAgeLine } from '@/ui/patient/patientLabels'
 import { tariffCategoryLabel } from './billingLabels'
@@ -29,6 +24,7 @@ import { CoverageEstimatePanel } from './CoverageEstimatePanel'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { clearableText } from '@/core/clearableField'
+import { AmountInput, useMoney } from '@/ui/common/money'
 
 /**
  * New invoice editor: pick patient → add acts (grid or free line) → coverage estimate (non-binding)
@@ -46,6 +42,7 @@ export function InvoiceEditor({
   onIssued: (invoice: Invoice) => void
   onCancel: () => void
 }) {
+  const money = useMoney()
   const canManage = sessionCan(session, 'billing:manage')
   const root = useRef<HTMLDivElement>(null)
   const [patient, setPatient] = useState<Patient | null>(null)
@@ -216,7 +213,7 @@ export function InvoiceEditor({
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
             <p className="text-lg font-semibold text-ink">
-              {S.billing.total} : <span className="tabular-nums">{formatXof(gross)}</span>
+              {S.billing.total} : <span className="tabular-nums">{money(gross)}</span>
             </p>
             <Button
               variant="primary"
@@ -297,12 +294,13 @@ function LineEditor({
   /** Absent for a role that may not set the price list: an empty grid is then only said. */
   onSeed?: () => Promise<void>
 }) {
+  const money = useMoney()
   const [selectedCode, setSelectedCode] = useState('')
   const [showFree, setShowFree] = useState(false)
 
   const options = (tariffs ?? []).map((t) => ({
     key: t.code,
-    label: `${t.label} — ${formatXof(t.priceXof)}`,
+    label: `${t.label} — ${money(t.priceXof)}`,
   }))
 
   return (
@@ -357,7 +355,7 @@ function LineEditor({
               <div className="min-w-0 flex-1 self-center">
                 <p className="text-sm font-semibold break-words text-ink">{line.label}</p>
                 <p className="text-sm text-muted tabular-nums">
-                  {formatXof(line.unitPriceXof)} × {line.quantity} = {formatXof(lineTotalXof(line))}
+                  {money(line.unitPriceXof)} × {line.quantity} = {money(lineTotalXof(line))}
                 </p>
               </div>
               <div className="w-24">
@@ -421,13 +419,7 @@ function FreeLineForm({ onAdd, onCancel }: { onAdd: (l: InvoiceLine) => void; on
           selectedKey={category}
           onChange={(k) => setCategory(k as TariffCategory)}
         />
-        <NumberInput
-          label={S.billing.lineUnitPrice}
-          minValue={0}
-          grouping
-          value={price}
-          onChange={setPrice}
-        />
+        <AmountInput label={S.billing.lineUnitPrice} value={price} onChange={setPrice} />
         <NumberInput label={S.billing.lineQty} minValue={1} value={qty} onChange={setQty} />
       </div>
       <div className="flex gap-2">

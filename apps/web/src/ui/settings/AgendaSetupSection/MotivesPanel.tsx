@@ -1,7 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { MotiveAudience, Tariff, User, VisitMotive } from '@kenelafia/domain/entities'
-import { formatXof } from '@kenelafia/domain/billing'
 import type { AppRuntime } from '@/app/runtime'
 import { sessionCan, type Session } from '@/auth/session'
 import { listClinicians } from '@/auth/practitioners'
@@ -32,6 +31,7 @@ import {
 import { useLoadable } from '@/ui/common/useLoadable'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { useMoney } from '@/ui/common/money'
 
 // ── Motives ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -224,6 +224,7 @@ function MotiveFormModal({
   onClose: () => void
   onSave: (input: MotiveInput) => Promise<void>
 }) {
+  const money = useMoney()
   const [label, setLabel] = useState(motive?.label ?? '')
   const [durationMinutes, setDurationMinutes] = useState(motive?.durationMinutes ?? 20)
   const [audience, setAudience] = useState<MotiveAudience>(motive?.audience ?? 'public')
@@ -336,7 +337,7 @@ function MotiveFormModal({
             <option value="">{S.agendaSetup.noTariff}</option>
             {tariffs.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.label} — {formatXof(t.priceXof)}
+                {t.label} — {money(t.priceXof)}
               </option>
             ))}
           </NativeSelect>

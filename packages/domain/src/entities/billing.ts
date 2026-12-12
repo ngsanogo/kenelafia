@@ -5,9 +5,6 @@ import type { PatientCoverage } from './patient'
 // Billing & cash desk — driven by structured coverage.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Single DPI currency: CFA franc (XOF), NO subunit → all amounts are INTEGERS. */
-export type Currency = 'XOF'
-
 /** Category of a priced act (display grouping; future accounting link). */
 export type TariffCategory =
   | 'consultation'
@@ -17,9 +14,9 @@ export type TariffCategory =
   | 'other'
 
 /**
- * Site tariff CATALOG line (FCFA grid) — EDITABLE configuration data (each site sets its prices), not a
- * compiled constant. Persisted as entity (flow category `config`). `priceXof` is an INTEGER CFA franc
- * (no subunit).
+ * Site tariff CATALOG line — EDITABLE configuration data (each site sets its prices), not a
+ * compiled constant. Persisted as entity (flow category `config`). `priceXof` is an INTEGER
+ * number of smallest units of the facility's currency: the name dates from the one currency there was.
  */
 export interface Tariff extends SyncMeta {
   kind: 'Tariff'
@@ -27,7 +24,7 @@ export interface Tariff extends SyncMeta {
   code: string
   label: string
   category: TariffCategory
-  /** Unit price in FCFA — INTEGER ≥ 0. */
+  /** Unit price — INTEGER ≥ 0, in smallest units of the facility's currency. */
   priceXof: number
   /** Retired tariff (`false`) kept for history but no longer offered for entry. */
   active: boolean
@@ -42,7 +39,7 @@ export interface InvoiceLine {
   tariffCode?: string
   label: string
   category: TariffCategory
-  /** FROZEN unit price (INTEGER FCFA). */
+  /** FROZEN unit price (INTEGER, smallest units). */
   unitPriceXof: number
   /** Quantity — INTEGER ≥ 1. */
   quantity: number
@@ -57,7 +54,8 @@ export interface InvoiceLine {
 export type InvoiceStatus = 'issued' | 'void'
 
 /**
- * INVOICE. Issued at once for a patient (and optional encounter). All amounts are INTEGER FCFA.
+ * INVOICE. Issued at once for a patient (and optional encounter). All amounts are INTEGERS in smallest units
+ * of `currency`.
  * `coverageSnapshot` is a FROZEN copy of patient coverage at issuance — never live-linked, so invoice
  * stays accurate if coverage changes.
  */
@@ -68,7 +66,8 @@ export interface Invoice extends SyncMeta {
   encounterId?: string
   /** Readable invoice number, allocated at issuance (transactional counter scoped site+year). */
   readableId: string
-  currency: Currency
+  /** The facility's currency at issuance (ISO 4217). */
+  currency: string
   status: InvoiceStatus
   lines: InvoiceLine[]
   /** FROZEN snapshot of patient coverage at issuance (may be absent). */
@@ -103,7 +102,7 @@ export type PaymentDirection = 'in' | 'reversal'
 /**
  * PAYMENT — APPEND-ONLY cash register (immutable accounting fact, like Observation). Error corrected by
  * REVERSAL (`direction: 'reversal'`, `reversalOf`), never by edit or delete. `amountXof` is STRICTLY
- * POSITIVE INTEGER FCFA; balance effect is `+amount` (in) or `−amount` (reversal).
+ * POSITIVE INTEGER, in smallest units; balance effect is `+amount` (in) or `−amount` (reversal).
  */
 export interface Payment extends SyncMeta {
   kind: 'Payment'
@@ -146,7 +145,7 @@ export interface Payment extends SyncMeta {
 
 /**
  * One payment-method line on a daily cash closing: the journal's expected net for the
- * workstation's day, and what the cashier counted. Both are INTEGER FCFA; the expected amount is
+ * workstation's day, and what the cashier counted. Both are INTEGERS in smallest units; the expected amount is
  * frozen at close so a later payment does not rewrite the closed day.
  */
 export interface CashClosingCount {

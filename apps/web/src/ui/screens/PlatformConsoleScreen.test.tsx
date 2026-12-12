@@ -426,11 +426,15 @@ describe('PlatformConsoleScreen', () => {
     fireEvent.change(screen.getByLabelText(S.platform.create.adminPasswordConfirm), {
       target: { value: 'AdminTest2026!' },
     })
+    const currency = screen.getByRole('combobox', { name: startsWith(S.platform.create.currency) })
+    expect(currency).toHaveValue('XOF')
+    fireEvent.change(currency, { target: { value: 'EUR' } })
     fireEvent.click(screen.getByRole('button', { name: S.platform.create.submit }))
 
     await waitFor(() => expect(api.createPlatformSite).toHaveBeenCalledTimes(1))
     expect(api.createPlatformSite.mock.calls[0][0]).toMatchObject({
       name: 'Cabinet Horizon',
+      currency: 'EUR',
       codePrefix: 'CHZ',
       bootstrapAdmin: { name: 'Awa Diallo', username: 'awa' },
       // The consultation practice is ticked to start with.

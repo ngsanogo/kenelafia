@@ -1,8 +1,19 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import type { ProgramId } from '@kenelafia/domain/programs'
-import { assertPermission, type Role, type FacilitySiteConfigPatch } from '@kenelafia/api-contract'
+import {
+  assertPermission,
+  DEFAULT_CURRENCY,
+  type FacilitySiteConfigPatch,
+  type Role,
+} from '@kenelafia/api-contract'
 import { patchFacilitySiteConfig } from '@/api/facility'
+
+/** The currency this facility counts in: its prices, invoices and payments are in it. */
+export async function facilityCurrency(db: KenelafiaDB): Promise<string> {
+  const site = (await db.singletons.get(SINGLETON.site)) as SiteSingleton | undefined
+  return site?.currency ?? DEFAULT_CURRENCY
+}
 
 type SiteSettingsPatch = Partial<
   Pick<

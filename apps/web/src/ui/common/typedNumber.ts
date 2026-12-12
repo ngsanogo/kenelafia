@@ -47,11 +47,15 @@ export function parseTypedNumber(text: string, decimals = 0): number | undefined
   return rest.length <= decimals ? read(whole, rest) : undefined
 }
 
-/** The same number written back in the field, every decimal kept; nothing for no number. */
-export function formatTypedNumber(value: number, grouping = false): string {
+/**
+ * The same number written back in the field, every decimal kept; nothing for no number. An amount
+ * sets its thousands apart and always shows the decimals of its currency (`26,50`).
+ */
+export function formatTypedNumber(value: number, grouping = false, shown = 0): string {
   if (!Number.isFinite(value)) return ''
   return new Intl.NumberFormat(getIntlLocaleTag(), {
     useGrouping: grouping,
+    minimumFractionDigits: shown,
     maximumFractionDigits: 20,
   }).format(value)
 }

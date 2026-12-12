@@ -631,6 +631,17 @@ describe('facility auth API', () => {
       expect(later.site.config.city).toBeUndefined()
     })
 
+    it('refuses the currency: the amounts already recorded are in it', async () => {
+      const facility = await newFacility()
+      const admin = await signIn(facility.siteId, facility.admin)
+
+      const res = await patchConfig(admin, { currency: 'EUR' })
+
+      expect(res.status).toBe(400)
+      const later = await signIn(facility.siteId, facility.admin)
+      expect(later.site.config.currency).toBe('XOF')
+    })
+
     it('refuses moduleFlags on the facility door (operator entitlements only)', async () => {
       const facility = await newFacility()
       const admin = await signIn(facility.siteId, facility.admin)

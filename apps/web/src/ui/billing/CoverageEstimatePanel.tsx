@@ -1,8 +1,9 @@
 import { Info } from 'lucide-react'
 import { S } from '@/i18n'
 import type { PatientCoverage } from '@kenelafia/domain/entities'
-import { formatXof, type CoverageEstimate } from '@kenelafia/domain/billing'
+import { type CoverageEstimate } from '@kenelafia/domain/billing'
 import { coverageShortLabel } from '@/ui/patient/coverageLabels'
+import { useMoney } from '@/ui/common/money'
 
 /**
  * Coverage estimate — a non-binding display. The warning banner is always visible: cash-desk aid
@@ -15,6 +16,7 @@ export function CoverageEstimatePanel({
   estimate: CoverageEstimate
   coverage?: PatientCoverage
 }) {
+  const money = useMoney()
   const isSelfPay = !coverage || coverage.type === 'self-pay'
 
   // A status note, so a well: the estimate is an aid, never the amount the till records.
@@ -34,13 +36,13 @@ export function CoverageEstimatePanel({
             <div>
               <dt className="text-muted">{S.billing.estCovered}</dt>
               <dd className="font-semibold tabular-nums text-ink">
-                {formatXof(estimate.coveredEstimateXof)}
+                {money(estimate.coveredEstimateXof)}
               </dd>
             </div>
             <div>
               <dt className="text-muted">{S.billing.estPatientShare}</dt>
               <dd className="font-semibold tabular-nums text-ink">
-                {formatXof(estimate.patientShareEstimateXof)}
+                {money(estimate.patientShareEstimateXof)}
               </dd>
             </div>
           </dl>

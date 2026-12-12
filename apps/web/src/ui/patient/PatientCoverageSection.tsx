@@ -3,6 +3,7 @@ import { S } from '@/i18n'
 import type { CoverageType } from '@kenelafia/domain/entities'
 import { isInsuranceCoverage, type CoverageInput } from '@kenelafia/domain/coverage'
 import { COVERAGE_OPTIONS } from './patientFormOptions'
+import { useAmountLabel } from '@/ui/common/money'
 
 function CoverageCheckbox({
   checked,
@@ -34,6 +35,7 @@ export function PatientCoverageSection({
   value: CoverageInput
   onChange: (patch: Partial<CoverageInput>) => void
 }) {
+  const amountLabel = useAmountLabel()
   const insurance = isInsuranceCoverage(value.type)
   return (
     <Card title={S.coverage.title} bodyClassName="flex flex-col gap-4">
@@ -73,10 +75,10 @@ export function PatientCoverageSection({
             autoComplete="off"
           />
           <Field
-            label={S.coverage.ceiling}
-            value={value.ceilingXof ?? ''}
-            onChange={(v) => onChange({ ceilingXof: v })}
-            inputMode="numeric"
+            label={amountLabel(S.coverage.ceiling)}
+            value={value.ceiling ?? ''}
+            onChange={(v) => onChange({ ceiling: v })}
+            inputMode="decimal"
             autoComplete="off"
           />
           <div className="grid grid-cols-2 gap-2">

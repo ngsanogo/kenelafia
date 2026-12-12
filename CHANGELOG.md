@@ -14,9 +14,16 @@ Notable changes to Kéné Lafia, newest first. The format follows
   software can read. An empty list says that nothing is recorded, never that there is nothing. What was
   noted during a sensitive visit stays out, and the dialog says so
   ([profile](docs/fhir/conformance-profile.md#international-patient-summary)).
+- A facility counts in the currency chosen when it is created: prices, invoices, receipts, the till,
+  the exports, the public page and the FHIR invoice are in it, with its decimals. It is chosen once,
+  by the platform operator, and an existing facility stays in CFA francs
+  ([ADR 0016](docs/adr/0016-a-facility-counts-in-one-currency.md)).
 
 ### Changed
 
+- The spreadsheet exports name their currency in the heading of the column (`amountXof`, `amountEur`)
+  and write decimals with a comma. The FHIR invoice gives an amount in the currency's main unit, as
+  the standard asks; in francs, nothing changes.
 - An exception grants a person one of four rights (the till, merging records, exporting a record, the
   research counts), to a role that can use it. The form offers no other; for the rest, change the role
   ([ADR 0015](docs/adr/0015-an-exception-grants-from-a-closed-list.md)). Merging records takes the

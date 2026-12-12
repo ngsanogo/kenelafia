@@ -13,6 +13,7 @@ import { mergePatients } from '@/repo/patients'
 import { PatientMergeError } from '@kenelafia/domain/errors'
 import { userFacingError } from '@/ui/common/errorMessage'
 import { disagreementText, mergeDisagreements } from './mergeDisagreements'
+import { useCurrency } from '@/ui/common/money'
 
 function mergeErrorMessage(e: unknown): string {
   if (e instanceof PatientMergeError) {
@@ -41,7 +42,7 @@ const nameAndNumber = (p: Patient): string =>
 
 /** What the merge does, to whom, and where the two forms contradict each other. */
 function MergeQuestion({ survivor, duplicate }: { survivor: Patient; duplicate: Patient }) {
-  const disagreements = mergeDisagreements(survivor, duplicate)
+  const disagreements = mergeDisagreements(survivor, duplicate, useCurrency())
   return (
     <div className="flex flex-col gap-4">
       <p>

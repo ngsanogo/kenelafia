@@ -1,3 +1,5 @@
+import { toMajorUnits } from '@kenelafia/api-contract'
+import { invoiceGrossXof } from '@kenelafia/domain/billing'
 import type { Invoice, Patient } from '@kenelafia/domain/entities'
 import { EXTENSION, CODE_SYSTEM } from '@kenelafia/domain/fhir/namespace'
 import type { FhirExtension, FhirResource } from './types'
@@ -31,7 +33,7 @@ export function coverageToFhir(patient: Patient): FhirResource | null {
 }
 
 /**
- * Invoice → FHIR R4 `Invoice`. Amounts are INTEGER FCFA (XOF); each frozen line becomes a `lineItem`
+ * Invoice → FHIR R4 `Invoice`. Amounts are in the currency's main unit; each frozen line becomes a `lineItem`
  * (price × quantity via a `base` price component). `void` maps to `cancelled`. The readable number
  * is the human identifier.
  */
@@ -41,7 +43,10 @@ export function invoiceToFhir(inv: Invoice): FhirResource {
     { url: EXTENSION.siteId, valueString: inv.siteId },
   ]
   if (inv.deletedAt) ext.push({ url: EXTENSION.tombstone, valueDateTime: inv.deletedAt })
-  const totalGross = inv.lines.reduce((sum, l) => sum + l.unitPriceXof * l.quantity, 0)
+  const money = (amount: number) => ({
+    value: toMajorUnits(amount, inv.currency),
+    currency: inv.currency,
+  })
   const res: FhirResource = {
     resourceType: 'Invoice',
     id: inv.id,
@@ -60,12 +65,12 @@ export function invoiceToFhir(inv: Invoice): FhirResource {
       priceComponent: [
         {
           type: 'base',
-          amount: { value: l.unitPriceXof, currency: inv.currency },
+          amount: money(l.unitPriceXof),
           factor: l.quantity,
         },
       ],
     })),
-    totalGross: { value: totalGross, currency: inv.currency },
+    totalGross: money(invoiceGrossXof(inv.lines)),
   }
   if (inv.status === 'void' && inv.voidReason) res.cancelledReason = inv.voidReason
   return res

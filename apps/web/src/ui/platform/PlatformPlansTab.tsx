@@ -28,7 +28,7 @@ import {
   TH_CLASS,
   TR_CLASS,
 } from '@/ui/common/primitives'
-import { moduleLabel, planPrice, toMainUnits, toMinorUnits } from './contractLabels'
+import { moduleLabel, planPrice, typedPrice, readPrice } from './contractLabels'
 
 /**
  * The operator's offers: what the professional page publishes, edited here. Prices are
@@ -198,9 +198,9 @@ function PlanForm({
   const [name, setName] = useState(plan?.name ?? '')
   const [tagline, setTagline] = useState(plan?.tagline ?? '')
   const [currency, setCurrency] = useState(plan?.currency ?? 'XOF')
-  const [monthly, setMonthly] = useState(plan ? toMainUnits(plan.monthlyPrice, plan.currency) : '')
+  const [monthly, setMonthly] = useState(plan ? typedPrice(plan.monthlyPrice, plan.currency) : '')
   const [yearly, setYearly] = useState(
-    plan?.yearlyPrice != null ? toMainUnits(plan.yearlyPrice, plan.currency) : '',
+    plan?.yearlyPrice != null ? typedPrice(plan.yearlyPrice, plan.currency) : '',
   )
   const [practitioners, setPractitioners] = useState(plan?.maxPractitioners?.toString() ?? '')
   const [sms, setSms] = useState(plan?.smsPerMonth.toString() ?? '0')
@@ -217,8 +217,8 @@ function PlanForm({
     if (!plan && !isPlanId(id)) return setError(S.platform.plans.form.errId)
     if (!name.trim()) return setError(S.platform.plans.form.errName)
     if (!/^[A-Z]{3}$/.test(currency)) return setError(S.platform.plans.form.errCurrency)
-    const monthlyPrice = toMinorUnits(monthly, currency)
-    const yearlyPrice = yearly.trim() ? toMinorUnits(yearly, currency) : null
+    const monthlyPrice = readPrice(monthly, currency)
+    const yearlyPrice = yearly.trim() ? readPrice(yearly, currency) : null
     if (monthlyPrice === null || (yearly.trim() && yearlyPrice === null)) {
       return setError(S.platform.plans.form.errPrice)
     }

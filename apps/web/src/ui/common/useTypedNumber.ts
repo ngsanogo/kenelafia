@@ -83,7 +83,7 @@ export function useTypedNumber({
   return {
     refusal: typed?.refusal,
     field: {
-      value: typed?.text ?? formatTypedNumber(value, grouping),
+      value: typed?.text ?? formatTypedNumber(value, grouping, grouping ? decimals : 0),
       onChange: (text: string) => setTyped({ text, beside: value }),
       onBlur: take,
       onKeyDown: (e: KeyboardEvent) => {

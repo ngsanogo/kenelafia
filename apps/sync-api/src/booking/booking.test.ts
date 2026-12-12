@@ -245,6 +245,7 @@ describe('public patient booking', () => {
       paymentMethods: ['cash', 'mobile-money'],
       languages: ['fr', 'bm'],
       cancelCutoffHours: 2,
+      currency: 'XOF',
     })
     expect(catalog.motives).toEqual([
       {

@@ -6,8 +6,10 @@ import type { AppRuntime } from '@/app/runtime'
 import { ReadGuard } from '@/auth/readGuard'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { S } from '@/i18n'
-import { formatXof } from '@kenelafia/domain/billing'
 import { FinancialReportPanel } from './FinancialReportPanel'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 const mocks = vi.hoisted(() => ({
   loadFinancialReportSources: vi.fn(),
@@ -93,7 +95,7 @@ describe('FinancialReportPanel (RAP-02 / CAI-11)', () => {
     render(<FinancialReportPanel rt={rt} site={{ name: 'CSCOM' } as SiteSingleton} onBack={vi.fn()} />)
     expect(screen.getByText(S.billing.financialTitle)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.billing.financialCompute }))
-    await waitFor(() => expect(screen.getAllByText(formatXof(2500)).length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText(inFrancs(2500)).length).toBeGreaterThan(0))
     expect(screen.getByText(S.billing.financialByMethod)).toBeInTheDocument()
     expect(screen.getByText(S.billing.financialCollected)).toBeInTheDocument()
     // Takings are credited to the person, never to a bare account id.

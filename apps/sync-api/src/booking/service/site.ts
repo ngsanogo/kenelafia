@@ -4,8 +4,10 @@
 import type pg from 'pg'
 import {
   DEFAULT_BOOKING_POLICY,
+  DEFAULT_CURRENCY,
   instantToWallClock,
   isCallingCode,
+  isCurrency,
   isLatitude,
   isLongitude,
   isTimeZone,
@@ -85,6 +87,12 @@ export function bookingRules(site: SiteRow): ({ ok: true } & BookingRules) | Fai
     now: instantToWallClock(Date.now(), timeZone),
     ...(callingCode ? { callingCode } : {}),
   }
+}
+
+/** The currency the facility counts in: the prices it publishes are in it. */
+export function facilityCurrencyOf(config: unknown): string {
+  const currency = asRecord(config)?.currency
+  return isCurrency(currency) ? currency : DEFAULT_CURRENCY
 }
 
 /** Optional printed-header contact fields already stored on `sites.config` (facility.ts SiteConfig). */

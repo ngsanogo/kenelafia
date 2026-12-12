@@ -23,7 +23,14 @@ import {
 import { withTenant } from '../../db/db.js'
 import { agendaBusy } from '../../agenda/agendaIndex.js'
 import { readBookingSetup, type BookingSetup } from '../catalog.js'
-import { bookingRules, publicContactOf, publicSite, type BookingRules, type Fail } from './site.js'
+import {
+  bookingRules,
+  facilityCurrencyOf,
+  publicContactOf,
+  publicSite,
+  type BookingRules,
+  type Fail,
+} from './site.js'
 
 /** How far past the requested days the page's "next availability" looks, per read. */
 const NEXT_AVAILABLE_CHUNK_DAYS = 14
@@ -354,6 +361,7 @@ export async function publicCatalog(
       siteName: site.name,
       ...publicContactOf(site.config),
       ...(rules.ok ? { timeZone: rules.timeZone } : {}),
+      currency: facilityCurrencyOf(site.config),
       bookingEnabled,
       ...(policy.accessInfo ? { accessInfo: policy.accessInfo } : {}),
       ...(policy.presentation ? { presentation: policy.presentation } : {}),

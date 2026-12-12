@@ -1,9 +1,7 @@
 /** Commercial validators: each refusal names field and code (not a bare `ok: false`). */
 import { describe, expect, it } from 'vitest'
 import {
-  currencyDigits,
   hasControlCharacter,
-  formatPlanPrice,
   isLeadStatus,
   isPlanId,
   LEAD_HONEYPOT_FIELD,
@@ -233,17 +231,6 @@ describe('a new plan', () => {
     expect(validateNewPlan(plan({ id: 'cabinet', monthlyPrice: -1 }))).toEqual(
       rejection('monthlyPrice', 'validation.invalid_integer'),
     )
-  })
-})
-
-describe('prices on screen', () => {
-  it('reads XOF as whole francs and EUR as cents, by ISO 4217', () => {
-    expect(currencyDigits('XOF')).toBe(0)
-    expect(currencyDigits('EUR')).toBe(2)
-    // ICU narrow no-break spaces vary — compare digits only.
-    expect(formatPlanPrice(25_000, 'XOF', 'fr-FR').replace(/\D/g, '')).toBe('25000')
-    expect(formatPlanPrice(2_550, 'EUR', 'fr-FR')).toMatch(/^25,50\s€$/)
-    expect(formatPlanPrice(2_550, 'EUR', 'en-GB')).toBe('€25.50')
   })
 })
 

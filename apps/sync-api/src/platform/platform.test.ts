@@ -184,6 +184,27 @@ describe('platform provisioning API', () => {
     })
   })
 
+  it('creates a facility in the currency chosen, francs when none is, and refuses a code that is none', async () => {
+    const token = await signIn()
+    const storedCurrency = async (siteId: string) => {
+      const { rows } = await pool.query<{ currency: string }>(
+        `SELECT config->>'currency' AS currency FROM sites WHERE id = $1`,
+        [siteId],
+      )
+      return rows[0].currency
+    }
+
+    const inEuros = await platform(token, 'POST', '/sites', { ...siteRequest(), currency: 'EUR' })
+    const byDefault = await provisionSite(token)
+    const refused = await platform(token, 'POST', '/sites', { ...siteRequest(), currency: 'euro' })
+
+    expect(inEuros.status).toBe(201)
+    const { site } = (await inEuros.json()) as CreateSiteResponse
+    expect(await storedCurrency(site.siteId)).toBe('EUR')
+    expect(await storedCurrency(byDefault.site.siteId)).toBe('XOF')
+    expect(refused.status).toBe(400)
+  })
+
   it('refuses to leave a facility with no module', async () => {
     const token = await signIn()
     const { site } = await provisionSite(token)

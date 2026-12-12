@@ -36,6 +36,8 @@ export interface CreateSiteRequest {
    * without one could not take a booking or send a reminder at the right time.
    */
   timeZone: string
+  /** The currency the facility counts in, stored in `SiteConfig.currency` for good. Absent: XOF. */
+  currency?: string
   /**
    * Optional sellable modules to turn ON for this practice (contract entitlements).
    * Only `true` for {@link SELLABLE_MODULE_IDS}; Settings does not shop for these.

@@ -5,8 +5,10 @@ import { birthDateLabel, genderLabel, maritalLabel, patientAgeLine, rhesusLabel 
 import { describeCoverage } from '../coverageLabels'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { IDENTIFIER_LABEL } from '../patientIdentifierInput'
+import { useCurrency } from '@/ui/common/money'
 
 export function IdentityPanel({ patient }: { patient: Patient }) {
+  const currency = useCurrency()
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
       <Info label={S.patient.gender} value={genderLabel(patient.gender)} />
@@ -53,7 +55,7 @@ export function IdentityPanel({ patient }: { patient: Patient }) {
         <Info label={S.patient.advanceDirectives} value={patient.advanceDirectivesSummary.trim()} />
       ) : null}
       {patient.coverage ? (
-        <Info label={S.patient.coverage} value={describeCoverage(patient.coverage)} />
+        <Info label={S.patient.coverage} value={describeCoverage(patient.coverage, currency)} />
       ) : null}
       {patient.coverage?.notes ? <Info label={S.coverage.notes} value={patient.coverage.notes} /> : null}
       {patient.allergiesSummary ? (

@@ -155,6 +155,12 @@ describe('validateSiteConfigPatch (strict write boundary)', () => {
     expect(validateSiteConfigPatch(patch)).toEqual({ ok: true, patch })
   })
 
+  it('serves the currency a facility counts in, and never lets the facility change it', () => {
+    expect(parseSiteConfig({ currency: 'EUR' })).toEqual({ currency: 'EUR' })
+    expect(parseSiteConfig({ currency: 'euros' })).toEqual({})
+    expect(validateSiteConfigPatch({ currency: 'EUR' })).toEqual({ ok: false, field: 'currency' })
+  })
+
   it('refuses moduleFlags on the facility door (operator entitlements only)', () => {
     expect(validateSiteConfigPatch({ moduleFlags: { pharmacy: true } })).toEqual({
       ok: false,

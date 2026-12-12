@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  formatPlanPrice,
+  formatMoney,
   LEAD_HONEYPOT_FIELD,
   parseLeadRequest,
   type PublicPlan,
@@ -411,7 +411,7 @@ function Cards({
 }
 
 function PlanCard({ plan, onChoose }: { plan: PublicPlan; onChoose: () => void }) {
-  const price = (amount: number) => formatPlanPrice(amount, plan.currency, getIntlLocaleTag())
+  const price = (amount: number) => formatMoney(amount, plan.currency, getIntlLocaleTag())
   return (
     <li
       className={`flex flex-col gap-3 rounded-lg border bg-surface p-6 ${plan.highlighted ? 'border-accent' : 'border-line'}`}

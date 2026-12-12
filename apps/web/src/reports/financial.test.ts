@@ -115,11 +115,18 @@ describe('buildFinancialReport (RAP-02)', () => {
       encounterPractitioner: new Map(),
       outstanding: [],
     })
-    const csv = financialJournalCsv(report)
+    const csv = financialJournalCsv(report, 'XOF')
     expect(csv.split('\n')[0]).toContain('receivedAt;receiptNo;invoiceId')
     expect(csv).toContain('mobile-money')
     expect(csv).toContain('R-2026-P01-0009')
     expect(csv).toContain('1000')
+    // Another currency is named in the heading, and its cents take the comma a spreadsheet reads.
+    const inEuros = financialJournalCsv(
+      { ...report, journal: [{ ...report.journal[0], amountXof: 2_650, direction: 'reversal' }] },
+      'EUR',
+    )
+    expect(inEuros.split('\n')[0]).toContain('amountEur;effectEur')
+    expect(inEuros).toContain(';26,5;-26,5;')
     expect(financialCsvFileName(report)).toBe('recettes-2026-10-01_2026-10-31.csv')
   })
 })

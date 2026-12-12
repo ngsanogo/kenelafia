@@ -91,7 +91,9 @@ export function ProfilePage({ api }: { api: BookingApi | null }) {
                 {catalog.motives.map((motive) => (
                   <li key={motive.id} className="flex items-baseline justify-between gap-4 py-2">
                     <span className="text-ink">{motive.label}</span>
-                    <span className="shrink-0 text-sm text-muted">{motiveDetail(motive)}</span>
+                    <span className="shrink-0 text-sm text-muted">
+                      {motiveDetail(motive, catalog.currency)}
+                    </span>
                   </li>
                 ))}
               </ul>

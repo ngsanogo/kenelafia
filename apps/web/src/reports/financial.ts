@@ -1,7 +1,8 @@
 /**
  * Facility financial aggregates and receipt CSV (pure). Settlement is derived from the payment
- * journal only; amounts are integer FCFA.
+ * journal only; amounts are integers, in smallest units of the facility's currency.
  */
+import { toMajorUnits } from '@kenelafia/api-contract'
 import {
   facilityOutstandingTotalXof,
   paymentEffectXof,
@@ -9,7 +10,7 @@ import {
   type PatientOutstandingBalance,
 } from '@kenelafia/domain/billing'
 import type { InvoiceLine, PaymentMethod } from '@kenelafia/domain/entities'
-import { csvRow } from './csv'
+import { csvAmountHeading, csvRow } from './csv'
 
 interface FinancialPaymentSlice {
   id: string
@@ -158,7 +159,7 @@ export function buildFinancialReport(input: FinancialReportInput): FinancialRepo
 }
 
 /** One CSV row per payment; signed amounts (reversals negative); semicolon via `./csv`. */
-export function financialJournalCsv(report: FinancialReport): string {
+export function financialJournalCsv(report: FinancialReport, currency: string): string {
   const header = csvRow([
     'receivedAt',
     'receiptNo',
@@ -166,8 +167,8 @@ export function financialJournalCsv(report: FinancialReport): string {
     'patientId',
     'method',
     'direction',
-    'amountXof',
-    'effectXof',
+    csvAmountHeading('amount', currency),
+    csvAmountHeading('effect', currency),
     'recordedBy',
   ])
   const rows = report.journal.map((p) =>
@@ -178,8 +179,8 @@ export function financialJournalCsv(report: FinancialReport): string {
       p.patientId,
       p.method,
       p.direction,
-      p.amountXof,
-      paymentEffectXof(p),
+      toMajorUnits(p.amountXof, currency),
+      toMajorUnits(paymentEffectXof(p), currency),
       p.createdBy,
     ]),
   )

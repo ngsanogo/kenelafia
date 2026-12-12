@@ -5,8 +5,10 @@ import '@testing-library/jest-dom/vitest'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
-import { formatXof } from '@kenelafia/domain/billing'
 import { QuickCashPayButton } from './QuickCashPayButton'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 const recordPayment = vi.hoisted(() => vi.fn())
 const recordFullCashPayment = vi.hoisted(() => vi.fn())
@@ -47,7 +49,7 @@ describe('QuickCashPayButton — the collect dialog', () => {
     recordFullCashPayment.mockResolvedValue(undefined)
     const onPaid = renderButton()
     fireEvent.click(
-      screen.getByRole('button', { name: fmt(S.billing.quickPayCash, { amount: formatXof(2000) }) }),
+      screen.getByRole('button', { name: fmt(S.billing.quickPayCash, { amount: inFrancs(2000) }) }),
     )
     await waitFor(() => expect(onPaid).toHaveBeenCalledWith('inv-1'))
     expect(recordFullCashPayment).toHaveBeenCalledTimes(1)

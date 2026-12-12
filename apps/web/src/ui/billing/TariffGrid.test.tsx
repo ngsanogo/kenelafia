@@ -10,6 +10,7 @@ import type { WriteContext } from '@/repo/repository'
 import { SINGLETON } from '@kenelafia/domain/identity'
 import { nowIso } from '@/core/clock'
 import { createTariff, listTariffs } from '@/repo/billing'
+import { CurrencyProvider } from '@/ui/common/money'
 import { TariffGrid } from './TariffGrid'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
@@ -84,6 +85,24 @@ describe('TariffGrid', () => {
     expect(await screen.findByText('Consultation générale')).toBeInTheDocument()
     expect(screen.getByText('2 000 FCFA')).toBeInTheDocument()
     expect(screen.getByText('1 000 FCFA')).toBeInTheDocument()
+  })
+
+  it('takes and shows the cents of a facility that counts in euros', async () => {
+    render(
+      <CurrencyProvider currency="EUR">
+        <TariffGrid rt={makeRt()} session={makeSession()} onBack={() => {}} />
+      </CurrencyProvider>,
+    )
+    await screen.findByRole('button', { name: S.billing.tariffSeed })
+    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'CONSULT-GEN' } })
+    fireEvent.change(screen.getByLabelText(/^Libellé/), { target: { value: 'Consultation' } })
+    const price = screen.getByLabelText('Prix (€)')
+    fireEvent.change(price, { target: { value: '26,50' } })
+    fireEvent.blur(price)
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter le tarif/ }))
+
+    expect(await screen.findByText(/^26,50\s€$/)).toBeInTheDocument()
+    expect((await listTariffs(db, repos)).map((t) => t.priceXof)).toEqual([2_650])
   })
 
   it('orders the sections by the visit, not alphabetically', async () => {

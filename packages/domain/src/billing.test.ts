@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   estimateCoverageSplit,
-  formatXof,
   invoiceBalanceXof,
   invoiceGrossXof,
   isValidQuantity,
-  isValidXofAmount,
+  isValidAmount,
   lineTotalXof,
   paymentEffectXof,
   paymentMethodRequiresReference,
@@ -34,12 +33,12 @@ const pay = (amountXof: number, direction: Payment['direction'] = 'in') => ({ am
 
 describe('amount validation', () => {
   it('a valid FCFA amount is an integer ≥ 0', () => {
-    expect(isValidXofAmount(0)).toBe(true)
-    expect(isValidXofAmount(2500)).toBe(true)
-    expect(isValidXofAmount(-1)).toBe(false)
-    expect(isValidXofAmount(12.5)).toBe(false)
-    expect(isValidXofAmount(Number.NaN)).toBe(false)
-    expect(isValidXofAmount(Number.POSITIVE_INFINITY)).toBe(false)
+    expect(isValidAmount(0)).toBe(true)
+    expect(isValidAmount(2500)).toBe(true)
+    expect(isValidAmount(-1)).toBe(false)
+    expect(isValidAmount(12.5)).toBe(false)
+    expect(isValidAmount(Number.NaN)).toBe(false)
+    expect(isValidAmount(Number.POSITIVE_INFINITY)).toBe(false)
   })
 
   it('a valid quantity is an integer ≥ 1', () => {
@@ -179,7 +178,7 @@ describe('coverage estimation (NOT contractual, boundary 1.12)', () => {
    * clamps to [0,100], but only on the admission form — `coverage` is a replicated field of Patient
    * (entities.ts), so a record from another workstation or an older version can reach
    * `estimateCoverageSplit` with any rate. A rate above 100 would push the covered part above the
-   * invoice and the patient share negative, which `formatXof` prints without complaint.
+   * invoice and the patient share negative, which the screen prints without complaint.
    */
   it.each([
     [0, 0, 10000, false],
@@ -222,20 +221,6 @@ describe('paymentMethodRequiresReference', () => {
     expect(paymentMethodRequiresReference('insurance-tp')).toBe(true)
     expect(paymentMethodRequiresReference('cash')).toBe(false)
     expect(paymentMethodRequiresReference('waiver')).toBe(false)
-  })
-})
-
-describe('formatXof', () => {
-  it('groups thousands with spaces and appends the FCFA suffix', () => {
-    expect(formatXof(0)).toBe('0 FCFA')
-    expect(formatXof(999)).toBe('999 FCFA')
-    expect(formatXof(12500)).toBe('12 500 FCFA')
-    expect(formatXof(1000000)).toBe('1 000 000 FCFA')
-  })
-
-  it('handles negative amounts (overpayment, reversal)', () => {
-    expect(formatXof(-500)).toBe('-500 FCFA')
-    expect(formatXof(-12500)).toBe('-12 500 FCFA')
   })
 })
 
