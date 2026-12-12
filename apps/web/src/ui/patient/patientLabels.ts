@@ -11,6 +11,7 @@ import type {
 } from '@kenelafia/domain/entities'
 import { formatPatientName as bareName } from '@kenelafia/domain/patientDisplay'
 import { ageYears } from '@kenelafia/domain/birthDate'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 
 /**
  * Display name with the "non identifié" placeholder when the record is flagged as a provisional
@@ -52,6 +53,17 @@ export function rhesusLabel(r: RhesusFactor): string {
     : r === 'negative'
       ? S.patient.rhesusNegative
       : S.patient.genderUnknown
+}
+
+/**
+ * A birth date as it was known: an exact day reads as a date ("14 mai 1993"); a month, a year or an
+ * estimated age keeps the form it was entered in rather than a precision it never had.
+ */
+export function birthDateLabel(
+  patient: Pick<Patient, 'birthDate' | 'birthDatePrecision' | 'birthDateRaw'>,
+): string {
+  if (patient.birthDatePrecision === 'day') return formatRecordedDate(patient.birthDate)
+  return patient.birthDateRaw ?? patient.birthDate
 }
 
 /** Under this many months, a child's age reads in months: "0 an" tells a newborn from nobody. */

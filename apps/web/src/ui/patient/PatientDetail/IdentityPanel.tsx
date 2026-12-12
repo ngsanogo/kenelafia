@@ -1,7 +1,7 @@
 import { identifierKey } from '@/core/identifier'
 import { S } from '@/i18n'
 import type { Patient } from '@kenelafia/domain/entities'
-import { genderLabel, maritalLabel, patientAgeLine, rhesusLabel } from '../patientLabels'
+import { birthDateLabel, genderLabel, maritalLabel, patientAgeLine, rhesusLabel } from '../patientLabels'
 import { describeCoverage } from '../coverageLabels'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { IDENTIFIER_LABEL } from '../patientIdentifierInput'
@@ -65,15 +65,6 @@ export function IdentityPanel({ patient }: { patient: Patient }) {
       {patient.adminNotes ? <Info label={S.patient.adminNotes} value={patient.adminNotes} /> : null}
     </dl>
   )
-}
-
-/**
- * A birth date as it was known: an exact day reads as a date ("14 mai 1993"); a month, a year or an
- * estimated age keeps the form it was entered in rather than a precision it never had.
- */
-function birthDateLabel(patient: Patient): string {
-  if (patient.birthDatePrecision === 'day') return formatRecordedDate(patient.birthDate)
-  return patient.birthDateRaw ?? patient.birthDate
 }
 
 function Info({ label, value }: { label: string; value: string }) {
