@@ -258,7 +258,7 @@ export function permissionsFor(role: Role): readonly Permission[] {
  * someone work all day on a workstation whose records never leave it.
  *
  * The condition keeps a grant within what its holder can carry through: the till needs the
- * invoices, a merge needs the patient file, an export or a research count needs the record.
+ * invoices; a merge, an export and a research count need the record.
  * `revoke` has no such list: reducing access is always safe.
  */
 export const GRANTABLE_PERMISSIONS: ReadonlyMap<Permission, Permission> = new Map<
@@ -266,7 +266,7 @@ export const GRANTABLE_PERMISSIONS: ReadonlyMap<Permission, Permission> = new Ma
   Permission
 >([
   ['billing:manage', 'billing:read'],
-  ['patient:merge', 'patient:write'],
+  ['patient:merge', 'clinical:write'],
   ['data:export', 'clinical:write'],
   ['research:read', 'clinical:write'],
 ])

@@ -19,7 +19,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 - An exception grants a person one of four rights (the till, merging records, exporting a record, the
   research counts), to a role that can use it. The form offers no other; for the rest, change the role
-  ([ADR 0015](docs/adr/0015-an-exception-grants-from-a-closed-list.md)).
+  ([ADR 0015](docs/adr/0015-an-exception-grants-from-a-closed-list.md)). Merging records takes the
+  right to read them: the front desk cannot be granted it.
 - A clinician confirms, from My account and with their password, each facility that names them as
   its staff, and can decline or leave it. A link opens nothing before that, existing links included,
   and it waits again when somebody else sets the person's password at that facility
@@ -27,6 +28,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- Merging two records keeps the allergies, the history, the advance directives and the blood group
+  written on the duplicate's form: they join those of the record that stays. They used to disappear
+  from every screen. A merge already done is not redone.
 - Someone granted the right to export a record by an exception can export it. The button was offered and
   the export refused.
 - A record that absorbed a duplicate is exported whole. The visits, prescriptions and reports noted on

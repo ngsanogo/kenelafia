@@ -1,6 +1,6 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { Repositories } from './repositories'
-import type { WriteContext } from './repository'
+import type { Patch, WriteContext } from './repository'
 import type { Patient } from '@kenelafia/domain/entities'
 import { PatientMergeError } from '@kenelafia/domain/errors'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
@@ -8,18 +8,22 @@ import { assertPermissionForContext } from '@kenelafia/api-contract'
 // act itself, unlike a failed login or opening a record where blocking care would be worse.
 import { logAccess, type AccessActor } from './accessLog'
 import { dedupeIdentifiers, identifierKey } from '@/core/identifier'
+import { foldText } from '@/forms/codedSearch'
 
 /**
  * Patient merge and survivor resolution.
  *
  * Search / fuzzy dedup live in {@link ./patientIndex}. The tombstone touches clear keys only
- * (`mergedInto`, `readableId`, UUID); unioning the duplicate's sealed identifiers onto the survivor
- * (`unionIdentifiersIntoSurvivor`) needs the session key.
+ * (`mergedInto`, `readableId`, UUID); carrying what the duplicate's form alone held onto the
+ * survivor (`carryFormIntoSurvivor`) needs the session key.
  *
  * Rules:
  * - Non-destructive: secondary gets `mergedInto` then a soft-delete tombstone; UUIDs survive.
- * - Identity fields of the survivor are never overwritten by the secondary, but its identifiers
- *   are unioned in (adding what the survivor lacked, never replacing).
+ * - Nothing the survivor's form says is overwritten. The secondary's identifiers, its free-text
+ *   allergies, history and directives, and its blood group are added where the survivor lacks them:
+ *   every screen reads them on the surviving form alone.
+ * - Whoever merges must be able to read the record: a workstation that does not receive those texts
+ *   could not carry them, and would not know it.
  * - Primary id is resolved to the final survivor (merge-into-already-merged is safe).
  * - Secondary already merged into another survivor → refuse; into the same survivor → idempotent.
  * - Clinical rows stay under their original `patientId` (append-only); readers use the alias scan.
@@ -76,6 +80,7 @@ export async function mergePatients(
   audit?: MergePatientsAudit,
 ): Promise<Patient> {
   assertPermissionForContext(ctx, 'patient:merge')
+  assertPermissionForContext(ctx, 'clinical:read')
 
   if (primaryId === secondaryId) {
     throw new PatientMergeError('self', 'Cannot merge a record with itself.')
@@ -136,7 +141,7 @@ export async function mergePatients(
     repos.keyProvider,
   )
 
-  await unionIdentifiersIntoSurvivor(repos, survivorId, secondaryId, ctx)
+  await carryFormIntoSurvivor(repos, survivorId, secondaryId, ctx)
 
   // Atomic: link + tombstone in ONE write (no window where mergedInto is set but still active).
   // The merge's last write: a cut before it leaves the duplicate on screen, to be merged again.
@@ -148,15 +153,55 @@ export async function mergePatients(
   )
 }
 
+/** The health facts the identity form holds as free text, and nowhere else. */
+const FORM_HEALTH_TEXTS = [
+  'allergiesSummary',
+  'medicalHistorySummary',
+  'advanceDirectivesSummary',
+] as const satisfies readonly (keyof Patient)[]
+
+const TEXT_SEPARATOR = ' ; '
+
 /**
- * Carries the absorbed duplicate's identifiers onto the survivor, so a number recorded only on the
- * duplicate stays findable under the survivor. Union, never overwrite: the survivor keeps its own
- * spellings, the duplicate only adds what it lacked, deduped by the tolerant key; no gain means no
- * write. Identifiers are sealed, so (unlike the tombstone) this step needs the session key. Runs
- * before the tombstone: a merge cut after the tombstone could not be done again from the screens,
- * and the identifiers would never be carried over. Safe to repeat.
+ * The survivor's text followed by the duplicate's, or `undefined` when that adds nothing. Two texts
+ * that are merely close are both kept: saying an allergy twice costs less than losing one.
  */
-async function unionIdentifiersIntoSurvivor(
+function joinedText(own: string | undefined, absorbed: string | undefined): string | undefined {
+  const kept = own?.trim() ?? ''
+  const added = absorbed?.trim() ?? ''
+  if (!added || foldText(added) === foldText(kept)) return undefined
+  // Already carried by a merge that was cut before its last write.
+  if (kept.endsWith(`${TEXT_SEPARATOR}${added}`)) return undefined
+  return kept ? `${kept}${TEXT_SEPARATOR}${added}` : added
+}
+
+const determined = <T extends string>(value: T | undefined): value is T =>
+  value !== undefined && value !== 'unknown'
+
+/** The duplicate's health texts and blood group that the survivor's form does not say. */
+function absorbedHealthFacts(survivor: Patient, duplicate: Patient): Patch<Patient, never> {
+  const patch: Patch<Patient, never> = {}
+  for (const field of FORM_HEALTH_TEXTS) {
+    const text = joinedText(survivor[field], duplicate[field])
+    if (text) patch[field] = text
+  }
+  // As one fact, and only where nothing is known: two records that disagree are for a person to settle.
+  if (!determined(survivor.bloodGroup) && !determined(survivor.rhesus)) {
+    if (determined(duplicate.bloodGroup)) patch.bloodGroup = duplicate.bloodGroup
+    if (determined(duplicate.rhesus)) patch.rhesus = duplicate.rhesus
+  }
+  return patch
+}
+
+/**
+ * Carries onto the survivor what only the absorbed duplicate's form held: its identifiers, so a
+ * number stays findable, and its health facts, so an allergy stays in sight. Union, never overwrite:
+ * the survivor keeps what it says, the duplicate only adds what it lacked; no gain means no write.
+ * The fields are sealed, so (unlike the tombstone) this step needs the session key. Runs before the
+ * tombstone: a merge cut after the tombstone could not be done again from the screens, and nothing
+ * would ever be carried over. Safe to repeat.
+ */
+async function carryFormIntoSurvivor(
   repos: Repositories,
   survivorId: string,
   secondaryId: string,
@@ -169,12 +214,12 @@ async function unionIdentifiersIntoSurvivor(
   if (!survivor || !secondary) return
   const survivorKeys = new Set((survivor.identifiers ?? []).map(identifierKey))
   const gained = (secondary.identifiers ?? []).filter((id) => !survivorKeys.has(identifierKey(id)))
-  if (gained.length === 0) return
-  await repos.patients.update(
-    survivorId,
-    { identifiers: dedupeIdentifiers([...(survivor.identifiers ?? []), ...gained]) },
-    ctx,
-  )
+  const patch = absorbedHealthFacts(survivor, secondary)
+  if (gained.length > 0) {
+    patch.identifiers = dedupeIdentifiers([...(survivor.identifiers ?? []), ...gained])
+  }
+  if (Object.keys(patch).length === 0) return
+  await repos.patients.update(survivorId, patch, ctx)
 }
 
 /** Follow the merge chain to the living survivor (hydrated via the repository). */

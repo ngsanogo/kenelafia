@@ -273,6 +273,98 @@ describe('mergePatients — non-destructive merge (real oracles)', () => {
     expect((survivor!.identifiers ?? []).map((i) => i.value)).toEqual(['AMO-99'])
   })
 
+  describe('what only the duplicate’s form held', () => {
+    const merged = async (own: Partial<Patient>, absorbed: Partial<Patient>) => {
+      const primary = await repos.patients.create(draft('Traoré', ['Awa'], own), ctx)
+      const secondary = await repos.patients.create(draft('Traore', ['Awa'], absorbed), ctx)
+      const versionBefore = primary.version
+      await merge(primary.id, secondary.id)
+      const survivor = (await repos.patients.get(primary.id))!
+      return { survivor, written: survivor.version !== versionBefore }
+    }
+
+    it('carries its allergies, history and directives onto a survivor that says nothing of them', async () => {
+      const { survivor } = await merged(
+        {},
+        {
+          allergiesSummary: 'Pénicilline (choc)',
+          medicalHistorySummary: 'Drépanocytose',
+          advanceDirectivesSummary: 'Document au coffre',
+        },
+      )
+      expect(survivor).toMatchObject({
+        allergiesSummary: 'Pénicilline (choc)',
+        medicalHistorySummary: 'Drépanocytose',
+        advanceDirectivesSummary: 'Document au coffre',
+      })
+    })
+
+    it('adds them after what the survivor says, even when the two disagree', async () => {
+      const { survivor } = await merged(
+        { allergiesSummary: 'Aucune allergie connue' },
+        { allergiesSummary: 'Pénicilline (choc)' },
+      )
+      expect(survivor.allergiesSummary).toBe('Aucune allergie connue ; Pénicilline (choc)')
+    })
+
+    it('keeps a text that only contains the other: « pas d’allergie à… » is not the allergy', async () => {
+      const { survivor } = await merged(
+        { allergiesSummary: 'Pas d’allergie à la pénicilline' },
+        { allergiesSummary: 'pénicilline' },
+      )
+      expect(survivor.allergiesSummary).toBe('Pas d’allergie à la pénicilline ; pénicilline')
+    })
+
+    it('writes nothing when the two say the same thing', async () => {
+      const { survivor, written } = await merged(
+        { allergiesSummary: 'Pénicilline', bloodGroup: 'O' },
+        { allergiesSummary: ' penicilline ', bloodGroup: 'A' },
+      )
+      expect(survivor).toMatchObject({ allergiesSummary: 'Pénicilline', bloodGroup: 'O' })
+      expect(written).toBe(false)
+    })
+
+    it('carries the blood group as one fact, only where nothing is known of it', async () => {
+      const known = { bloodGroup: 'A', rhesus: 'positive' } as const
+      expect((await merged({ bloodGroup: 'unknown' }, known)).survivor).toMatchObject(known)
+      // Half a group from each record would make one that nobody measured.
+      const half = (await merged({ bloodGroup: 'O' }, known)).survivor
+      expect(half.bloodGroup).toBe('O')
+      expect(half.rhesus).toBeUndefined()
+    })
+
+    it('says them once when a merge cut before its last write is done again', async () => {
+      const primary = await repos.patients.create(
+        draft('Traoré', ['Awa'], { allergiesSummary: 'Iode' }),
+        ctx,
+      )
+      const secondary = await repos.patients.create(
+        draft('Traore', ['Awa'], { allergiesSummary: 'Pénicilline ; latex' }),
+        ctx,
+      )
+      const cut = vi
+        .spyOn(repos.patients, 'softDeleteWithClearPatch')
+        .mockRejectedValueOnce(new Error('power cut'))
+      await expect(merge(primary.id, secondary.id)).rejects.toThrow('power cut')
+      cut.mockRestore()
+
+      await merge(primary.id, secondary.id)
+
+      expect((await repos.patients.get(primary.id))?.allergiesSummary).toBe('Iode ; Pénicilline ; latex')
+    })
+
+    it('refuses the merge to someone who may not read the record, before any write', async () => {
+      const primary = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
+      const secondary = await repos.patients.create(draft('Traore', ['Awa']), ctx)
+      const blind: WriteContext = {
+        ...ctx,
+        permissionOverrides: { grant: [], revoke: ['clinical:read'] },
+      }
+      await expect(merge(primary.id, secondary.id, blind)).rejects.toBeInstanceOf(ForbiddenError)
+      expect(await repos.patients.get(secondary.id)).toMatchObject({ id: secondary.id, del: 0 })
+    })
+  })
+
   it('S1b: absorbed ANC history stays visible on the survivor without repointing rows', async () => {
     const primary = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
     const secondary = await repos.patients.create(draft('Traore', ['Awa']), ctx)
