@@ -58,6 +58,7 @@ export const common: Strings['common'] = {
   loading: 'Loading…',
   listLoadFailed: 'The list could not be loaded — this is NOT an empty list. Try again.',
   required: 'Required field',
+  chooseFile: 'Choose a file…',
   retry: 'Try again',
   yes: 'Yes',
   no: 'No',
@@ -4285,6 +4286,8 @@ export const validation: Strings['validation'] = {
   dateRequired: 'Enter the date.',
   dateIncomplete: 'Complete the date: day, month and year.',
   dateTooLate: 'This date cannot be after {date}.',
+  timeIncomplete: 'Complete the time: hours and minutes.',
+  emailIncomplete: 'Write the whole e-mail address, for example name@example.org.',
 }
 
 export const agendaSetup: Strings['agendaSetup'] = {

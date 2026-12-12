@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
-import { AlertTriangle, CircleCheck, Upload } from 'lucide-react'
-import { Alert, Button, Card } from '@/ui/common/primitives'
+import { useState } from 'react'
+import { AlertTriangle, CircleCheck } from 'lucide-react'
+import { Alert, Button, Card, FileButton } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -47,7 +47,6 @@ function rowErrorMessage(error: PatientImportRowError): string {
  * only; each record uses the same repository path as the registration form.
  */
 export function PatientImportPanel({ rt, session }: { rt: AppRuntime; session: Session }) {
-  const fileInput = useRef<HTMLInputElement | null>(null)
   const [parse, setParse] = useState<PatientImportParse | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -94,21 +93,13 @@ export function PatientImportPanel({ rt, session }: { rt: AppRuntime; session: S
       <p className="text-sm text-muted">{S.patientImport.expectedColumns}</p>
 
       <div className="mt-4">
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".csv,text/csv,text/plain"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file !== undefined) void onFileChosen(file)
-            e.target.value = ''
-          }}
-        />
-        <Button isDisabled={busy} onPress={() => fileInput.current?.click()}>
-          <Upload size={16} aria-hidden />
+        <FileButton
+          accept={['.csv', 'text/csv', 'text/plain']}
+          isDisabled={busy}
+          onPick={(file) => void onFileChosen(file)}
+        >
           {S.patientImport.choose}
-        </Button>
+        </FileButton>
       </div>
 
       {fileError !== null ? (

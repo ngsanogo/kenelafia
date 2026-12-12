@@ -80,7 +80,7 @@ describe('PlatformVerificationDocs', () => {
     api.listPlatformVerificationDocuments.mockResolvedValue({ documents: [] })
     renderDocs()
     await screen.findByText(S.platform.console.documentsNone)
-    fireEvent.change(screen.getByLabelText(S.platform.console.documentsUpload), {
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
       target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
     })
     expect(await screen.findByText(S.booking.verificationTypeError)).toBeInTheDocument()

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import Dexie from 'dexie'
 import { createRuntime, type AppRuntime } from '@/app/runtime'
 import { enroll } from '@/auth/enrollment'
 import type { Session } from '@/auth/session'
+import { S } from '@/i18n'
 import { BackupPanel } from './BackupPanel'
 
 /**
@@ -82,5 +83,28 @@ describe('BackupPanel — the advice never breaks the screen', () => {
 
     const banner = await screen.findByRole('status')
     expect(banner.textContent ?? '').toContain('12')
+  })
+})
+
+describe('BackupPanel — the file to restore', () => {
+  it('names the file picked, and forgets the one before it when the new one cannot be read', async () => {
+    const { rt, session } = await setup()
+    const { container } = render(<BackupPanel rt={rt} session={session} />)
+    const pick = (name: string, text: string) =>
+      fireEvent.change(container.querySelector('input[type="file"]')!, {
+        target: { files: [new File([text], name, { type: 'application/json' })] },
+      })
+    const verify = () => screen.getByRole('button', { name: S.backup.verifyAction })
+    expect(verify()).toBeDisabled()
+
+    pick('samedi.json', '{}')
+    expect(await screen.findByText('samedi.json')).toBeInTheDocument()
+    await waitFor(() => expect(verify()).toBeEnabled())
+
+    pick('photo.json', 'pas une sauvegarde')
+    expect(await screen.findByText(S.backup.unreadableFile)).toBeInTheDocument()
+    expect(screen.getByText('photo.json')).toBeInTheDocument()
+    expect(screen.queryByText('samedi.json')).not.toBeInTheDocument()
+    expect(verify()).toBeDisabled()
   })
 })

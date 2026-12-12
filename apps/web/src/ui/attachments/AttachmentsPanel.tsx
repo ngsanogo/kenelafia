@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
-import { Paperclip, Upload, Image as ImageIcon, FileText, Download, Trash2 } from 'lucide-react'
+import { formatBytes } from '@/ui/common/formatBytes'
+import { Paperclip, Image as ImageIcon, FileText, Download, Trash2 } from 'lucide-react'
 import {
   FIELD_CLASS,
   TD_CLASS,
@@ -8,6 +9,7 @@ import {
   TR_CLASS,
   Button,
   Card,
+  FileButton,
   IconButton,
   Table,
 } from '@/ui/common/primitives'
@@ -70,7 +72,6 @@ export function AttachmentsPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [category, setCategory] = useState<AttachmentCategory>(defaultCategory)
   const [title, setTitle] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const canWrite = sessionCan(session, 'clinical:write')
 
@@ -108,7 +109,6 @@ export function AttachmentsPanel({
       setError(mapError(e))
     }
     setBusy(false)
-    if (fileRef.current) fileRef.current.value = ''
   }
 
   async function openAttachment(att: Attachment) {
@@ -186,20 +186,16 @@ export function AttachmentsPanel({
               className={`${FIELD_CLASS} sm:col-span-2`}
             />
           </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept={ACCEPTED_ATTACHMENT_TYPES.join(',')}
-            disabled={busy}
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void onPickFile(f)
-            }}
-            className="block w-full text-sm text-muted file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border-0 file:bg-fill file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-fill-strong"
-          />
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <Upload size={16} aria-hidden className="shrink-0" /> {S.attachments.addHint}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <FileButton
+              accept={ACCEPTED_ATTACHMENT_TYPES}
+              isPending={busy}
+              onPick={(file) => void onPickFile(file)}
+            >
+              {S.common.chooseFile}
+            </FileButton>
+            <p className="text-sm text-muted">{S.attachments.addHint}</p>
+          </div>
         </section>
       ) : null}
 
@@ -288,11 +284,4 @@ export function AttachmentsPanel({
       )}
     </Card>
   )
-}
-
-/** Human-readable size (KB/MB) — frugal display. */
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }

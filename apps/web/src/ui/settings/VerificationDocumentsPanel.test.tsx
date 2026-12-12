@@ -33,7 +33,7 @@ const pending: VerificationDocumentSummary = {
 } as VerificationDocumentSummary
 
 function pick(file: File) {
-  fireEvent.change(screen.getByLabelText(S.booking.verificationUpload), {
+  fireEvent.change(document.querySelector('input[type="file"]')!, {
     target: { files: [file] },
   })
 }

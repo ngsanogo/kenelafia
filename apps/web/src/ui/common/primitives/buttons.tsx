@@ -1,6 +1,10 @@
 import { type ReactNode } from 'react'
-import { LoaderCircle } from 'lucide-react'
-import { Button as RACButton, type ButtonProps as RACButtonProps } from 'react-aria-components'
+import { LoaderCircle, Upload } from 'lucide-react'
+import {
+  Button as RACButton,
+  FileTrigger,
+  type ButtonProps as RACButtonProps,
+} from 'react-aria-components'
 
 /**
  * Buttons. `primary` is the one accent of a screen; `secondary` (the default) is a filled well;
@@ -65,6 +69,40 @@ function variantClasses(variant: ButtonVariant, className: string): string {
 /** The wait, drawn once: a turning ring in the current text colour. Hidden from screen readers. */
 export function Spinner({ size = 16 }: { size?: number }) {
   return <LoaderCircle size={size} aria-hidden className="shrink-0 animate-spin" />
+}
+
+/**
+ * Opens the workstation's files and hands over the one picked. The browser's own file field is never
+ * shown: its words ("Choose file", "No file chosen") are in the browser's language, not the screen's.
+ * The same file can be picked twice in a row.
+ */
+export function FileButton({
+  accept,
+  onPick,
+  children,
+  ...button
+}: {
+  /** MIME types or extensions the picker offers. A hint only: whoever receives the file checks it. */
+  accept: Iterable<string>
+  onPick: (file: File) => void
+  children: ReactNode
+  isDisabled?: boolean
+  isPending?: boolean
+}) {
+  return (
+    <FileTrigger
+      acceptedFileTypes={[...accept]}
+      onSelect={(files) => {
+        const file = files?.[0]
+        if (file) onPick(file)
+      }}
+    >
+      <Button {...button}>
+        <Upload size={16} aria-hidden />
+        {children}
+      </Button>
+    </FileTrigger>
+  )
 }
 
 /** Icon-only control (close buttons, toolbar actions). The label is its accessible name. */

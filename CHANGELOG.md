@@ -63,6 +63,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
   posologies of all. They also show what is taken outside the facility's prescriptions.
 - What is typed in a report or a letter the instant its editor opens is kept. On a slow workstation it
   could be wiped, the same in a diagnosis searched by name.
+- A form says what is missing, or half written, in the language of the screen. The browser said it in its
+  own; so did the buttons that pick a file, and sizes were in English.
+- Restoring a backup forgets the file picked before. After a good one, picking a file that could not be
+  read left the first one ready to be restored.
 - A prescription is said to be ongoing for as long as its course runs, there and in the chart. It read
   "ongoing" years after a five-day course, and "dispensed" on the first day of a treatment handed over
   in full.
