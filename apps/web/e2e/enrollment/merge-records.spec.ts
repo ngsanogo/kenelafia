@@ -25,9 +25,7 @@ async function createRecord(page: Page, given: string, phone: string, allergy?: 
   await page.getByRole('button', { name: fr.common.save, exact: true }).click()
 }
 
-test('the record that stays says the allergy written on the form of the one it absorbs', async ({
-  page,
-}) => {
+async function openRegister(page: Page): Promise<void> {
   await dismissInstallBanner(page)
   await openFirstEnrollment(page)
   await enrollFacility(page, {
@@ -37,6 +35,22 @@ test('the record that stays says the allergy written on the form of the one it a
     password: 'SecurePass2024!',
   })
   await page.getByRole('button', { name: fr.nav.patients, exact: true }).click()
+}
+
+/** From the chart on screen, absorbs the other record opened for the same person. */
+async function mergeIntoThisRecord(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: fr.patient.tabIdentity }).click()
+  await page.getByRole('button', { name: fr.patient.mergeInto }).click()
+  const question = page.getByRole('dialog', { name: fr.patient.mergeConfirmTitle })
+  await expect(question).toContainText(fr.patient.mergeDisagreement)
+  await question.getByRole('button', { name: fr.patient.mergeConfirmAction }).click()
+  await expect(question).toBeHidden()
+}
+
+test('the record that stays says the allergy written on the form of the one it absorbs', async ({
+  page,
+}) => {
+  await openRegister(page)
   await createRecord(page, 'Awa', '76001122', ALLERGY)
   await page.getByRole('button', { name: fr.patient.listTitle }).click()
   await createRecord(page, 'Awa', '66001122')
@@ -46,12 +60,45 @@ test('the record that stays says the allergy written on the form of the one it a
   await expect(identity).toBeVisible()
   await expect(identity.getByText(ALLERGY)).toHaveCount(0)
 
-  await page.getByRole('tab', { name: fr.patient.tabIdentity }).click()
-  await page.getByRole('button', { name: fr.patient.mergeInto }).click()
-  const question = page.getByRole('dialog', { name: fr.patient.mergeConfirmTitle })
-  await expect(question).toContainText(fr.patient.mergeDisagreement)
-  await question.getByRole('button', { name: fr.patient.mergeConfirmAction }).click()
+  await mergeIntoThisRecord(page)
 
   await expect(identity.getByText(ALLERGY)).toBeVisible()
   await page.screenshot({ path: 'e2e/screenshots/merge-records.png', fullPage: true })
+})
+
+test('a prescription written before the merge names the record that stays, and is revised for it', async ({
+  page,
+}) => {
+  await openRegister(page)
+  await createRecord(page, 'Awa', '76001122')
+  await page.getByRole('button', { name: fr.nav.prescription, exact: true }).click()
+  await page.getByRole('button', { name: fr.prescription.newRx }).click()
+  await page.getByPlaceholder(fr.prescription.searchPatient).fill(FAMILY)
+  await page
+    .getByRole('button', { name: new RegExp(FAMILY) })
+    .first()
+    .click()
+  await page.getByPlaceholder(/Rechercher un médicament/).fill('paracétamol')
+  await page
+    .getByRole('button', { name: /Paracétamol comprimé 500 mg/ })
+    .first()
+    .click()
+  await page.getByRole('textbox', { name: fr.prescription.dosage }).fill('1 comprimé x3')
+  const issue = page.getByRole('button', { name: fr.prescription.issue })
+  await expect(issue).toBeEnabled({ timeout: 30_000 })
+  await issue.click()
+
+  await page.getByRole('button', { name: fr.nav.patients, exact: true }).click()
+  await createRecord(page, 'Awa', '66001122', ALLERGY)
+  await page.getByRole('button', { name: fr.patient.dupCreateAnyway }).click()
+  await mergeIntoThisRecord(page)
+
+  await page.getByRole('button', { name: fr.nav.prescription, exact: true }).click()
+  await expect(page.getByText(`${FAMILY} Awa`).first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/screenshots/merge-records-board.png' })
+  await page.getByRole('button', { name: fr.prescription.revise }).click()
+  await page.getByRole('dialog').getByRole('button', { name: fr.common.confirm }).click()
+  await expect(page.getByRole('heading', { name: fr.prescription.reviseTitle })).toBeVisible()
+  await expect(page.getByText(ALLERGY).first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/screenshots/merge-records-revision.png' })
 })

@@ -44,6 +44,13 @@ Notable changes to Kéné Lafia, newest first. The format follows
   allergies known at each facility, ahead of what was done there: recorded ones with their reaction,
   and those written on the form as free text, marked as such. They said none, with nothing to show it.
   An allergy recorded during a sensitive visit stays at its facility, like the visit.
+- What was noted on a duplicate before a merge (an appointment, a prescription, an exam, an invoice, a
+  labour) names the patient again wherever it is listed, opens the record that stays and can be acted
+  on. It showed a piece of an internal number, opened an empty chart, and its visit or its renewal
+  would not start. Revising such a prescription checks the allergies of the record that stays, and
+  billing such a visit applies its cover.
+- Recalling a lot names the patients who received it, where it named only those still waiting at the
+  pharmacy.
 - The retention sweep keeps a merged duplicate for as long as the record that absorbed it. It used to
   strip it like a deleted patient: once past the window, every workstation dropped the link, and the
   duplicate's visits and allergies left the chart of the record that stays.

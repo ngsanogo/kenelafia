@@ -62,7 +62,7 @@ function finalReport(i: number, authorId = 'author-1'): ClinicalReport {
 
 function props(): ModuleScreenProps {
   return {
-    rt: { db: {}, repos: { patients: { get: vi.fn().mockResolvedValue(undefined) } } },
+    rt: { db: {}, repos: { patients: { getIncludingDeleted: vi.fn().mockResolvedValue(undefined) } } },
     site: { siteId: 'site-1', name: 'Cabinet' },
     session: {
       user: { id: 'reviewer-1', name: 'Dr Rev', role: 'Physician' },

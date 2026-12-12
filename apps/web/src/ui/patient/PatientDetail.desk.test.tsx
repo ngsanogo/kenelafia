@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { clearSyncToken, saveSyncToken } from '@/sync/config'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import type { Patient, User } from '@kenelafia/domain/entities'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
@@ -10,10 +10,12 @@ import { ReadGuard } from '@/auth/readGuard'
 import type { Session } from '@/auth/session'
 import { generateDek, importDek } from '@/core/keyvault'
 import { S } from '@/i18n'
+import { listAccessLog } from '@/repo/accessLog'
 import { cancelAppointment, createAppointment } from '@/repo/appointments'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { SessionKeyProvider } from '@/repo/keyProvider'
 import { buildPatientIndex } from '@/repo/patientIndex'
+import { mergePatients } from '@/repo/patients'
 import { defaultAgendaSettings, saveAgenda } from '@/repo/practitionerAgendas'
 import { makeRepositories, type Repositories } from '@/repo/repositories'
 import type { WriteContext } from '@/repo/repository'
@@ -87,7 +89,7 @@ afterEach(async () => {
   await db.delete()
 })
 
-async function renderChart(user: Person, initialTab?: 'appointments') {
+async function renderChart(user: Person, initialTab?: 'appointments', patientId = awa.id) {
   readGuard.set({ kind: 'session', ctx: { role: user.role } })
   const patientIndex = await buildPatientIndex(db, kp)
   const rt = { db, repos, readGuard, keyProvider: kp, patientIndex } as unknown as AppRuntime
@@ -102,7 +104,7 @@ async function renderChart(user: Person, initialTab?: 'appointments') {
       rt={rt}
       session={session}
       site={site}
-      patientId={awa.id}
+      patientId={patientId}
       initialTab={initialTab}
       onEdit={() => {}}
       onBack={() => {}}
@@ -140,6 +142,35 @@ describe('the chart for a role without the clinical record', () => {
       'true',
     )
     expect(await screen.findByText('Lanceur de consultation')).toBeInTheDocument()
+  })
+})
+
+describe('the chart of a record merged into another', () => {
+  it('opens the one that stays, with its allergies', async () => {
+    const duplicate = await repos.patients.create(
+      {
+        family: 'Dembele',
+        given: ['Salimata'],
+        gender: 'female',
+        birthDate: '1990-01-01',
+        birthDatePrecision: 'day',
+        birthDateEstimated: false,
+      },
+      admin,
+    )
+    await repos.patients.update(awa.id, { allergiesSummary: 'Pénicilline' }, admin)
+    await mergePatients(db, repos, awa.id, duplicate.id, admin)
+
+    await renderChart(DOCTOR, undefined, duplicate.id)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Dembélé Salimata' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText(/Pénicilline/)).toBeInTheDocument()
+    await waitFor(async () => {
+      const opened = (await listAccessLog(db, 20, kp)).filter((e) => e.action === 'view-record')
+      expect(opened.map((e) => e.targetId)).toEqual([awa.id])
+    })
   })
 })
 

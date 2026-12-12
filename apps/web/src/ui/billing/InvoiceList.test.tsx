@@ -58,7 +58,9 @@ function runtime(): AppRuntime {
     db: {},
     repos: {
       patients: {
-        get: vi.fn((id: string) => Promise.resolve({ id, family: 'Fam', given: ['Giv'] } as Patient)),
+        getIncludingDeleted: vi.fn((id: string) =>
+          Promise.resolve({ id, family: 'Fam', given: ['Giv'] } as Patient),
+        ),
       },
     },
   } as unknown as AppRuntime

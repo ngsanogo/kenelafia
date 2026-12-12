@@ -139,7 +139,7 @@ export function useAgenda({
     if (site) setBookingSite(site)
     const enabledIds = new Set(enabledPrograms(site?.enabledPrograms).map((p) => p.id))
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       appts.map((a) => a.patientId),
     )
     return {
@@ -232,7 +232,7 @@ export function useAgenda({
     if (candidates.length === 0) return
     // Candidates are rarely on this week's grid: hydrate THEIR patients, not the agenda's map.
     const pmap = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       candidates.map((c) => c.patientId),
     )
     setFreedSlot({ cancelled, candidates, patients: pmap })

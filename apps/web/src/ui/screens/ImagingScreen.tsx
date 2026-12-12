@@ -59,7 +59,7 @@ export function ImagingScreen({ rt, session, nav }: ModuleScreenProps) {
       listRecentReportedImagingOrders(rt.db, rt.repos, 8),
     ])
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       [...pend, ...rep].map((o) => o.patientId),
     )
     return { pending: pend, reported: rep, patients }

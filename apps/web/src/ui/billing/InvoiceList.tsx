@@ -21,6 +21,7 @@ import { CashQueuePanel } from './CashQueuePanel'
 import { PatientBalancesPanel } from './PatientBalancesPanel'
 import { CashDayClosedBanner } from './CashDayClosedBanner'
 import { useLoadable } from '@/ui/common/useLoadable'
+import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { useLoadMore } from '@/ui/common/useLoadMore'
 
@@ -72,19 +73,18 @@ export function InvoiceList({
       rt.repos,
       invoices.map((i) => i.id),
     )
-    const patientIds = [...new Set(invoices.map((i) => i.patientId))]
-    const patients = await Promise.all(patientIds.map((id) => rt.repos.patients.get(id)))
-    const patientNameById = new Map(
-      patientIds.map((id, i) => {
-        const patient = patients[i]
-        return [id, patient ? formatPatientName(patient) : id.slice(0, 8)] as const
-      }),
+    const patients = await hydratePatientsById(
+      rt.repos,
+      invoices.map((i) => i.patientId),
     )
-    const rows: Row[] = invoices.map((invoice) => ({
-      invoice,
-      patientName: patientNameById.get(invoice.patientId) ?? invoice.patientId.slice(0, 8),
-      payments: byInvoice.get(invoice.id) ?? [],
-    }))
+    const rows: Row[] = invoices.map((invoice) => {
+      const patient = patients.get(invoice.patientId)
+      return {
+        invoice,
+        patientName: patient ? formatPatientName(patient) : invoice.patientId.slice(0, 8),
+        payments: byInvoice.get(invoice.id) ?? [],
+      }
+    })
     return { rows, hasMore: fetched.length > pageSize }
   }, [rt])
   // A failed read is an alert, never "no invoice yet": the two must not render together.

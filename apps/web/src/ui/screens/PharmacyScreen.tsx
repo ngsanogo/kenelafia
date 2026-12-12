@@ -50,6 +50,11 @@ import { DispenseLineForm } from '@/ui/pharmacy/DispenseLineForm'
 import { ReceiveForm } from '@/ui/pharmacy/ReceiveForm'
 import { AddItemForm } from '@/ui/pharmacy/AddItemForm'
 
+function patientName(patients: ReadonlyMap<string, Patient>, id: string): string {
+  const p = patients.get(id)
+  return p ? formatPatientName(p) : id.slice(0, 8)
+}
+
 /**
  * Pharmacy / stock module — stock table, alerts, manual movements, and prescription-linked dispensing.
  */
@@ -60,6 +65,7 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
     label: string
     batchNumber: string
     rows: BatchRecipient[]
+    patients: ReadonlyMap<string, Patient>
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [dispensing, setDispensing] = useState<StockItem | null>(null)
@@ -77,7 +83,7 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
       shelf.map((row) => [row.item.id, row.batches]),
     )
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       rxPending.map((p) => p.patientId),
     )
     // The pharmacist dispenses what the lines say, so the lines must still be what the prescriber
@@ -129,7 +135,12 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
 
   async function doRecall(item: StockItem, batchNumber: string) {
     const rows = await recallBatch(rt.db, rt.repos, item.id, batchNumber)
-    setRecall({ label: item.label, batchNumber, rows })
+    // Their own patients: those of the queue are the ones still waiting, not those who received it.
+    const patients = await hydratePatientsById(
+      rt.repos,
+      rows.flatMap((row) => row.patientId ?? []),
+    )
+    setRecall({ label: item.label, batchNumber, rows, patients })
   }
 
   async function confirmDispense(item: StockItem, qty: number) {
@@ -146,11 +157,6 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
             : S.settings.usersError,
       )
     }
-  }
-
-  function patientName(id: string) {
-    const p = patients.get(id)
-    return p ? formatPatientName(p) : id.slice(0, 8)
   }
 
   return (
@@ -224,7 +230,9 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
                       {formatRecordedDay(r.at)}
                     </td>
                     <td className={`${TD_CLASS} font-semibold`}>
-                      {r.patientId ? patientName(r.patientId) : S.pharmacy.recallNoPatient}
+                      {r.patientId
+                        ? patientName(recall.patients, r.patientId)
+                        : S.pharmacy.recallNoPatient}
                     </td>
                     <td className={`${TD_CLASS} text-right tabular-nums`}>{r.quantity}</td>
                   </tr>
@@ -271,7 +279,7 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
                     <h3 className="text-base font-semibold break-words text-ink">
                       {fmt(S.pharmacy.pendingFor, {
                         date: formatRecordedDay(rx.prescribedAt),
-                        name: patientName(rx.patientId),
+                        name: patientName(patients, rx.patientId),
                       })}
                     </h3>
                     <SealStatusBadge

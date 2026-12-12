@@ -43,6 +43,7 @@ import {
 import { OpenVisitBanner } from './OpenVisitBanner'
 import { useMediaQuery } from '@/ui/common/useMediaQuery'
 import { listPatientAppointments } from '@/repo/appointments'
+import { survivorIdOf } from '@/repo/patients'
 import { IdentityPanel } from './PatientDetail/IdentityPanel'
 import { AppointmentsPanel } from './PatientDetail/AppointmentsPanel'
 import { scrollToVisitLauncher } from './PatientDetail/scrollToVisitLauncher'
@@ -54,24 +55,7 @@ type PatientTab = ChartTabId
 /** Sections inside a tab are grouped by their headings and the space between them, never a box. */
 const PANEL_CLASS = 'flex flex-col gap-8 pt-6'
 
-/**
- * Tabbed patient chart — summary, full identity, clinical journey, appointments.
- */
-export function PatientDetail({
-  rt,
-  session,
-  site,
-  nav,
-  patientId,
-  onEdit,
-  onBack,
-  onOpenPatient,
-  clinical,
-  pregnancyDossier,
-  onStartAppointment,
-  onOpenEncounter,
-  initialTab,
-}: {
+interface PatientDetailProps {
   rt: AppRuntime
   session: Session
   site: SiteSingleton
@@ -88,7 +72,50 @@ export function PatientDetail({
   onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
   /** The tab to open on; by default Résumé for a clinical reader, Identité for anyone else. */
   initialTab?: PatientTab
-}) {
+}
+
+/**
+ * The chart of a patient. A row written before a merge still names the record that was absorbed: the
+ * chart opened is the one that stays, which holds both. Nothing shows before that is known, so the
+ * chart opened before this one is never taken for it.
+ */
+export function PatientDetail(props: PatientDetailProps) {
+  const { rt, patientId } = props
+  const [record, setRecord] = useState<{ asked: string; id: string } | null>(null)
+  useEffect(() => {
+    let current = true
+    void survivorIdOf(rt.db, patientId)
+      // Unreadable here, unreadable below: the chart says so itself.
+      .catch(() => patientId)
+      .then((id) => {
+        if (current) setRecord({ asked: patientId, id })
+      })
+    return () => {
+      current = false
+    }
+  }, [rt, patientId])
+  if (record?.asked !== patientId) return <ChartSkeleton />
+  return <RecordDetail {...props} patientId={record.id} />
+}
+
+/**
+ * Tabbed patient chart — summary, full identity, clinical journey, appointments.
+ */
+function RecordDetail({
+  rt,
+  session,
+  site,
+  nav,
+  patientId,
+  onEdit,
+  onBack,
+  onOpenPatient,
+  clinical,
+  pregnancyDossier,
+  onStartAppointment,
+  onOpenEncounter,
+  initialTab,
+}: PatientDetailProps) {
   const clinicalReader = sessionCan(session, 'clinical:read')
   // Résumé holds only clinical panels: the desk and the till open on who the person is, not on a
   // wall of "your role does not allow this action".

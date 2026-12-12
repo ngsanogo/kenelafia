@@ -93,7 +93,7 @@ export function WorklistPanel({
       ...lost.map((l) => l.patientId),
       ...epi.map((e) => e.patientId),
     ]
-    const patients = await hydratePatientsById((id) => rt.repos.patients.get(id), ids)
+    const patients = await hydratePatientsById(rt.repos, ids)
     return {
       overdue: ovLive,
       toConfirm: tcLive,

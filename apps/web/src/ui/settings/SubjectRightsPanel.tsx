@@ -22,6 +22,7 @@ import {
   refuseSubjectRequest,
 } from '@/api/facility'
 import { useConfirm } from '../common/ConfirmDialog'
+import { resolveMerged } from '@/repo/patients'
 import { runWithStepUp, useStepUp } from '../account/StepUpDialog'
 import { useLoadable } from '../common/useLoadable'
 import { findRecordByNumber, type RecordMatch } from './subjectRecordLookup'
@@ -159,7 +160,7 @@ export function SubjectRightsPanel({
       requests.map(async (row) => {
         if (!row.patientId) return
         try {
-          const patient = await rt.repos.patients.get(row.patientId)
+          const patient = await resolveMerged(rt.repos, row.patientId)
           if (patient) names[row.patientId] = formatPatientName(patient)
         } catch {
           // A sealed or missing local row stays unnamed; the line falls back to the number.

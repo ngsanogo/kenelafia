@@ -222,7 +222,14 @@ async function carryFormIntoSurvivor(
   await repos.patients.update(survivorId, patch, ctx)
 }
 
-/** Follow the merge chain to the living survivor (hydrated via the repository). */
+/**
+ * The record a row belongs to now: the one it names, or the one that absorbed it. Undefined when
+ * that record is deleted or unknown.
+ *
+ * A row is never moved by a merge, so whatever starts from a row (a visit on the agenda, a
+ * prescription to hand over) reads its patient here. `patients.get` answers nothing for a merged
+ * record: the line would lose its name, and the act it offers could not start.
+ */
 export async function resolveMerged(repos: Repositories, id: string): Promise<Patient | undefined> {
   const seen = new Set<string>()
   let currentId = id
@@ -234,18 +241,33 @@ export async function resolveMerged(repos: Repositories, id: string): Promise<Pa
       currentId = current.mergedInto
       continue
     }
-    return (await repos.patients.get(currentId)) ?? undefined
+    return current.deletedAt == null ? current : undefined
   }
   return undefined
 }
 
+/** {@link resolveMerged}, id only: reads no sealed field. The id itself when nothing absorbed it. */
+export async function survivorIdOf(db: KenelafiaDB, id: string): Promise<string> {
+  const seen = new Set<string>()
+  let currentId = id
+  while (!seen.has(currentId)) {
+    seen.add(currentId)
+    const into = (await db.patients.get(currentId))?.mergedInto
+    if (!into) return currentId
+    currentId = into
+  }
+  return id
+}
+
 /**
- * Identity set that resolves to `survivorId`: the survivor itself plus every record whose
- * `mergedInto` chain ends there. Clinical rows stay under the loser's `patientId` (append-only), so
- * reads must scan this alias set or the absorbed history disappears. Bounded BFS, cycle-safe;
+ * Every id one person's rows may carry: the surviving record and all it absorbed, whichever of them
+ * is asked for. Clinical rows stay under the loser's `patientId` (append-only), so reads must scan
+ * this alias set or the absorbed history disappears; asked with the loser's id, read off one of its
+ * rows, half the allergies would be missing from a safety check. Bounded BFS, cycle-safe;
  * `mergedInto` is indexed, so each step is an index lookup, never a full scan.
  */
-export async function mergedAliasIds(db: KenelafiaDB, survivorId: string): Promise<string[]> {
+export async function mergedAliasIds(db: KenelafiaDB, patientId: string): Promise<string[]> {
+  const survivorId = await survivorIdOf(db, patientId)
   const seen = new Set<string>([survivorId])
   let frontier: string[] = [survivorId]
   while (frontier.length) {

@@ -61,7 +61,7 @@ export function WaitlistPanel({
   const load = useCallback(async () => {
     const waiting = await listWaitingEntries(rt.db, rt.repos)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       waiting.map((e) => e.patientId),
     )
     return { entries: waiting, patients }

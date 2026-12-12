@@ -14,6 +14,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { createAppointment } from '@/repo/appointments'
 import { listPatientConsents, recordConsent } from '@/repo/consent'
+import { resolveMerged } from '@/repo/patients'
 import { activeUnavailabilityRows, assertPractitionerAvailable } from '@/repo/practitionerUnavailability'
 import { motiveProgramId } from '@/repo/visitMotives'
 import { latestConsentPerPurpose } from '@kenelafia/domain/consent'
@@ -59,7 +60,7 @@ export async function materializeBooking(
   } else {
     const id = await bookingPatientId(booking.id)
     const chartRow =
-      (await rt.repos.patients.get(id)) ??
+      (await resolveMerged(rt.repos, id)) ??
       (await rt.repos.patients.create(
         {
           id,

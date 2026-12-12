@@ -115,7 +115,7 @@ export function UnavailabilityModal({
     )
     const visits = findSlotConflicts({ practitionerId, start: windowStart, end: windowEnd }, near)
     const patients = await hydratePatientsById(
-      (id) => rt.repos.patients.get(id),
+      rt.repos,
       visits.map((a) => a.patientId),
     )
     return [

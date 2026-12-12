@@ -45,7 +45,7 @@ const rt = {
     search: (query: string) => (query.toLowerCase().includes('kona') ? [KONATE] : []),
   },
   repos: {
-    patients: { get: async (id: string) => (id === PATIENT_ID ? KONATE : undefined) },
+    patients: { getIncludingDeleted: async (id: string) => (id === PATIENT_ID ? KONATE : undefined) },
   },
 } as unknown as AppRuntime
 
