@@ -62,7 +62,7 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
   {
     file: 'facility/service/credentials.ts',
     fn: 'findSiteIdsForUsername',
-    tables: ['facility_users', 'site_bootstrap_admins'],
+    tables: ['facility_users'],
     reason:
       'sign-in by identifier alone must find which sites know the username before one ' +
       'is chosen; only site ids leave the function, and the password is then proven per site',
@@ -113,8 +113,8 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
     fn: 'createSite',
     tables: ['site_bootstrap_admins'],
     reason:
-      'the platform provisions the bootstrap account; the tenant role holds SELECT only on that ' +
-      'table, and the facility account it opens is written under asTenant',
+      'the platform notes whom it provisioned; the tenant role holds nothing on that table, and ' +
+      'the facility account that person signs in with is written under asTenant',
   },
   {
     file: 'demo/demoFacility.ts',
@@ -129,8 +129,8 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
     fn: 'markBootstrapActivated',
     tables: ['site_bootstrap_admins'],
     reason:
-      'the tenant role holds SELECT only on the bootstrap account: a facility ' +
-      'session must not write the account the platform provisioned',
+      'the tenant role holds nothing on that table: whether a facility has been opened is the ' +
+      "platform's own note",
   },
   {
     file: 'rights/service/openList.ts',

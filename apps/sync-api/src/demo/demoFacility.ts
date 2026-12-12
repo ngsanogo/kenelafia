@@ -170,16 +170,9 @@ export async function ensureDemoFacility(pool: pg.Pool, spec: DemoFacilitySpec |
     // A concurrent boot provisioned it first: its administrator is already there.
     if (!inserted.rowCount) return
     await client.query(
-      `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username, password_hash, role)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [
-        spec.siteId,
-        adminUserId,
-        spec.admin.name,
-        spec.admin.username,
-        JSON.stringify(passwordHash),
-        FIRST_ACCOUNT_ROLE,
-      ],
+      `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
+       VALUES ($1, $2, $3, $4)`,
+      [spec.siteId, adminUserId, spec.admin.name, spec.admin.username],
     )
     await asTenant(client, spec.siteId, async (tenant) => {
       await insertFacilityUserFromBootstrap(tenant, spec.siteId, {

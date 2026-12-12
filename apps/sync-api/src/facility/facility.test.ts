@@ -487,6 +487,49 @@ describe('facility auth API', () => {
       expect(((await newLogin.json()) as FacilityLoginResponse).user.username).toBe(physician.username)
     })
 
+    it('the first administrator signs in with the password they chose, never again with the first one', async () => {
+      const facility = await newFacility()
+      const session = await signIn(facility.siteId, facility.admin)
+      const chosen = { ...facility.admin, password: 'ChosenByTheAdmin2026!' }
+      const changed = await postUser(session.deviceToken, session.personSession, {
+        userId: facility.admin.userId,
+        username: facility.admin.username,
+        name: 'Admin Facility',
+        role: 'ItAdmin',
+        passwordHash: await hashPassword(chosen.password),
+      })
+      expect(changed.status).toBe(200)
+
+      const withTheFirst = await loginAs(facility.siteId, facility.admin)
+      expect(withTheFirst.status).toBe(401)
+      expect(await codeOf(withTheFirst)).toBe('auth.invalid_credentials')
+      // Nor by identifier alone, where the server finds the facility itself.
+      const byIdentifier = await login({
+        username: facility.admin.username,
+        password: facility.admin.password,
+        deviceId: randomUUID(),
+      })
+      expect(byIdentifier.status).toBe(401)
+
+      expect((await loginAs(facility.siteId, chosen)).status).toBe(200)
+    })
+
+    it('the first administrator given another role keeps it, whatever password is tried', async () => {
+      const facility = await newFacility()
+      await pool.query(
+        `UPDATE facility_users SET role = 'Physician', password_hash = $3::jsonb
+          WHERE site_id = $1 AND user_id = $2`,
+        [
+          facility.siteId,
+          facility.admin.userId,
+          JSON.stringify(await hashPassword('ChosenByTheAdmin2026!')),
+        ],
+      )
+
+      expect((await loginAs(facility.siteId, facility.admin)).status).toBe(401)
+      expect(await storedRole(facility.siteId, facility.admin.userId)).toEqual(['Physician'])
+    })
+
     it('a workstation enrolled WITHOUT a user (shared secret) can create no account', async () => {
       /**
        * Enrolling with the shared secret performs NO user login, so the device holds no role.

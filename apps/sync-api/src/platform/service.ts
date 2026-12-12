@@ -138,9 +138,8 @@ export async function fetchSiteSummaries(pool: pg.Pool): Promise<SiteSummary[]> 
 /**
  * Marks bootstrap admin as activated after first successful device enrollment.
  *
- * As the owner, deliberately: the tenant role holds SELECT only on `site_bootstrap_admins`
- * — a facility session must never write the account the platform provisioned — so
- * this one write is a named exception in `../rlsScope.ts` rather than a wider tenant grant.
+ * As the owner, deliberately: `site_bootstrap_admins` is the platform's own note and the tenant role
+ * holds nothing on it, so this one write is a named exception in `../tenancy/rlsScope.ts`.
  */
 export async function markBootstrapActivated(pool: pg.Pool, siteId: string): Promise<void> {
   await pool.query(
@@ -310,12 +309,12 @@ export async function createSite(
           JSON.stringify(config),
         ],
       )
-      // The bootstrap account is the platform's to write (the tenant role reads it only), so it
-      // goes in as the owner; the facility account it opens is a tenant row, under RLS.
+      // Who the platform provisioned is the platform's own note, written as the owner; the account
+      // that person signs in with, password and role, is a tenant row, under RLS.
       await client.query(
-        `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username, password_hash, role)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [siteId, adminUserId, adminName, adminUsername, JSON.stringify(adminPasswordHash), adminRole],
+        `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
+         VALUES ($1, $2, $3, $4)`,
+        [siteId, adminUserId, adminName, adminUsername],
       )
       await asTenant(client, siteId, (tenant) =>
         insertFacilityUserFromBootstrap(tenant, siteId, {
