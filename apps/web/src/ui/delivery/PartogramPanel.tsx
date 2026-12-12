@@ -22,6 +22,7 @@ import { getAnswer, getValueSet } from '@/clinical/registry'
 import { measureText } from '@/clinical/measureText'
 import { nowLocalDateTimeIso } from '@/core/clock'
 import { formatRecordedDateTime } from '@/ui/agenda/agendaFormat'
+import { useConfirm } from '@/ui/common/ConfirmDialog'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { useRefreshOnSyncApplied } from '@/ui/common/useRefreshOnSyncApplied'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
@@ -32,9 +33,11 @@ import {
   groupPartogramEntries,
   listPartogramObservations,
   recordPartogramEntry,
+  withdrawPartogramEntry,
+  type PartogramEntryRow,
 } from '@/repo/partogram'
 import { useMinuteTick } from '@/ui/common/useMinuteTick'
-import { DoneNote } from '@/ui/patient/registerParts'
+import { DoneNote, ROW_ACTION_CLASS } from '@/ui/patient/registerParts'
 import { PlausibilityConfirm, PlausibilityWarnings } from '@/ui/patient/encounter/PlausibilityPanels'
 import { formatLaborDuration } from './deliveryLabels'
 
@@ -104,6 +107,7 @@ export function PartogramPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const confirm = useConfirm()
   const nowAt = useMinuteTick()
   const runningElapsed =
     current.status === 'in-labor' ? formatLaborDuration(current.laborOnsetAt, nowAt) : undefined
@@ -154,6 +158,32 @@ export function PartogramPanel({
     }
   }
 
+  async function withdraw(row: PartogramEntryRow) {
+    const time = formatRecordedDateTime(row.effectiveDateTime)
+    const values = PARTOGRAM_CONCEPTS.filter((c) => c.code in row.byCode)
+      .map((c) => `${conceptShortLabel(c)} ${formatPartogramValue(row.byCode[c.code])}`)
+      .join(', ')
+    const message = fmt(S.delivery.partogramWithdrawConfirm, { time, values })
+    if (!(await confirm({ message, danger: true }))) return
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await withdrawPartogramEntry(
+        rt.db,
+        rt.repos,
+        { deliveryId: current.id, observationIds: Object.values(row.byCode).map((o) => o.id) },
+        session.ctx,
+      )
+      setNotice(S.delivery.partogramWithdrawn)
+    } catch (err) {
+      setError(userFacingError(err))
+    } finally {
+      await reload()
+      setBusy(false)
+    }
+  }
+
   if (loadError) return <LoadErrorCard message={loadError} onRetry={() => void reload()} />
   if (observations == null) return <ListSkeleton rows={4} />
 
@@ -199,6 +229,11 @@ export function PartogramPanel({
                       {conceptShortLabel(c)}
                     </th>
                   ))}
+                  {canWrite ? (
+                    <th className={TH_CLASS}>
+                      <span className="sr-only">{S.common.actions}</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -218,6 +253,21 @@ export function PartogramPanel({
                         </td>
                       )
                     })}
+                    {canWrite ? (
+                      <td className={TD_CLASS}>
+                        <Button
+                          variant="quiet"
+                          className={ROW_ACTION_CLASS}
+                          isDisabled={busy}
+                          onPress={() => void withdraw(row)}
+                          aria-label={fmt(S.delivery.partogramWithdrawFor, {
+                            time: formatRecordedDateTime(row.effectiveDateTime),
+                          })}
+                        >
+                          {S.delivery.partogramWithdraw}
+                        </Button>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

@@ -13,7 +13,7 @@ import type { Delivery, Patient } from '@kenelafia/domain/entities'
 import type { Session } from '@/auth/session'
 import type { AppRuntime } from '@/app/runtime'
 import { S } from '@/i18n'
-import { openLabor } from '@/repo/deliveries'
+import { completeDelivery, openLabor } from '@/repo/deliveries'
 import { listPartogramObservations, recordPartogramEntry } from '@/repo/partogram'
 import { PatientIndex } from '@/repo/patientIndex'
 import { PartogramPanel } from './PartogramPanel'
@@ -69,6 +69,7 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   vi.useRealTimers()
+  vi.restoreAllMocks()
   db.close()
   await db.delete()
 })
@@ -202,6 +203,52 @@ describe('PartogramPanel', () => {
     add()
     expect(screen.getByRole('textbox', { name })).toBeInvalid()
     expect(await recorded()).toEqual([])
+  })
+
+  it('withdraws a recording entered by mistake, once confirmed', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await show()
+    type(/Dilatation/, '9')
+    type(/Rythme cardiaque/, '140')
+    add()
+    const withdraw = await screen.findByRole('button', { name: /Retirer la mesure/ })
+
+    fireEvent.click(withdraw)
+    expect(ask).toHaveBeenCalledWith(expect.stringMatching(/Dilatation 9 cm, RCF 140 bpm/))
+    expect(await recorded()).toHaveLength(2)
+
+    ask.mockReturnValue(true)
+    fireEvent.click(withdraw)
+    expect(await screen.findByText(S.delivery.partogramWithdrawn)).toBeInTheDocument()
+    expect(await recorded()).toEqual([])
+    expect(screen.getByText(S.delivery.partogramEmpty)).toBeInTheDocument()
+  })
+
+  it('offers no withdrawal once the labour is closed', async () => {
+    const { delivery } = await recordPartogramEntry(
+      db,
+      repos,
+      { deliveryId: labor.id, values: [{ conceptCode: 'dilatation-cervicale', value: 9 }] },
+      ctx,
+    )
+    labor = await completeDelivery(
+      db,
+      repos,
+      delivery.id,
+      { births: [{ order: 1, outcome: 'live-birth' }] },
+      ctx,
+    )
+    render(
+      <PartogramPanel
+        rt={makeRt()}
+        session={session}
+        delivery={labor}
+        patientName="Traoré Mariam"
+        onBack={vi.fn()}
+      />,
+    )
+    expect(await screen.findByText('9 cm')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Retirer la mesure/ })).toBeNull()
   })
 
   it('asks before recording a fetal heart rate with a digit missing', async () => {
