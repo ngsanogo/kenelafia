@@ -25,8 +25,8 @@ import {
   hashPassword,
   isTimeZone,
 } from '@kenelafia/api-contract'
-import { asTenant, withTenant, withTransaction } from '../db/db.js'
-import { insertBootstrapNote, insertFacilityUserFromBootstrap } from '../facility/service.js'
+import { withTenant, withTransaction } from '../db/db.js'
+import { provisionFirstAdministrator } from '../facility/service.js'
 import { demoSecretsAccepted } from '../runtime/runtimeConfig.js'
 import { log } from '../runtime/observability.js'
 import { ensureDemoShowcase } from './demoShowcase.js'
@@ -169,25 +169,24 @@ export async function ensureDemoFacility(pool: pg.Pool, spec: DemoFacilitySpec |
     )
     // A concurrent boot provisioned it first: its administrator is already there.
     if (!inserted.rowCount) return
-    await insertBootstrapNote(client, spec.siteId, {
-      userId: adminUserId,
-      username: spec.admin.username,
-      name: spec.admin.name,
-    })
-    await asTenant(client, spec.siteId, async (tenant) => {
-      await insertFacilityUserFromBootstrap(tenant, spec.siteId, {
+    await provisionFirstAdministrator(
+      client,
+      spec.siteId,
+      {
         userId: adminUserId,
         username: spec.admin.username,
         name: spec.admin.name,
         role: FIRST_ACCOUNT_ROLE,
         passwordHash,
-      })
-      // Message credit, so the demo's confirmations and reminders reach its demo phone.
-      await tenant.query(
-        `INSERT INTO sms_credit_ledger (site_id, delta, reason) VALUES ($1, $2, 'grant')`,
-        [spec.siteId, DEMO_SMS_CREDIT],
-      )
-    })
+      },
+      async (tenant) => {
+        // Message credit, so the demo's confirmations and reminders reach its demo phone.
+        await tenant.query(
+          `INSERT INTO sms_credit_ledger (site_id, delta, reason) VALUES ($1, $2, 'grant')`,
+          [spec.siteId, DEMO_SMS_CREDIT],
+        )
+      },
+    )
   })
   log('info', 'demo_facility_provisioned', { site: spec.siteId })
   await ensureDemoPersonAccount(pool)

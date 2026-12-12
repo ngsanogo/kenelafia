@@ -212,6 +212,29 @@ export async function insertBootstrapNote(
  * operator's transaction and runs this under the new site's tenant (`asTenant`), so the account
  * row is checked by RLS like every other.
  */
+/**
+ * The first administrator: the platform's note, then the account under the tenant.
+ * `after` runs in that tenant, for a side row the demo grants itself.
+ */
+export async function provisionFirstAdministrator(
+  client: pg.PoolClient,
+  siteId: string,
+  admin: {
+    userId: string
+    username: string
+    name: string
+    role: string
+    passwordHash: unknown
+  },
+  after?: (tenant: pg.PoolClient) => Promise<void>,
+): Promise<void> {
+  await insertBootstrapNote(client, siteId, admin)
+  await asTenant(client, siteId, async (tenant) => {
+    await insertFacilityUserFromBootstrap(tenant, siteId, admin)
+    if (after) await after(tenant)
+  })
+}
+
 export async function insertFacilityUserFromBootstrap(
   client: pg.PoolClient,
   siteId: string,
