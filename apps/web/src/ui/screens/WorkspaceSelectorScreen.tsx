@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ChevronRight, Trash2 } from 'lucide-react'
 import { Alert, Button, IconButton } from '@/ui/common/primitives'
-import { CenteredLayout, ScreenTitle } from './doorChrome'
+import { CenteredLayout, DoorCard, ScreenTitle } from './doorChrome'
 import { S, fmt } from '@/i18n'
 import { openAccount } from '@/ecosystem/accountRoute'
 import type { WorkspaceEntry } from '@/app/workspaces'
@@ -44,7 +44,7 @@ export function WorkspaceSelectorScreen({
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-4">
+      <DoorCard>
         {workspaces.length === 0 ? (
           <p className="text-base text-muted">{S.workspaces.empty}</p>
         ) : (
@@ -111,7 +111,7 @@ export function WorkspaceSelectorScreen({
             {workspaces.length === 0 ? S.workspaces.signIn : S.workspaces.signInOther}
           </Button>
         ) : null}
-      </div>
+      </DoorCard>
 
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted">{S.workspaces.sealedNote}</p>

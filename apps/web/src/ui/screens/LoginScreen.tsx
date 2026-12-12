@@ -3,7 +3,7 @@ import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { StaffPrivacyNotice } from '@/ui/common/StaffPrivacyNotice'
 import { Alert, Button, Field } from '@/ui/common/primitives'
 import { RecoveryKeyStep } from './EnrollmentScreen'
-import { BackLink, CenteredLayout, ScreenTitle } from './doorChrome'
+import { BackLink, CenteredLayout, DoorCard, ScreenTitle } from './doorChrome'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import {
@@ -340,162 +340,164 @@ export function LoginScreen({
       {onBack ? <BackLink onPress={onBack}>{S.workspaces.switch}</BackLink> : null}
       <ScreenTitle title={title} subtitle={firstVisit ? S.login.bootstrapSubtitle : S.login.subtitle} />
 
-      {mode === 'recovery' && recoveryAllowed ? (
-        <form onSubmit={(e) => void submitRecovery(e)} className="flex flex-col gap-6">
-          <BackLink
-            onPress={() => {
-              setMode('login')
-              resetRecoveryFields()
-            }}
-          >
-            {S.login.backToLogin}
-          </BackLink>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-ink">{S.login.recoveryTitle}</h2>
-            <p className="text-sm text-muted">{S.login.recoveryHint}</p>
-          </div>
-          <Field
-            label={S.login.username}
-            value={username}
-            onChange={setUsername}
-            autoComplete="username"
-            autoFocus
-          />
-          <Field
-            label={S.login.recoveryKeyLabel}
-            value={recoveryKey}
-            onChange={setRecoveryKey}
-            placeholder={S.login.recoveryKeyPlaceholder}
-            autoComplete="off"
-          />
-          <Field
-            label={S.login.newPassword}
-            type="password"
-            value={newPassword}
-            onChange={setNewPassword}
-            autoComplete="new-password"
-          />
-          <Field
-            label={S.login.newPasswordConfirm}
-            type="password"
-            value={newPasswordConfirm}
-            onChange={setNewPasswordConfirm}
-            autoComplete="new-password"
-          />
-          {recovErr ? <FormError>{recovErr}</FormError> : null}
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            isDisabled={recovBusy || !username.trim() || !recoveryKey.trim() || !newPassword}
-          >
-            {recovBusy ? S.login.recoveryBusy : S.login.recoverySubmit}
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={(e) => void submitLogin(e)} className="flex flex-col gap-6">
-          {/*
+      <DoorCard>
+        {mode === 'recovery' && recoveryAllowed ? (
+          <form onSubmit={(e) => void submitRecovery(e)} className="flex flex-col gap-6">
+            <BackLink
+              onPress={() => {
+                setMode('login')
+                resetRecoveryFields()
+              }}
+            >
+              {S.login.backToLogin}
+            </BackLink>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold text-ink">{S.login.recoveryTitle}</h2>
+              <p className="text-sm text-muted">{S.login.recoveryHint}</p>
+            </div>
+            <Field
+              label={S.login.username}
+              value={username}
+              onChange={setUsername}
+              autoComplete="username"
+              autoFocus
+            />
+            <Field
+              label={S.login.recoveryKeyLabel}
+              value={recoveryKey}
+              onChange={setRecoveryKey}
+              placeholder={S.login.recoveryKeyPlaceholder}
+              autoComplete="off"
+            />
+            <Field
+              label={S.login.newPassword}
+              type="password"
+              value={newPassword}
+              onChange={setNewPassword}
+              autoComplete="new-password"
+            />
+            <Field
+              label={S.login.newPasswordConfirm}
+              type="password"
+              value={newPasswordConfirm}
+              onChange={setNewPasswordConfirm}
+              autoComplete="new-password"
+            />
+            {recovErr ? <FormError>{recovErr}</FormError> : null}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              isDisabled={recovBusy || !username.trim() || !recoveryKey.trim() || !newPassword}
+            >
+              {recovBusy ? S.login.recoveryBusy : S.login.recoverySubmit}
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={(e) => void submitLogin(e)} className="flex flex-col gap-6">
+            {/*
             Locked while a code is owed: the password typed at the first step is the one that
             seals this workstation's database once the code is accepted. An edit here used to
             reach that seal unproven.
           */}
-          <Field
-            label={S.login.username}
-            value={username}
-            onChange={setUsername}
-            placeholder={S.login.usernamePlaceholder}
-            autoComplete="username"
-            autoFocus={!mfa}
-            isDisabled={mfa !== null}
-          />
-          <Field
-            label={S.login.password}
-            type="password"
-            value={password}
-            onChange={setPassword}
-            autoComplete="current-password"
-            isDisabled={mfa !== null}
-          />
-          {mfa ? (
-            <MfaChallengeFields
-              enroll={mfa.enroll}
-              otpauthUrl={mfa.otpauthUrl}
-              totpSecret={mfa.totpSecret}
-              code={totpCode}
-              onCodeChange={setTotpCode}
-              webauthnAvailable={mfa.webauthnAvailable}
-              onPasskey={() => void completeMfaWithPasskey(mfa.ticket)}
-              passkeyBusy={busy}
+            <Field
+              label={S.login.username}
+              value={username}
+              onChange={setUsername}
+              placeholder={S.login.usernamePlaceholder}
+              autoComplete="username"
+              autoFocus={!mfa}
+              isDisabled={mfa !== null}
             />
-          ) : null}
-          {lockedSec > 0 ? (
-            <FormError icon={<ShieldAlert size={16} aria-hidden />}>
-              {fmt(S.login.locked, { sec: lockedSec })}
-            </FormError>
-          ) : error ? (
-            // A sign-in failure a screen reader never announces is a failure the person cannot
-            // hear. `role="alert"` makes it a live region, and gives the credential-parity test a
-            // selector that does not depend on the message text it is comparing.
-            <FormError>{error}</FormError>
-          ) : null}
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            isDisabled={
-              busy ||
-              !username.trim() ||
-              !password ||
-              lockedSec > 0 ||
-              (mfa !== null && totpCode.length !== 6)
-            }
-          >
-            {busy ? S.login.submitBusy : mfa ? S.login.mfaSubmit : S.login.submit}
-          </Button>
-          {mfa ? (
-            <BackLink
-              onPress={() => {
-                restartSignIn()
-                setError(null)
-              }}
+            <Field
+              label={S.login.password}
+              type="password"
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+              isDisabled={mfa !== null}
+            />
+            {mfa ? (
+              <MfaChallengeFields
+                enroll={mfa.enroll}
+                otpauthUrl={mfa.otpauthUrl}
+                totpSecret={mfa.totpSecret}
+                code={totpCode}
+                onCodeChange={setTotpCode}
+                webauthnAvailable={mfa.webauthnAvailable}
+                onPasskey={() => void completeMfaWithPasskey(mfa.ticket)}
+                passkeyBusy={busy}
+              />
+            ) : null}
+            {lockedSec > 0 ? (
+              <FormError icon={<ShieldAlert size={16} aria-hidden />}>
+                {fmt(S.login.locked, { sec: lockedSec })}
+              </FormError>
+            ) : error ? (
+              // A sign-in failure a screen reader never announces is a failure the person cannot
+              // hear. `role="alert"` makes it a live region, and gives the credential-parity test a
+              // selector that does not depend on the message text it is comparing.
+              <FormError>{error}</FormError>
+            ) : null}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              isDisabled={
+                busy ||
+                !username.trim() ||
+                !password ||
+                lockedSec > 0 ||
+                (mfa !== null && totpCode.length !== 6)
+              }
             >
-              {S.login.mfaBack}
-            </BackLink>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              <li>
-                <DoorLink onPress={openAccount}>{S.ecosystem.openAccount}</DoorLink>
-              </li>
-              {site ? (
+              {busy ? S.login.submitBusy : mfa ? S.login.mfaSubmit : S.login.submit}
+            </Button>
+            {mfa ? (
+              <BackLink
+                onPress={() => {
+                  restartSignIn()
+                  setError(null)
+                }}
+              >
+                {S.login.mfaBack}
+              </BackLink>
+            ) : (
+              <ul className="flex flex-col gap-2">
                 <li>
-                  <DoorLink onPress={() => window.location.assign(publicBookingPath(site.siteId))}>
-                    {S.booking.patientPage}
-                  </DoorLink>
+                  <DoorLink onPress={openAccount}>{S.ecosystem.openAccount}</DoorLink>
                 </li>
-              ) : null}
-              {recoveryAllowed ? (
-                <li>
-                  <DoorLink
-                    onPress={() => {
-                      setMode('recovery')
-                      setError(null)
-                    }}
-                  >
-                    {S.login.forgotPassword}
-                  </DoorLink>
-                </li>
-              ) : null}
-              {onOtherFacility ? (
-                <li>
-                  <DoorLink onPress={onOtherFacility}>{S.login.otherFacility}</DoorLink>
-                </li>
-              ) : null}
-            </ul>
-          )}
-        </form>
-      )}
+                {site ? (
+                  <li>
+                    <DoorLink onPress={() => window.location.assign(publicBookingPath(site.siteId))}>
+                      {S.booking.patientPage}
+                    </DoorLink>
+                  </li>
+                ) : null}
+                {recoveryAllowed ? (
+                  <li>
+                    <DoorLink
+                      onPress={() => {
+                        setMode('recovery')
+                        setError(null)
+                      }}
+                    >
+                      {S.login.forgotPassword}
+                    </DoorLink>
+                  </li>
+                ) : null}
+                {onOtherFacility ? (
+                  <li>
+                    <DoorLink onPress={onOtherFacility}>{S.login.otherFacility}</DoorLink>
+                  </li>
+                ) : null}
+              </ul>
+            )}
+          </form>
+        )}
+      </DoorCard>
       <StaffPrivacyNotice compact />
     </CenteredLayout>
   )

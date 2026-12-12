@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { AlertTriangle, ArrowLeft } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { LegalLinks } from '@/ui/common/LegalLinks'
 import { Alert, Button, Field } from '@/ui/common/primitives'
 import { MfaChallengeFields } from '@/ui/account/MfaChallengePanel'
-import { CenteredLayout } from './doorChrome'
+import { BackLink, CenteredLayout, DoorCard, ScreenTitle } from './doorChrome'
 import { S } from '@/i18n'
 import {
   completePlatformMfa,
@@ -71,15 +71,9 @@ export function PlatformLoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) 
 
   return (
     <CenteredLayout brand>
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <Button variant="quiet" className="-ml-4 self-start" onPress={leavePlatformConsole}>
-          <ArrowLeft size={16} aria-hidden />
-          {S.platform.backToApp}
-        </Button>
-        <header>
-          <h1 className="text-xl font-semibold text-ink">{S.platform.login.title}</h1>
-          <p className="mt-1 text-sm text-muted">{S.platform.login.subtitle}</p>
-        </header>
+      <BackLink onPress={leavePlatformConsole}>{S.platform.backToApp}</BackLink>
+      <ScreenTitle title={S.platform.login.title} subtitle={S.platform.login.subtitle} />
+      <DoorCard>
         {challenge ? (
           <form onSubmit={(e) => void submitMfa(e)} className="flex flex-col gap-4">
             <MfaChallengeFields
@@ -99,7 +93,7 @@ export function PlatformLoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) 
                 {error}
               </Alert>
             ) : null}
-            <Button type="submit" variant="primary" className="mt-2" isDisabled={busy}>
+            <Button type="submit" variant="primary" size="lg" isDisabled={busy}>
               {busy ? S.platform.login.submitBusy : S.platform.login.mfaSubmit}
             </Button>
             <Button
@@ -138,13 +132,13 @@ export function PlatformLoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) 
                 {error}
               </Alert>
             ) : null}
-            <Button type="submit" variant="primary" className="mt-2" isDisabled={busy}>
+            <Button type="submit" variant="primary" size="lg" isDisabled={busy}>
               {busy ? S.platform.login.submitBusy : S.platform.login.submit}
             </Button>
           </form>
         )}
-        <LegalLinks />
-      </div>
+      </DoorCard>
+      <LegalLinks />
     </CenteredLayout>
   )
 }

@@ -26,7 +26,7 @@ export function MfaSecretReveal({
       {totpSecret ? (
         <div className="min-w-0">
           <p className="text-sm text-muted">{S.mfa.secretLabel}</p>
-          <p className="mt-1 font-mono text-base break-all text-ink" data-testid="mfa-secret">
+          <p className="mt-1 font-mono text-base text-ink" data-testid="mfa-secret">
             {groupSecret(totpSecret)}
           </p>
         </div>

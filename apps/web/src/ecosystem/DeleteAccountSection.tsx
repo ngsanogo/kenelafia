@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Alert, Button, Field } from '@/ui/common/primitives'
+import { Alert, Button, Field, SectionHeading } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { messageFor } from './accountMessages'
 import { EcosystemRequestError, type EcosystemClient } from './ecosystemClient'
@@ -44,7 +44,11 @@ export function DeleteAccountSection({
     <section className="flex flex-col gap-4">
       {!confirming ? (
         <>
-          <p className="text-sm text-muted">{S.ecosystem.deleteAccountHint}</p>
+          <SectionHeading
+            size="lg"
+            title={S.ecosystem.deleteAccount}
+            description={S.ecosystem.deleteAccountHint}
+          />
           <Button
             variant="quiet"
             className="-ml-4 self-start"

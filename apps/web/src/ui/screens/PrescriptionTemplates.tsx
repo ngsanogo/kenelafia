@@ -85,7 +85,7 @@ export function TemplateBar({
         ) : null}
       </div>
       {saving ? (
-        <div className="flex flex-col gap-3 rounded-md bg-fill px-4 py-3">
+        <div className="flex flex-col gap-3 rounded-md border border-line px-4 py-3">
           <Field
             label={S.prescription.templateName}
             value={name}

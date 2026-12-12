@@ -1,6 +1,6 @@
 /**
  * The frame every visual spec shares. Baselines are pixels, rendered only in the pinned Playwright
- * image (`E2E_VISUAL=1`, `pnpm e2e:visual`); a host browser skips them. A spec renders its screens
+ * image (`E2E_VISUAL=1`, the `visual` job of CI); a host browser skips them. A spec renders its screens
  * once in light and once in dark, at one viewport, with the install banner kept out of the way.
  */
 import type { Page } from '@playwright/test'
@@ -27,7 +27,7 @@ export function visualRegression(
   test.describe('visual regression', () => {
     test.skip(
       process.env.E2E_VISUAL !== '1',
-      'baselines are rendered in the Playwright image: pnpm e2e:visual',
+      'baselines are rendered in the Playwright image: the visual job of CI',
     )
     test.use({ viewport: { width: 1280, height: 800 } })
 

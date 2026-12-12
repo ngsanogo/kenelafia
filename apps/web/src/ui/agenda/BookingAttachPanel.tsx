@@ -53,7 +53,7 @@ export function BookingAttachPanel({
       <p className="mb-3 text-sm text-muted">{S.booking.attachHint}</p>
       <ul className="flex flex-col gap-3">
         {bookings.map((booking) => (
-          <li key={booking.id} className="rounded-md border border-line bg-fill px-3 py-3">
+          <li key={booking.id} className="rounded-md border border-line px-3 py-3">
             <PendingBookingCard
               rt={rt}
               session={session}
