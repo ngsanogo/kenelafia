@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import Dexie from 'dexie'
 import { createRuntime, type AppRuntime } from '@/app/runtime'
@@ -8,6 +8,8 @@ import { enroll } from '@/auth/enrollment'
 import { authenticate, type Session } from '@/auth/session'
 import { finishEncounter, startEncounter } from '@/repo/clinical'
 import { openPregnancy } from '@/repo/pregnancy'
+import { S, fmt } from '@/i18n'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { CPN_FORM } from '@/clinical/cpnForm'
 import type { Patient, Pregnancy } from '@kenelafia/domain/entities'
 import type { FormDefinition } from '@kenelafia/domain/forms'
@@ -105,6 +107,34 @@ describe('CPN — what the record already knows', () => {
     )
     expect(await screen.findByRole('radio', { name: /3e CPN/, checked: true })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /1re CPN/ })).not.toBeChecked()
+  })
+
+  it('starts no visit dated after today', async () => {
+    const { rt, session, patient } = await setup()
+    const onStarted = vi.fn()
+    render(
+      <StartVisit
+        rt={rt}
+        session={session}
+        patient={patient}
+        programId="general-medicine"
+        formDef={CPN_FORM}
+        onStarted={onStarted}
+        onBack={() => {}}
+      />,
+    )
+    const day = screen.getByLabelText(new RegExp(`^${S.encounter.visitDate}`))
+    const today = (day as HTMLInputElement).value
+    fireEvent.change(day, { target: { value: '2999-01-01' } })
+    fireEvent.click(screen.getByRole('button', { name: S.encounter.start }))
+    expect(
+      await screen.findByText(fmt(S.validation.dateTooLate, { date: formatRecordedDate(today) })),
+    ).toBeInTheDocument()
+    expect(await rt.db.encounters.count()).toBe(0)
+
+    fireEvent.change(day, { target: { value: today } })
+    fireEvent.click(screen.getByRole('button', { name: S.encounter.start }))
+    await waitFor(() => expect(onStarted).toHaveBeenCalledOnce())
   })
 
   it('the first CPN shows the gravidity and parity given when the pregnancy was opened', async () => {

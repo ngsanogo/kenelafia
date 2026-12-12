@@ -1,4 +1,4 @@
-import { Card, Field, SelectField } from '@/ui/common/primitives'
+import { Card, DateField, Field, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { CoverageType } from '@kenelafia/domain/entities'
 import { isInsuranceCoverage, type CoverageInput } from '@kenelafia/domain/coverage'
@@ -82,17 +82,15 @@ export function PatientCoverageSection({
             autoComplete="off"
           />
           <div className="grid grid-cols-2 gap-2">
-            <Field
+            <DateField
               label={S.coverage.validFrom}
               value={value.validFrom ?? ''}
               onChange={(v) => onChange({ validFrom: v })}
-              type="date"
             />
-            <Field
+            <DateField
               label={S.coverage.validTo}
               value={value.validTo ?? ''}
               onChange={(v) => onChange({ validTo: v })}
-              type="date"
             />
           </div>
           <CoverageCheckbox

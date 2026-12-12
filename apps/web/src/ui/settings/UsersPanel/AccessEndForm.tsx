@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { isIsoDate } from '@kenelafia/api-contract'
 import type { User } from '@kenelafia/domain/entities'
-import { Alert, Button } from '@/ui/common/primitives'
+import { DateField, Alert, Button } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { setAccessEnd } from '@/auth/userManagement'
-import { DateInput } from '../DateInput'
 
 /** Set, move or remove the last day a temporary account may sign in. */
 export function AccessEndForm({
@@ -56,7 +55,7 @@ export function AccessEndForm({
       </h3>
       <p className="text-sm text-muted">{S.settings.usersAccessEndHint}</p>
       <div className="max-w-xs">
-        <DateInput label={S.settings.usersAccessEndDay} value={day} onChange={setDay} />
+        <DateField label={S.settings.usersAccessEndDay} value={day} onChange={setDay} />
       </div>
       {error ? (
         <Alert tone="error" role="alert">

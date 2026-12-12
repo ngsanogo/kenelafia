@@ -14,6 +14,7 @@ import { sessionCan } from '@/auth/session'
 import { S, fmt } from '@/i18n'
 import { JournalPerson, JournalRecord, useJournalNames } from './journalCells'
 import {
+  DateField,
   Alert,
   Button,
   Card,
@@ -25,7 +26,6 @@ import {
   TR_CLASS,
 } from '@/ui/common/primitives'
 import { formatRecordedDateTime } from '@/ui/agenda/agendaFormat'
-import { DateInput } from './DateInput'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { runWithStepUp, useStepUp } from '@/ui/account/StepUpDialog'
 import { accessActionLabel } from './auditLabels'
@@ -146,8 +146,8 @@ export function AccessAttestationPanel({
         ) : (
           <form onSubmit={onSearch} className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <DateInput label={T.filterFrom} value={from} onChange={setFrom} />
-              <DateInput label={T.filterTo} value={to} onChange={setTo} />
+              <DateField label={T.filterFrom} value={from} onChange={setFrom} />
+              <DateField label={T.filterTo} value={to} onChange={setTo} />
               <NativeSelect
                 label={T.filterUser}
                 value={userId}

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Button, Card, Table, TD_CLASS, TR_CLASS } from '@/ui/common/primitives'
-import { DateInput } from './DateInput'
+import { DateField, Button, Card, Table, TD_CLASS, TR_CLASS } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { RolledUpCounts } from '@kenelafia/domain/smallCounts'
 import type { AppRuntime } from '@/app/runtime'
@@ -64,10 +63,10 @@ export function ActivityReportPanel({ rt, site }: { rt: AppRuntime; site: SiteSi
 
   return (
     <Card title={S.activity.title} description={S.activity.subtitle}>
-      <div className="mb-6 flex flex-wrap items-end gap-4">
-        <DateInput label={S.activity.from} value={start} onChange={setStart} />
-        <DateInput label={S.activity.to} value={end} onChange={setEnd} />
-        <Button onPress={() => void compute()} isDisabled={busy}>
+      <div className="mb-6 flex flex-wrap items-start gap-4">
+        <DateField label={S.activity.from} value={start} onChange={setStart} />
+        <DateField label={S.activity.to} value={end} onChange={setEnd} />
+        <Button className="mt-6" onPress={() => void compute()} isDisabled={busy}>
           {busy ? S.activity.computing : S.activity.compute}
         </Button>
       </div>

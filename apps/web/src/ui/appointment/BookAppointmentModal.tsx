@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CalendarPlus } from 'lucide-react'
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
-import { Alert, Button, Card, Field, IconButton, NativeSelect } from '@/ui/common/primitives'
+import { Alert, Button, Card, DateField, Field, IconButton, NativeSelect } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { todayLocalIso } from '@/core/clock'
 import type { ProgramDef } from '@kenelafia/domain/programs'
@@ -251,13 +251,7 @@ export function BookAppointmentModal({
               }}
             >
               <div className="grid grid-cols-2 gap-3">
-                <Field
-                  label={S.appointment.date}
-                  value={date}
-                  onChange={setDate}
-                  type="date"
-                  isRequired
-                />
+                <DateField label={S.appointment.date} value={date} onChange={setDate} isRequired />
                 <Field
                   label={S.appointment.time}
                   value={time}
@@ -391,7 +385,6 @@ export function BookAppointmentModal({
                         value={String(count)}
                         onChange={(v) => setCount(Number(v) || 1)}
                         inputMode="numeric"
-                        max={String(MAX_RECURRENCE_COUNT)}
                       />
                     </div>
                     <p className="text-sm text-muted">

@@ -1,5 +1,5 @@
 import { S } from '@/i18n'
-import { FIELD_DATE_CLASS, FIELD_LABEL_CLASS } from '@/ui/common/primitives'
+import { DateField } from '@/ui/common/primitives'
 
 /** The "from … to …" days a billing report covers (financial report, coverage bordereaux). */
 export function ReportPeriod({
@@ -15,24 +15,8 @@ export function ReportPeriod({
 }) {
   return (
     <>
-      <label className="flex flex-col gap-2">
-        <span className={FIELD_LABEL_CLASS}>{S.billing.financialFrom}</span>
-        <input
-          type="date"
-          value={start}
-          onChange={(e) => onStart(e.target.value)}
-          className={FIELD_DATE_CLASS}
-        />
-      </label>
-      <label className="flex flex-col gap-2">
-        <span className={FIELD_LABEL_CLASS}>{S.billing.financialTo}</span>
-        <input
-          type="date"
-          value={end}
-          onChange={(e) => onEnd(e.target.value)}
-          className={FIELD_DATE_CLASS}
-        />
-      </label>
+      <DateField label={S.billing.financialFrom} value={start} onChange={onStart} />
+      <DateField label={S.billing.financialTo} value={end} onChange={onEnd} />
     </>
   )
 }

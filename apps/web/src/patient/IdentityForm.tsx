@@ -7,6 +7,7 @@ import {
   type BookingGender,
   type BookingIdentity,
 } from '@kenelafia/api-contract'
+import { typedDateInWords } from './format'
 import { P } from './strings'
 import { PrimaryButton, TextInput } from './ui'
 
@@ -152,6 +153,8 @@ export function IdentityForm({
       autoComplete={draft.forRelative ? 'off' : 'bday'}
       required={draft.forRelative}
       value={draft.birthDate}
+      // The browser reads `04/12` in the order of its own language: say which day it understood.
+      hint={typedDateInWords(draft.birthDate)}
       onChange={(e) => set('birthDate')(e.target.value)}
       error={errors.birthDate}
     />

@@ -9,6 +9,7 @@ import {
   TR_CLASS,
   Button,
   Card,
+  DateField,
   Table,
 } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
@@ -389,13 +390,13 @@ function TemplateFields({
         <DateField
           label={S.certificates.fields.startDate}
           value={fields.startDate}
-          disabled={busy}
+          isDisabled={busy}
           onChange={(startDate) => onChange({ ...fields, startDate })}
         />
         <DateField
           label={S.certificates.fields.endDate}
           value={fields.endDate}
-          disabled={busy}
+          isDisabled={busy}
           onChange={(endDate) => onChange({ ...fields, endDate })}
         />
         <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
@@ -426,7 +427,7 @@ function TemplateFields({
         <DateField
           label={S.certificates.fields.presenceDate}
           value={fields.presenceDate}
-          disabled={busy}
+          isDisabled={busy}
           onChange={(presenceDate) => onChange({ ...fields, presenceDate })}
         />
         <label className="flex flex-col gap-2">
@@ -457,7 +458,7 @@ function TemplateFields({
       <DateField
         label={S.certificates.fields.examinedOn}
         value={fields.examinedOn}
-        disabled={busy}
+        isDisabled={busy}
         onChange={(examinedOn) => onChange({ ...fields, examinedOn })}
       />
       <label className="flex flex-col gap-2">
@@ -487,34 +488,9 @@ function TemplateFields({
       <DateField
         label={S.certificates.fields.validUntil}
         value={fields.validUntil ?? ''}
-        disabled={busy}
+        isDisabled={busy}
         onChange={(validUntil) => onChange({ ...fields, validUntil: validUntil || undefined })}
       />
     </div>
-  )
-}
-
-function DateField({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string
-  value: string
-  disabled: boolean
-  onChange: (v: string) => void
-}) {
-  return (
-    <label className="flex flex-col gap-2">
-      <span className={FIELD_LABEL_CLASS}>{label}</span>
-      <input
-        type="date"
-        className={FIELD_CLASS}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
   )
 }

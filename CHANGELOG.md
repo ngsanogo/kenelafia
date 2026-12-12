@@ -37,6 +37,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- Every date field writes the day in words under it. A browser reads `04/12` in the order of its own
+  language, whatever the language of the page: in an English one it is 12 April, and nothing said so.
+- A visit, a death or a delivery closing a pregnancy can no longer be dated after today. What a date
+  field refuses is said in the language of the product, not of the browser.
 - What is printed reads as a person writes it. The certificate named the signatory's job by its code and
   wrote its dates as `2026-12-04`; the antenatal booklet headed a visit of 12 April `04-12`; a measure
   had a dot where the form takes a comma. The vaccination booklet now gives the year of every dose, and

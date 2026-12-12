@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FIELD_CLASS, FIELD_LABEL_CLASS, Button, Card, NumberInput } from '@/ui/common/primitives'
+import { Button, Card, DateField, NumberInput } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { type OpenPregnancyInput } from '@/repo/pregnancy'
 import { gestationalAge, isImplausibleLmp, gpaCoherenceIssue } from '@/clinical/obstetric'
@@ -86,20 +86,13 @@ export function OpenPregnancyForm({
         {retrospective ? (
           <>
             <p className="text-sm text-muted">{S.pregnancy.retrospectiveHint}</p>
-            <div className="flex flex-col gap-2">
-              <label className={FIELD_LABEL_CLASS} htmlFor="reportedDeliveryDate">
-                {S.pregnancy.reportedDeliveryDate}
-              </label>
-              <input
-                id="reportedDeliveryDate"
-                type="date"
-                value={deliveryDate}
-                max={today}
-                onChange={(e) => setDeliveryDate(e.target.value)}
-                autoFocus
-                className={FIELD_CLASS}
-              />
-            </div>
+            <DateField
+              label={S.pregnancy.reportedDeliveryDate}
+              value={deliveryDate}
+              max={today}
+              onChange={setDeliveryDate}
+              autoFocus
+            />
             <NumberInput
               label={S.pregnancy.reportedWeeks}
               value={weeksAtDelivery}
@@ -110,24 +103,14 @@ export function OpenPregnancyForm({
           </>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <label className={FIELD_LABEL_CLASS} htmlFor="lmp">
-                {S.pregnancy.lmp}
-              </label>
-              <input
-                id="lmp"
-                type="date"
-                value={lmp}
-                max={today}
-                onChange={(e) => setLmp(e.target.value)}
-                autoFocus
-                className={FIELD_CLASS}
-              />
-              <p className="text-sm text-muted">
-                {S.pregnancy.lmpHint}
-                {ga ? ` — ${gestationalAgeLabel(ga.totalDays)}` : ''}
-              </p>
-            </div>
+            <DateField
+              label={S.pregnancy.lmp}
+              value={lmp}
+              max={today}
+              onChange={setLmp}
+              autoFocus
+              description={ga ? gestationalAgeLabel(ga.totalDays) : S.pregnancy.lmpHint}
+            />
             <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"

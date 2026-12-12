@@ -36,6 +36,11 @@ export function longDate(date: string): string {
   }).format(utcNoon(date))
 }
 
+/** What a date field holds, in words, once its year is whole (`0202` is a year being typed). */
+export function typedDateInWords(value: string): string | undefined {
+  return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) ? longDate(value) : undefined
+}
+
 export function dayChip(date: string): { weekday: string; day: string; month: string } {
   const at = utcNoon(date)
   const part = (options: Intl.DateTimeFormatOptions) =>

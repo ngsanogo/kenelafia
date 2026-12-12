@@ -13,8 +13,7 @@ import {
   updatePlatformSiteModules,
 } from '@/api/platform'
 import { S, fmt } from '@/i18n'
-import { Alert, Button, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
-import { DateInput } from '@/ui/settings/DateInput'
+import { DateField, Alert, Button, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
 import { moduleLabel } from './contractLabels'
 
 /**
@@ -113,12 +112,12 @@ function ContractForm({
         ))}
       </NativeSelect>
       <div className="grid gap-4 sm:grid-cols-2">
-        <DateInput
+        <DateField
           label={S.platform.contract.trialEndsOn}
           value={trialEndsOn}
           onChange={setTrialEndsOn}
         />
-        <DateInput label={S.platform.contract.paidUntil} value={paidUntil} onChange={setPaidUntil} />
+        <DateField label={S.platform.contract.paidUntil} value={paidUntil} onChange={setPaidUntil} />
       </div>
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 text-sm font-semibold text-ink">

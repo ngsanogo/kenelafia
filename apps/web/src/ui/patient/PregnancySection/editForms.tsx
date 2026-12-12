@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { FIELD_CLASS, FIELD_LABEL_CLASS, Button, Card, SelectField } from '@/ui/common/primitives'
+import {
+  FIELD_CLASS,
+  FIELD_LABEL_CLASS,
+  Button,
+  Card,
+  DateField,
+  SelectField,
+} from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { Pregnancy } from '@kenelafia/domain/entities'
 import { type ClosePregnancyInput, type PregnancyOutcome } from '@/repo/pregnancy'
@@ -37,19 +44,7 @@ export function CorrectLmpForm({
   return (
     <Card title={S.pregnancy.correctLmpTitle}>
       <div className="flex max-w-md flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <label className={FIELD_LABEL_CLASS} htmlFor="correct-lmp">
-            {S.pregnancy.lmp}
-          </label>
-          <input
-            id="correct-lmp"
-            type="date"
-            value={lmp}
-            max={today}
-            onChange={(e) => setLmp(e.target.value)}
-            className={FIELD_CLASS}
-          />
-        </div>
+        <DateField label={S.pregnancy.lmp} value={lmp} max={today} onChange={setLmp} />
         {error ? (
           <p role="alert" className="text-sm text-alert">
             {error}
@@ -87,6 +82,8 @@ export function ClosePregnancyForm({
   const issueVs = getValueSet('VS_ISSUE_GROSSESSE')
 
   async function submit() {
+    if (outcome === 'completed' && deliveryDate > todayLocalIso())
+      return setError(S.pregnancy.deliveryDateInvalid)
     setBusy(true)
     setError(null)
     try {
@@ -118,18 +115,12 @@ export function ClosePregnancyForm({
         />
         {outcome === 'completed' ? (
           <>
-            <div className="flex flex-col gap-2">
-              <label className={FIELD_LABEL_CLASS} htmlFor="close-delivery-date">
-                {S.pregnancy.deliveryDate}
-              </label>
-              <input
-                id="close-delivery-date"
-                type="date"
-                value={deliveryDate}
-                onChange={(e) => setDeliveryDate(e.target.value)}
-                className={FIELD_CLASS}
-              />
-            </div>
+            <DateField
+              label={S.pregnancy.deliveryDate}
+              value={deliveryDate}
+              max={todayLocalIso()}
+              onChange={setDeliveryDate}
+            />
             {modeVs ? (
               <SelectField
                 label={S.pregnancy.deliveryMode}

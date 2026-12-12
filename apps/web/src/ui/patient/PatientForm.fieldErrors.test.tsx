@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { PatientForm } from './PatientForm'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
+import { todayLocalIso } from '@/core/clock'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 
@@ -60,6 +62,26 @@ describe('PatientForm — refusals under their fields', () => {
     })
     expect(screen.queryByText(S.validation.familyRequired)).toBeNull()
     expect(screen.getByText(S.validation.givenRequired)).toBeInTheDocument()
+  })
+
+  it('refuses a death dated after today, under its field', () => {
+    const { create, container } = renderNew()
+    const type = (label: string | RegExp, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    type(new RegExp(`^${S.patient.family}`), 'Traoré')
+    type(/^Prénom/, 'Awa')
+    fireEvent.change(container.querySelector('input[type="date"]')!, {
+      target: { value: '1990-03-15' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: S.patient.sectionAdmin }))
+    fireEvent.click(screen.getByRole('checkbox', { name: S.patient.deceased }))
+    type(S.patient.deceasedDate, '2999-01-01')
+    fireEvent.click(screen.getByRole('button', { name: S.common.save }))
+    const refusal = fmt(S.validation.dateTooLate, { date: formatRecordedDate(todayLocalIso()) })
+    expect(screen.getByLabelText(S.patient.deceasedDate)).toHaveAccessibleDescription(
+      new RegExp(refusal),
+    )
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('opens the optional section when an identifier is refused, so the refusal is in sight', () => {

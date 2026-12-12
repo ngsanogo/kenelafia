@@ -79,6 +79,16 @@ export function formatDayLong(isoDate: string): string {
   )
 }
 
+/**
+ * What is typed in a date field, in words, once it is a whole day. The browser decides in which order
+ * a field reads the day and the month, from its own language: `04/12` is 12 April in an English one,
+ * whatever the language of the page. A year still being typed (`0202`) is no day yet.
+ */
+export function typedDayInWords(value: string): string | undefined {
+  const day = /^([1-9]\d{3}-\d{2}-\d{2})(?:T\d{2}:\d{2})?$/.exec(value)?.[1]
+  return day ? formatDayLong(day) : undefined
+}
+
 /** "14 – 20 juil. 2026" */
 export function formatWeekRange(startIso: string, endIso: string): string {
   const start = fmtDate({ day: 'numeric', month: 'short' }).format(noon(startIso))

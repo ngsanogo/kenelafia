@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import {
   Button,
   Card,
-  Field,
+  DateField,
   NumberInput,
   SelectField,
   Table,
@@ -213,9 +213,9 @@ export function PartogramPanel({
       {canWrite ? (
         <Card title={S.delivery.partogramAdd}>
           <form onSubmit={(e) => void submit(e)} className="flex max-w-3xl flex-col gap-4">
-            <Field
+            <DateField
               label={S.delivery.partogramWhen}
-              type="datetime-local"
+              withTime
               value={when}
               onChange={setWhen}
               isRequired

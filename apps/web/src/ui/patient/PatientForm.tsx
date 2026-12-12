@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Alert, Button } from '@/ui/common/primitives'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
+import { todayLocalIso } from '@/core/clock'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type {
@@ -37,6 +39,7 @@ interface FieldErrors {
   given?: string
   birth?: string
   identifiers?: string
+  deceasedDate?: string
 }
 
 export function PatientForm({
@@ -186,10 +189,13 @@ export function PatientForm({
     if (!bd.ok) refused.birth = bd.error
     const ids = validateIdentifiers(identifiers)
     if (!ids.ok) refused.identifiers = ids.error
+    const today = todayLocalIso()
+    if (deceased && deceasedDate.slice(0, 10) > today)
+      refused.deceasedDate = fmt(S.validation.dateTooLate, { date: formatRecordedDate(today) })
     setFieldErrors(refused)
-    if (!bd.ok || !ids.ok || refused.family || refused.given) {
-      // Identifiers live in the optional section: open it, or the refusal would be out of sight.
-      if (refused.identifiers) setShowExtra(true)
+    if (!bd.ok || !ids.ok || Object.values(refused).some(Boolean)) {
+      // Both live in the optional section: open it, or the refusal would be out of sight.
+      if (refused.identifiers || refused.deceasedDate) setShowExtra(true)
       setRefusals((n) => n + 1)
       return
     }
@@ -399,7 +405,8 @@ export function PatientForm({
                 deceased={deceased}
                 setDeceased={setDeceased}
                 deceasedDate={deceasedDate}
-                setDeceasedDate={setDeceasedDate}
+                setDeceasedDate={clearingOnEdit(setDeceasedDate, 'deceasedDate')}
+                deceasedDateError={fieldErrors.deceasedDate}
                 inactive={inactive}
                 setInactive={setInactive}
               />

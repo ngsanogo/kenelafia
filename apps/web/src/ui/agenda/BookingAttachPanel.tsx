@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { Link2 } from 'lucide-react'
 import { minutesBetween, type StaffBooking } from '@kenelafia/api-contract'
 import type { AdministrativeGender, Patient, VisitMotive } from '@kenelafia/domain/entities'
-import { Alert, Button, Card, Field, ModalShell, NativeSelect } from '@/ui/common/primitives'
+import { Alert, Button, Card, DateField, ModalShell, NativeSelect } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import { useLoadable } from '@/ui/common/useLoadable'
 import type { AppRuntime } from '@/app/runtime'
@@ -329,9 +329,8 @@ function CompleteChartModal({
     <ModalShell onClose={onClose} title={fmt(S.booking.attachCompleteTitle, { name })}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-muted">{S.booking.attachCompleteHint}</p>
-        <Field
+        <DateField
           label={S.patient.birthDate}
-          type="date"
           value={birthDate}
           onChange={setBirthDate}
           isRequired
