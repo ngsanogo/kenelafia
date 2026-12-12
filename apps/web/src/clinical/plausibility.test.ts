@@ -104,6 +104,17 @@ describe('checkPlausibility — every bound, at its edges', () => {
     expect(hasBlockingPlausibility(issues)).toBe(Boolean(EXPECTED_BOUNDS[code].hard))
   })
 
+  it('holds the fetal heart rate of the partogram to the bound of the visit', () => {
+    const { min, max } = EXPECTED_BOUNDS['frequence-cardiaque-foetale']
+    for (const value of [min, max])
+      expect(checkPlausibility({ 'rythme-cardiaque-foetal': value })).toEqual([])
+    for (const value of [min - 1, max + 1]) {
+      expect(checkPlausibility({ 'rythme-cardiaque-foetal': value })).toEqual([
+        { conceptCode: 'rythme-cardiaque-foetal', level: 'critical', range: `${min}–${max}` },
+      ])
+    }
+  })
+
   it('names the plausible range, so the caregiver can act on it', () => {
     const [issue] = checkPlausibility({ poids: 5 })
     expect(issue.range).toContain('30')

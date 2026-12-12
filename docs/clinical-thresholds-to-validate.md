@@ -43,7 +43,7 @@ Une valeur **en dehors** de ces bornes déclenche un avertissement. Les bornes s
 | Effet | Ce que fait le logiciel | Mesures concernées |
 |---|---|---|
 | **Avertissement** | Affiche un bandeau ; la sauvegarde reste libre | Toutes les bornes soft ci-dessous |
-| **Confirmation** (`hard`) | Demande au soignant de confirmer avant d'enregistrer | `frequence-cardiaque-foetale` seule |
+| **Confirmation** (`hard`) | Demande au soignant de confirmer avant d'enregistrer | `frequence-cardiaque-foetale`, et la même mesure au partogramme (`rythme-cardiaque-foetal`) |
 | **Refus** (`IMPOSSIBLE_BOUNDS`) | Empêche d'enregistrer, même après confirmation | `temperature` hors **25–45 °C** |
 
 ⛔ **§7.1 — validation médicale toujours ouverte.** Ces chiffres sont des propositions du logiciel,
@@ -85,14 +85,18 @@ adultes pour éviter de traiter chaque mesure d'enfant comme une faute de frappe
 | `taille` (< 18 ans) | 40 | 200 | avertissement |
 
 **Questions au clinicien :**
-1. La FCF doit-elle rester en **confirmation**, passer en simple avertissement, ou **refuser**
-   l'enregistrement (comme la température hors 25–45) ?
+1. La FCF (en consultation et au partogramme, même borne) doit-elle rester en **confirmation**,
+   passer en simple avertissement, ou **refuser** l'enregistrement (comme la température hors
+   25–45) ?
 2. Les bornes pédiatriques poids/taille ci-dessus conviennent-elles ? Faut-il d'autres overrides
    (TA, pouls, SpO2…) selon l'âge ?
 3. `glycemie-jeun` est en g/L (0,3–3). Est-ce l'unité employée dans vos services, ou le mmol/L ?
 4. Hauteur utérine 5–50 cm et pouls maternel 30–200 /min : alignés sur le pack signé — confirmer.
 5. Acuité visuelle (`vision-*`, 0–2 en décimal) et planches d'Ishihara lues (0–24) : ces bornes
    conviennent-elles à l'échelle et au jeu de planches employés chez vous ?
+6. Partogramme : la dilatation se note de 0 à 10 cm et la descente de 0 à 5 cinquièmes, les deux
+   bouts de l'échelle imprimée ; au-delà, la saisie est refusée. La fréquence et la durée des
+   contractions et le débit d'ocytocine n'ont pas de maximum : en faut-il un ?
 
 ---
 

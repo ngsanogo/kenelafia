@@ -111,4 +111,17 @@ export const PARTOGRAM_VALUE_SETS: ValueSetDef[] = [
   },
 ]
 
+/**
+ * The ends of each scale, as the paper partogram prints them: outside them there is nothing to mark.
+ * Not thresholds. A count, a duration and a rate start at zero and have no written end.
+ */
+const PARTOGRAM_SCALES: Record<string, { min: number; max: number }> = {
+  'dilatation-cervicale': { min: 0, max: 10 },
+  'descente-presentation': { min: 0, max: 5 },
+}
+
+export function partogramScale(conceptCode: string): { min: number; max?: number } {
+  return PARTOGRAM_SCALES[conceptCode] ?? { min: 0 }
+}
+
 export const PARTOGRAM_CONCEPT_CODES: readonly string[] = PARTOGRAM_CONCEPTS.map((c) => c.code)

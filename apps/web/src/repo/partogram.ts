@@ -167,6 +167,7 @@ export async function listPartogramObservations(
       const ai = PARTOGRAM_CONCEPT_CODES.indexOf(a.conceptCode)
       const bi = PARTOGRAM_CONCEPT_CODES.indexOf(b.conceptCode)
       if (ai !== bi) return ai - bi
+      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
     })
 }
@@ -176,21 +177,18 @@ export interface PartogramEntryRow {
   byCode: Record<string, Observation>
 }
 
-/** Groups observations into chronological rows (one per recording time). */
+/**
+ * Groups observations into chronological rows, one per recording time. A measure taken twice at one
+ * time opens a second row: both are in the record, so both are shown.
+ */
 export function groupPartogramEntries(observations: Observation[]): PartogramEntryRow[] {
-  const order: string[] = []
-  const map = new Map<string, Record<string, Observation>>()
+  const rows: PartogramEntryRow[] = []
   for (const o of observations) {
-    let bucket = map.get(o.effectiveDateTime)
-    if (!bucket) {
-      bucket = {}
-      map.set(o.effectiveDateTime, bucket)
-      order.push(o.effectiveDateTime)
-    }
-    bucket[o.conceptCode] = o
+    const row = rows.find(
+      (r) => r.effectiveDateTime === o.effectiveDateTime && !(o.conceptCode in r.byCode),
+    )
+    if (row) row.byCode[o.conceptCode] = o
+    else rows.push({ effectiveDateTime: o.effectiveDateTime, byCode: { [o.conceptCode]: o } })
   }
-  return order.map((effectiveDateTime) => ({
-    effectiveDateTime,
-    byCode: map.get(effectiveDateTime)!,
-  }))
+  return rows
 }

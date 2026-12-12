@@ -51,6 +51,14 @@ export const NUMERIC_BOUNDS: Record<string, { min?: number; max?: number; hard?:
 }
 
 /**
+ * The fetal heart rate has a code of its own on the partogram. It answers to the bound of the visit's,
+ * the one the signed pack holds, so the two cannot drift apart.
+ */
+const BOUND_OF: Record<string, string> = {
+  'rythme-cardiaque-foetal': 'frequence-cardiaque-foetale',
+}
+
+/**
  * Pediatric weight/height overrides — adult floors would flag every child as a typo.
  */
 // `Partial<typeof NUMERIC_BOUNDS>` is useless here: Record keys are already optional; Partial only
@@ -91,7 +99,11 @@ export function checkPlausibility(
 ): PlausibilityIssue[] {
   const bounds = numericBoundsForAge(ctx.ageYears)
   const issues: PlausibilityIssue[] = []
-  const codes = new Set([...Object.keys(bounds), ...Object.keys(IMPOSSIBLE_BOUNDS)])
+  const codes = new Set([
+    ...Object.keys(bounds),
+    ...Object.keys(IMPOSSIBLE_BOUNDS),
+    ...Object.keys(BOUND_OF),
+  ])
   for (const code of codes) {
     const raw = values[code]
     if (typeof raw !== 'number' || Number.isNaN(raw)) continue
@@ -105,7 +117,7 @@ export function checkPlausibility(
       })
       continue
     }
-    const b = bounds[code]
+    const b = bounds[BOUND_OF[code] ?? code]
     if (!b || !outOfBounds(raw, b.min, b.max)) continue
     issues.push({
       conceptCode: code,

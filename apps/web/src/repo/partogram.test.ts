@@ -108,6 +108,25 @@ describe('partogram repository', () => {
     expect(rows[1].byCode['dilatation-cervicale']?.value).toBe(5)
   })
 
+  it('shows both values of a measure taken twice at one time', async () => {
+    const labor = await openLabor(db, repos, { patientId }, ctx)
+    for (const value of [4, 6]) {
+      await recordPartogramEntry(
+        db,
+        repos,
+        {
+          deliveryId: labor.id,
+          effectiveDateTime: '2026-07-04T10:00:00',
+          values: [{ conceptCode: 'dilatation-cervicale', value }],
+        },
+        ctx,
+      )
+    }
+    const opened = (await repos.deliveries.get(labor.id))!
+    const rows = groupPartogramEntries(await listPartogramObservations(db, repos, opened))
+    expect(rows.map((r) => r.byCode['dilatation-cervicale'].value).sort()).toEqual([4, 6])
+  })
+
   it('refuses an empty entry and a non-partogram concept', async () => {
     const labor = await openLabor(db, repos, { patientId }, ctx)
     await expect(

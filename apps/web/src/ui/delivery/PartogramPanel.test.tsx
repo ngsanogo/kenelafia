@@ -68,6 +68,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   cleanup()
+  vi.useRealTimers()
   db.close()
   await db.delete()
 })
@@ -130,6 +131,89 @@ describe('PartogramPanel', () => {
     )
     const table = await screen.findByRole('table')
     expect(within(table).getByText('2 h 30 min')).toBeInTheDocument()
+  })
+
+  async function show() {
+    render(
+      <PartogramPanel
+        rt={makeRt()}
+        session={session}
+        delivery={labor}
+        patientName="Traoré Mariam"
+        onBack={vi.fn()}
+      />,
+    )
+    await screen.findByText(S.delivery.partogramEmpty)
+  }
+  function type(name: RegExp, value: string) {
+    const field = screen.getByRole('textbox', { name })
+    fireEvent.change(field, { target: { value } })
+    fireEvent.blur(field)
+  }
+  const add = () => fireEvent.click(screen.getByRole('button', { name: S.delivery.partogramAdd }))
+  async function recorded() {
+    const current = (await repos.deliveries.get(labor.id))!
+    return (await listPartogramObservations(db, repos, current)).map((o) => [
+      o.effectiveDateTime,
+      o.value,
+    ])
+  }
+
+  it('files a measure at the time it is recorded, however long the screen stayed open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-04T10:00:20') })
+    await show()
+    type(/Dilatation/, '4')
+    add()
+    expect(await screen.findByText(S.delivery.partogramSaved)).toBeInTheDocument()
+
+    vi.setSystemTime(new Date('2026-07-04T11:00:20'))
+    type(/Dilatation/, '6')
+    add()
+    await vi.waitFor(async () => {
+      expect(await recorded()).toEqual([
+        ['2026-07-04T10:00:00', 4],
+        ['2026-07-04T11:00:00', 6],
+      ])
+    })
+  })
+
+  it('keeps the time that was typed, and refuses one that has not come', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-04T10:00:20') })
+    await show()
+    type(/Dilatation/, '4')
+    const when = screen.getByLabelText(new RegExp(S.delivery.partogramWhen))
+    fireEvent.change(when, { target: { value: '2026-07-04T10:01' } })
+    add()
+    expect(await screen.findByText(/ne peut pas dépasser/)).toBeInTheDocument()
+    expect(await recorded()).toEqual([])
+
+    fireEvent.change(when, { target: { value: '2026-07-04T09:15' } })
+    add()
+    await vi.waitFor(async () => expect(await recorded()).toEqual([['2026-07-04T09:15:00', 4]]))
+  })
+
+  it.each([
+    [/Dilatation/, '11'],
+    [/Descente/, '6'],
+    [/Contractions par/, '-3'],
+  ])('refuses what the scale of %s does not have', async (name, value) => {
+    await show()
+    type(name, value)
+    add()
+    expect(screen.getByRole('textbox', { name })).toBeInvalid()
+    expect(await recorded()).toEqual([])
+  })
+
+  it('asks before recording a fetal heart rate with a digit missing', async () => {
+    await show()
+    type(/Rythme cardiaque/, '14')
+    expect(screen.getByText(/50–240/)).toBeInTheDocument()
+    add()
+    expect(await screen.findByText(S.encounter.plausibilityConfirm)).toBeInTheDocument()
+    expect(await recorded()).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: S.common.confirm }))
+    await vi.waitFor(async () => expect((await recorded()).map(([, v]) => v)).toEqual([14]))
   })
 
   it('refuses to save when every field is empty', async () => {

@@ -44,6 +44,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- The time of a partogram measure follows the clock until someone types one, and cannot be in the future.
+  It used to stay at the last measure recorded: with the screen left open, the next one was filed at that
+  time, and the table showed it in place of the first. Measures taken at the same time are now all shown,
+  those already recorded included.
+- The partogram refuses a dilation outside 0 to 10 cm, a descent outside 0 to 5, and a negative number,
+  and asks for confirmation of a fetal heart rate outside 50 to 240, as a visit does.
 - A visit opens its fields once the band above them shows the patient's allergies and problems. The band
   used to arrive after the form and move the page: a list of diagnoses just opened closed again, and
   what was typed in it was lost.
