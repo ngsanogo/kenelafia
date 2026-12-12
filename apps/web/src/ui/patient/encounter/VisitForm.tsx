@@ -51,7 +51,7 @@ import {
 import { ConcurrentMeasuresBanner } from '@/ui/patient/ConcurrentMeasuresBanner'
 import {
   EncounterClosedError,
-  findFormResponse,
+  openFormResponse,
   readVisitRecord,
   saveFilledForm,
   saveFormDraft,
@@ -281,7 +281,7 @@ export function VisitForm({
       // A consultation interrupted before its save — power cut, closed tab, flat battery — left its
       // answers as the visit's in-progress response. They win over the recorded facts: they are what
       // the clinician typed last.
-      const draft = await findFormResponse(rt.db, rt.repos, encounter.id, formDef.code)
+      const draft = await openFormResponse(rt.db, rt.repos, encounter.id, formDef.code)
       const resumed = draft?.status === 'in-progress' ? (draft.answers ?? {}) : {}
       // The history given when the pregnancy was opened (G/P…) fills the CPN's own questions until a
       // visit has answered them; what earlier visits and this one recorded wins over it.
@@ -418,11 +418,8 @@ export function VisitForm({
     if (!pending) return
     pendingDraft.current = null
     try {
-      const current = await rt.repos.encounters.get(liveEncounter.id)
-      if (!current || current.status !== 'in-progress') {
-        if (current) applyClosedEncounter(current)
-        return
-      }
+      // Asked for before anything else is awaited: a form opened on this visit right after this one
+      // is left waits for the write (`openFormResponse`).
       const saved = await saveFormDraft(
         rt.db,
         rt.repos,
@@ -447,20 +444,13 @@ export function VisitForm({
         // Nothing typed since: leaving the page would lose nothing, so it need not ask.
         if (!pendingDraft.current) setDirty(false)
       }
+      // Nothing is written in a visit closed elsewhere: the form closes too.
+      if (!saved) await reloadEncounter()
     } catch (err) {
       // The leave-page warning stays armed (`dirty` is untouched): that is the fallback.
       logFailure('visitForm.draft', err)
     }
-  }, [
-    rt,
-    formDef,
-    patient.id,
-    liveEncounter.id,
-    pregnancyId,
-    session.ctx,
-    setDirty,
-    applyClosedEncounter,
-  ])
+  }, [rt, formDef, patient.id, liveEncounter.id, pregnancyId, session.ctx, setDirty, reloadEncounter])
 
   useEffect(() => {
     if (!loaded || edits === 0 || closed) return

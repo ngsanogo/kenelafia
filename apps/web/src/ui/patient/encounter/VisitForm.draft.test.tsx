@@ -84,6 +84,15 @@ describe('VisitForm — the draft of a consultation being typed (CSL-03 / SA-01)
     expect(await msUntilDraftHolds(66)).toBeLessThan(DRAFT_DELAY_MS)
   })
 
+  it('shows what was typed last when it is reopened before the draft is written', async () => {
+    const first = visit.show()
+    fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '65' } })
+    first.unmount()
+
+    visit.show()
+    expect(await screen.findByLabelText('poids')).toHaveValue('65')
+  })
+
   it('reopens the consultation exactly where it was left', async () => {
     const first = visit.show()
     fireEvent.change(await screen.findByLabelText('poids'), { target: { value: '65' } })

@@ -10,6 +10,7 @@ import { focusSettingsSection } from '../settings/SettingsView'
 import { CashDeskCard } from '../home/CashDeskCard'
 import { seedDefaultTariffs, createInvoice, recordFullCashPayment } from '@/repo/billing'
 import { createAppointment } from '@/repo/appointments'
+import { todayLocalIso } from '@/core/clock'
 import { SIGN_IN_SCOPE } from '@/auth/readGuard'
 import { authenticate } from '@/auth/session'
 import { fmt, S } from '@/i18n'
@@ -500,5 +501,57 @@ describe('Workspace — modular shell (step 1.1)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('Workspace — asking for the screen already shown', () => {
+  async function onPatients() {
+    const { rt, site, session } = await setup('Physician')
+    const person = (family: string, given: string) =>
+      rt.repos.patients.create(
+        {
+          family,
+          given: [given],
+          gender: 'female',
+          birthDate: '1990-01-01',
+          birthDatePrecision: 'day',
+          birthDateEstimated: false,
+        },
+        session.ctx,
+      )
+    const awa = await person('Diallo', 'Awa')
+    const fanta = await person('Keita', 'Fanta')
+    rt.patientIndex.replaceAll([awa, fanta])
+    await createAppointment(
+      rt.db,
+      rt.repos,
+      { patientId: awa.id, programId: 'vitals', scheduledStart: `${todayLocalIso()}T09:00:00` },
+      session.ctx,
+    )
+    render(<Workspace rt={rt} site={site} session={session} storage={null} onLogout={() => {}} />)
+    await findHome()
+    // Opened from the day, Awa is the patient the shell keeps at hand.
+    fireEvent.click((await screen.findAllByRole('button', { name: /Diallo Awa/ }))[0])
+    await chartOf('Diallo Awa')
+  }
+  const chartOf = (name: string) => screen.findByRole('heading', { level: 1, name })
+  const menu = () => screen.getByRole('button', { name: /^Patients/ })
+
+  it('comes back to the list from an open chart', async () => {
+    await onPatients()
+    fireEvent.click(menu())
+    expect(await screen.findByRole('searchbox')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Diallo Awa' })).toBeNull()
+  })
+
+  it('opens the patient at hand though another chart is on screen', async () => {
+    await onPatients()
+    fireEvent.click(screen.getByRole('button', { name: S.patient.listTitle }))
+    fireEvent.click(await screen.findByRole('button', { name: /Keita Fanta/ }))
+    await chartOf('Keita Fanta')
+
+    fireEvent.click(screen.getByRole('button', { name: /Diallo Awa/ }))
+    expect(await chartOf('Diallo Awa')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Keita Fanta' })).toBeNull()
   })
 })
