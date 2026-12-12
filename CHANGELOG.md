@@ -25,6 +25,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
   used to fall back on the first item of the shelf, a different medicine.
 - Someone who may dispense but not prescribe can hand over a prescription. The stock used to leave the
   shelf and the screen then reported a failure, so a second try could take it out twice.
+- On a desk-sized screen the band that names the patient sticks to the top of the page. It kept room
+  for a bar that is only there on a tablet or a phone, and covered the title below it.
 
 ## [0.1.0] - 2026-12-11
 

@@ -25,7 +25,8 @@ interface NavEntry {
  * The workspace's bar below a desk-sized screen (Register direction): the facility at the
  * left, the modules as text links, the person and the way out at the right. 56 px high and sticky,
  * so the patient identity band can stick right under it (`top-14`). On a desk-sized screen the side
- * column (SideNav) carries all of this and the workspace draws no bar.
+ * column (SideNav) carries all of this, the workspace draws no bar, and the band sticks to the edge
+ * of the page (`lg:top-0`, the same 64rem).
  *
  * The links are the modules this person may open (registry ∩ entitlement ∩ RBAC, decided by the
  * caller); the bar only draws them. When they do not all fit — a phone, a tablet, a facility with

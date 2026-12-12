@@ -33,7 +33,7 @@ export function PatientIdentityBanner({
   return (
     <section
       aria-label={S.patient.identityBand}
-      className={`border-b border-line bg-page py-4 ${sticky ? 'sticky top-14 z-20' : ''}`}
+      className={`border-b border-line bg-page py-4 ${sticky ? 'sticky top-14 z-20 lg:top-0' : ''}`}
     >
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1">
