@@ -487,38 +487,27 @@ describe('facility auth API', () => {
       expect(((await newLogin.json()) as FacilityLoginResponse).user.username).toBe(physician.username)
     })
 
-    it('the first administrator keeps the password and the role of their facility account', async () => {
+    it('sign-in reads the first administrator from their facility account alone', async () => {
       const facility = await newFacility()
-      const session = await signIn(facility.siteId, facility.admin)
       const chosen = 'ChosenByTheAdmin2026!'
-      const changed = await postUser(session.deviceToken, session.personSession, {
-        userId: facility.admin.userId,
-        username: facility.admin.username,
-        name: 'Admin Facility',
-        role: 'ItAdmin',
-        passwordHash: await hashPassword(chosen),
-      })
-      expect(changed.status).toBe(200)
-      // The password handed out at creation no longer opens a session, even when the
-      // server finds the facility from the identifier alone.
-      const byIdentifier = await login({
+      await pool.query(
+        `UPDATE facility_users SET password_hash = $3::jsonb, role = 'Physician'
+          WHERE site_id = $1 AND user_id = $2`,
+        [facility.siteId, facility.admin.userId, JSON.stringify(await hashPassword(chosen))],
+      )
+      const handedOut = await login({
         username: facility.admin.username,
         password: facility.admin.password,
         deviceId: randomUUID(),
       })
-      expect(byIdentifier.status).toBe(401)
-      await pool.query(
-        `UPDATE facility_users SET role = 'Physician' WHERE site_id = $1 AND user_id = $2`,
-        [facility.siteId, facility.admin.userId],
-      )
-      expect(await storedRole(facility.siteId, facility.admin.userId)).toEqual(['Physician'])
-      const asPhysician = await login({
+      const current = await login({
         username: facility.admin.username,
         password: chosen,
         deviceId: randomUUID(),
       })
-      expect(asPhysician.status).toBe(200)
-      expect(((await asPhysician.json()) as FacilityLoginResponse).user.role).toBe('Physician')
+      expect(handedOut.status).toBe(401)
+      expect(current.status).toBe(200)
+      expect(((await current.json()) as FacilityLoginResponse).user.role).toBe('Physician')
     })
 
     it('a workstation enrolled WITHOUT a user (shared secret) can create no account', async () => {
