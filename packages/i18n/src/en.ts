@@ -3923,6 +3923,7 @@ export const billing: Strings['billing'] = {
   recentInvoices: 'Recent invoices',
   unbilledTitle: 'Dispensing to bill',
   unbilledQty: 'Qty',
+  unbilledPrescriptionCancelled: 'prescription cancelled after it was handed over',
   unbilledBillError: 'Cannot issue the invoice (missing tariff or already billed).',
   cashQueueTitle: 'Cash desk queue',
   cashQueueHint:
