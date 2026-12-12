@@ -367,6 +367,31 @@ describe('field-level authorization — separation of duties on privileged trans
   })
 })
 
+describe('the mark of a sensitive visit', () => {
+  const visit = (patch: Record<string, unknown>) => ({ entityType: 'Encounter' as const, patch })
+  const withdrawn = { grant: [], revoke: ['clinical:read:sensitive' as const] }
+  const by = (patch: Record<string, unknown>, held: Record<string, unknown> | null) =>
+    forbiddenFieldTransition('Nurse', visit(patch), held, 'nurse', withdrawn)
+
+  it('is put by anyone who writes the visit, and lifted by someone who may open it', () => {
+    expect(by({ sensitive: true }, { sensitive: false })).toBeNull()
+    expect(by({ sensitive: false }, { sensitive: true })).toBe('clinical:read:sensitive')
+    expect(by({ sensitive: null }, { sensitive: true })).toBe('clinical:read:sensitive')
+    expect(
+      forbiddenFieldTransition('Nurse', visit({ sensitive: false }), { sensitive: true }),
+    ).toBeNull()
+  })
+
+  it('asks nothing of a visit that carries no mark, nor of another field', () => {
+    expect(by({ sensitive: false }, { sensitive: undefined })).toBeNull()
+    expect(by({ status: 'finished' }, { sensitive: true })).toBeNull()
+  })
+
+  it('is kept when the held value is not known', () => {
+    expect(by({ sensitive: false }, null)).toBe('clinical:read:sensitive')
+  })
+})
+
 describe('canReadEntity — closes the critical hole (low-privilege role pulling PHI)', () => {
   it('lets clinical staff read the clinical record', () => {
     expect(canReadEntity('Physician', 'Patient')).toBe(true)

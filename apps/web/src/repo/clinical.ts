@@ -147,7 +147,9 @@ export async function cancelEncounter(
 
 /**
  * Marks a visit as sensitive (`true`) or clears the mark (`false`). The flag is a clearKey so the
- * read gate and the till can see it without the DEK. RBAC `clinical:write`.
+ * read gate and the till can see it without the DEK. RBAC `clinical:write`, and
+ * `clinical:read:sensitive` to clear it, as on the server (`PRIVILEGED_FIELD_RULES`): clearing the
+ * mark opens the visit to everyone else.
  */
 export async function markEncounterSensitive(
   _db: KenelafiaDB,
@@ -157,6 +159,7 @@ export async function markEncounterSensitive(
   ctx: WriteContext,
 ): Promise<Encounter> {
   assertPermissionForContext(ctx, 'clinical:write')
+  if (!sensitive) assertPermissionForContext(ctx, 'clinical:read:sensitive')
   return repos.encounters.update(encounterId, { sensitive }, ctx)
 }
 

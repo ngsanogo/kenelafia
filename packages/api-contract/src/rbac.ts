@@ -656,6 +656,7 @@ const isTombstoned = (deletedAt: unknown): boolean => deletedAt != null
 /** Absent and null say the same of an optional field: there is none. */
 const orNone = (value: unknown): unknown => value ?? null
 const isDeletedFlag = (del: unknown): boolean => del === 1
+const isMarked = (sensitive: unknown): boolean => sensitive === true
 /** The rename `reconcileUsernames` writes on a twin record: decided by the login and the id alone. */
 const isTwinRename = (held: unknown, next: unknown, entityId: string | undefined): boolean =>
   typeof held === 'string' && entityId !== undefined && next === disambiguateUsername(held, entityId)
@@ -679,6 +680,16 @@ export const PRIVILEGED_FIELD_RULES: readonly PrivilegedFieldRule[] = [
   // (sealedCleartext.ts), so a crafted push that forges a reversal without the elevated permission
   // is parked `forbidden_field`. Ordinary collections (`direction: 'in'`) stay on `billing:manage`.
   { entity: 'Payment', field: 'direction', whenValueIn: ['reversal'], permission: 'billing:reverse' },
+  // The mark of a sensitive visit: anyone who writes the visit may put it, and only someone who may
+  // open a sensitive visit may lift it. Lifting it is what opens the visit to everyone else.
+  {
+    entity: 'Encounter',
+    field: 'sensitive',
+    whenChanged: true,
+    meaning: isMarked,
+    exceptWhen: (_held, next) => isMarked(next),
+    permission: 'clinical:read:sensitive',
+  },
   // Account role: granting or changing a job is the administrator act (`user:manage`), the
   // same permission `POST /facility/users` and `UserPolicy` require. `User` has no entity-level gate
   // (a person edits their own name), so without this rule any role could push its own `User` with

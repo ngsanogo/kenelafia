@@ -113,8 +113,11 @@ describe('a person’s exceptions (PostgreSQL integration)', () => {
     const policy = (about: string, version: number, fields: Record<string, unknown>) =>
       write('UserPolicy', about, { userId: about, grant: [], revoke: [], ...fields }, version)
 
+    const visit = (id: string, version: number, fields: Record<string, unknown>) =>
+      write('Encounter', id, fields, version)
+
     await push(write('User', userId, { name: role, role, username: `wire-${userId.slice(-6)}` }))
-    return { userId, push, request, payment, policy, saveAccount }
+    return { userId, push, request, payment, policy, saveAccount, visit }
   }
 
   it('takes in what a person given the till collects, until the exception is lifted', async () => {
@@ -178,6 +181,24 @@ describe('a person’s exceptions (PostgreSQL integration)', () => {
     // Their own account stays theirs, at the role they hold.
     expect(await other.saveAccount(other.userId, 'Physician')).toBe('auth.role_change_forbidden')
     expect(await other.saveAccount(other.userId, 'ItAdmin')).toBe('saved')
+  })
+
+  it('keeps a visit sensitive for whoever may not open sensitive visits', async () => {
+    const [admin, doctor, nurse] = [await join('ItAdmin'), await join('Physician'), await join('Nurse')]
+    await admin.push(admin.policy(nurse.userId, 1, { revoke: ['clinical:read:sensitive'] }))
+    const id = randomUUID()
+    const opened = {
+      patientId: randomUUID(),
+      type: { text: 'Consultation générale' },
+      status: 'in-progress',
+      periodStart: '2026-10-06T10:00:00Z',
+      sensitive: false,
+    }
+    expect(await nurse.push(nurse.visit(id, 1, opened))).toBe('applied')
+    expect(await nurse.push(nurse.visit(id, 2, { sensitive: true }))).toBe('applied')
+    expect(await nurse.push(nurse.visit(id, 3, { sensitive: false }))).toBe('forbidden_field')
+    expect(await nurse.push(nurse.visit(id, 3, { status: 'finished' }))).toBe('applied')
+    expect(await doctor.push(doctor.visit(id, 4, { sensitive: false }))).toBe('applied')
   })
 
   it('stops with the module, and judges the replay by the exceptions of the moment', async () => {

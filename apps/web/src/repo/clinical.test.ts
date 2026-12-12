@@ -6,6 +6,7 @@ import { SessionKeyProvider } from './keyProvider'
 import { generateDek, importDek } from '@/core/keyvault'
 import type { WriteContext } from './repository'
 import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
+import { ForbiddenError } from '@kenelafia/api-contract'
 import { nowIso } from '@/core/clock'
 import {
   openPregnancy,
@@ -30,6 +31,7 @@ import {
   withoutSuperseded,
   lastKnownWeightKg,
   finishEncounter,
+  markEncounterSensitive,
 } from './clinical'
 import { readVisitRecord } from './formResponse'
 import { lastFinishedVisit } from './patientSummary'
@@ -156,6 +158,24 @@ describe('Encounter & Observation — append-only', () => {
     )
     expect(enc.gestationalAgeDays).toBe(90) // 2026-01-01 → 2026-04-01
     expect(enc.type.text).toBe('1re CPN')
+  })
+
+  it('lets whoever writes a visit mark it sensitive, and only who may open it lift the mark', async () => {
+    const { id } = await startEncounter(
+      db,
+      repos,
+      { patientId, typeCode: 'MG', typeLabel: 'Consultation', at: '2026-04-01' },
+      ctx,
+    )
+    const withdrawn: WriteContext = {
+      ...ctx,
+      role: 'Nurse',
+      permissionOverrides: { revoke: ['clinical:read:sensitive'] },
+    }
+    expect((await markEncounterSensitive(db, repos, id, true, withdrawn)).sensitive).toBe(true)
+    await expect(markEncounterSensitive(db, repos, id, false, withdrawn)).rejects.toThrow(ForbiddenError)
+    expect((await repos.encounters.get(id))?.sensitive).toBe(true)
+    expect((await markEncounterSensitive(db, repos, id, false, ctx)).sensitive).toBe(false)
   })
 
   it('attributes the visit to the acting clinician as the primary performer', async () => {
