@@ -76,6 +76,12 @@ jobs:
             fi
           fi
           echo "sha=$sha" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+          persist-credentials: false
+      # The same definition as `publish`: one that does not read fails here, not after the suites.
+      - run: docker buildx bake --file docker-bake.hcl --print
 
   smoke:
     needs: plan
@@ -149,7 +155,9 @@ jobs:
         env:
           APP_VERSION: ${{ inputs.version_tag || format('sha-{0}', needs.plan.outputs.sha) }}
         run: |
-          docker buildx bake --metadata-file "$RUNNER_TEMP/meta.json"
+          # Named: left to itself, bake also reads docker-compose.yml, which asks for the
+          # production settings this job must not hold.
+          docker buildx bake --file docker-bake.hcl --metadata-file "$RUNNER_TEMP/meta.json"
           jq -r 'to_entries[] | "\(.key)=\(.value["containerimage.digest"])"' "$RUNNER_TEMP/meta.json" \
             | tee "$RUNNER_TEMP/digests.txt"
 
