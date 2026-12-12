@@ -275,6 +275,8 @@ describe('BookingAttachPanel', () => {
       family: 'Traoré',
       given: ['Fanta'],
       birthDate: '2021-03-02',
+      birthDatePrecision: 'day',
+      gender: undefined,
       phone: undefined,
     })
   })

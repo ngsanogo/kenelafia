@@ -58,6 +58,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
   record number; a second surname or given name is found too. When nobody has them all, the list says so
   and shows the closest names. Booking, the waiting list and billing show the sex, the age and the
   record number beside each name, and say when other records match.
+- Two people who share a surname and a year of birth are no longer taken for one. Registering someone
+  proposed most of those who bear the same surname, twins and sisters as a "very strong match", and an
+  import left them out as already known: importing again a file taken in with an earlier version brings
+  them in. The given name now counts as much as the surname, the full birth date and
+  the sex speak for or against, and each proposal says on what the two records agree and differ. An
+  import leaves a line out only when a record says the same on every point.
 - A request for a copy or an erasure, filed from the patient's account, covers every record the facility
   keeps for that person. It covered one of them only. Requests already closed are worth reading again.
 - The time of a partogram measure follows the clock until someone types one, and cannot be in the future.

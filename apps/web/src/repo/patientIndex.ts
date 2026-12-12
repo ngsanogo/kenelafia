@@ -16,10 +16,9 @@ import type { KeyProvider } from './keyProvider'
  * does not need this index and stays in `patients.ts`.
  */
 
-export interface DuplicateQuery {
+export interface DuplicateQuery extends Pick<MatchInput, 'birthDate' | 'birthDatePrecision' | 'gender'> {
   family: string
   given: string[]
-  birthDate?: string
   phone?: string
   excludeId?: string // excludes the record being edited from its own detection
 }
@@ -47,12 +46,6 @@ const NOBODY: PatientSearch = { patients: [], closest: false, more: false }
 const SEARCH_LIMIT = 50
 
 export { SEARCH_LIMIT }
-
-function birthYearOf(birthDate?: string): number | undefined {
-  if (!birthDate) return undefined
-  const y = Number.parseInt(birthDate.slice(0, 4), 10)
-  return Number.isFinite(y) ? y : undefined
-}
 
 /** Sort by update recency (most recent first), deterministic. */
 function byRecent(a: Patient, b: Patient): number {
@@ -191,17 +184,20 @@ export class PatientIndex {
 
   /**
    * Proposes active records resembling the candidate, sorted by descending score. The pool is built
-   * by affinity (same phonetic family key, a shared phonetic token, or same phone) then scored.
+   * by affinity (a surname that sounds like either name typed, or the same phone) then scored.
    */
   findDuplicates(q: DuplicateQuery): DuplicateCandidate[] {
     const phonetic = phoneticKeyFr(q.family)
-    const tokens = new Set(phoneticTokens(q.family))
+    const tokens = new Set(phoneticTokens(q.family, ...q.given))
     const phoneDigits = q.phone ? nationalPhone(q.phone) : ''
 
     const input: MatchInput = {
       familyNormalized: normalizeName(q.family),
       givenNormalized: normalizeName(q.given.join(' ')),
-      birthYear: birthYearOf(q.birthDate),
+      given: q.given,
+      birthDate: q.birthDate,
+      birthDatePrecision: q.birthDatePrecision,
+      gender: q.gender,
       phoneDigits: phoneDigits || undefined,
     }
 
@@ -213,12 +209,7 @@ export class PatientIndex {
         (tokens.size > 0 && (p.phoneticTokens ?? []).some((t) => tokens.has(t))) ||
         (phoneDigits !== '' && p.phoneDigits === phoneDigits)
       if (!inPool) continue
-      const match = scoreMatch(input, {
-        familyNormalized: p.familyNormalized,
-        givenNormalized: p.givenNormalized,
-        birthYear: p.birthYear,
-        phoneDigits: p.phoneDigits,
-      })
+      const match = scoreMatch(input, p)
       if (match.level) out.push({ patient: p, match })
     }
     out.sort((a, b) => b.match.score - a.match.score)

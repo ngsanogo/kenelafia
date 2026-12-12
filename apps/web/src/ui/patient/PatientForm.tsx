@@ -209,6 +209,8 @@ export function PatientForm({
           family,
           given: givenList(),
           birthDate: bd.value.birthDate,
+          birthDatePrecision: bd.value.birthDatePrecision,
+          gender,
           phone,
         })
         if (dups.length > 0) {

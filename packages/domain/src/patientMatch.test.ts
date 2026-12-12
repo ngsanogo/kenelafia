@@ -3,141 +3,185 @@ import { scoreMatch, MATCH_EXACT, MATCH_LIKELY, type MatchInput } from './patien
 import { nationalPhone, normalizeName } from '@kenelafia/core/phonetics'
 
 /** Builds a match input from raw fields, the way the repository does. */
-function person(family: string, given: string, birthYear?: number, phone?: string): MatchInput {
-  return {
-    familyNormalized: normalizeName(family),
-    givenNormalized: normalizeName(given),
-    birthYear,
-    phoneDigits: phone ? nationalPhone(phone) : undefined,
-  }
+function person(family: string, given: string, over: Partial<MatchInput> = {}): MatchInput {
+  return { familyNormalized: normalizeName(family), givenNormalized: normalizeName(given), ...over }
 }
+const bornIn = (year: number): Partial<MatchInput> => ({
+  birthDate: `${year}-07-01`,
+  birthDatePrecision: 'year',
+})
+const bornOn = (birthDate: string): Partial<MatchInput> => ({ birthDate, birthDatePrecision: 'day' })
+const aged = (year: number): Partial<MatchInput> => ({
+  birthDate: `${year}-03-11`,
+  birthDatePrecision: 'estimated-age',
+})
+// A number nobody holds: none of Mali's plan begins with 0. One zero, not two: typed bare, 00
+// would read as the access prefix.
+const phone = (typed: string): Partial<MatchInput> => ({ phoneDigits: nationalPhone(typed) })
 
-describe('scoreMatch — matching compound / particle names', () => {
-  it('accents ignored: Traoré ≡ Traore (certain duplicate)', () => {
-    const r = scoreMatch(person('Traoré', 'Awa', 1994), person('Traore', 'Awa', 1994))
-    expect(r.score).toBeGreaterThanOrEqual(MATCH_EXACT)
-    expect(r.level).toBe('exact')
-    expect(r.reasons).toContain('identicalFamily')
-    expect(r.reasons).toContain('sameBirthYear')
+describe('scoreMatch — two people are not one', () => {
+  it.each([
+    ['twins, born the same day', person('Traoré', 'Adama', bornOn('2024-02-03')), 'Awa'],
+    ['two women of one year', person('Traoré', 'Aminata', bornIn(1990)), 'Awa'],
+    ['two men of one year', person('Traoré', 'Moussa', bornIn(1990)), 'Modibo'],
+    ['nothing but a surname', person('Traoré', 'Fousseyni'), 'Lassana'],
+  ])('%s, who share a common surname', (_case, one, given) => {
+    const other = { ...one, givenNormalized: normalizeName(given) }
+
+    expect(scoreMatch(one, other).level).toBeNull()
+    expect(scoreMatch(one, other).reasons).toContain('differentGiven')
   })
 
-  it('near typo: Coulibaly ≈ Coulibali (to be checked)', () => {
-    const r = scoreMatch(person('Coulibaly', 'Moussa', 1988), person('Coulibali', 'Moussa', 1988))
-    expect(r.level).toBe('exact')
+  it('newborn twins who have a number for a name', () => {
+    const born = bornOn('2026-02-03')
+    const twin = (n: number) => person('Traoré', `Jumeau ${n}`, { ...born, given: [`Jumeau ${n}`] })
+
+    expect(scoreMatch(twin(1), twin(2)).level).toBeNull()
+    expect(scoreMatch(twin(1), twin(2)).reasons).toContain('differentGiven')
+    expect(scoreMatch(twin(1), twin(1)).level).toBe('exact')
+    // One form without the number says nothing against.
+    expect(scoreMatch(twin(1), person('Traoré', 'Jumeau', born)).level).toBe('exact')
   })
 
-  it('the same phone number strengthens the score', () => {
-    // A number nobody holds: none of Mali's plan begins with 0. One zero, not two: typed bare, 00
-    // would read as the access prefix.
-    const withPhone = scoreMatch(
-      person('Diallo', 'Aïssata', 1990, '+223 06 11 22 33'),
-      person('Diallo', 'Aissata', 1990, '06 11 22 33'),
+  it('one given name and two surnames', () => {
+    const r = scoreMatch(
+      person('Diarra', 'Moussa', bornIn(1990)),
+      person('Diallo', 'Moussa', bornIn(1990)),
     )
-    const withoutPhone = scoreMatch(person('Diallo', 'Aïssata', 1990), person('Diallo', 'Aissata', 1990))
-    expect(withPhone.score).toBeGreaterThanOrEqual(withoutPhone.score)
-    expect(withPhone.reasons).toContain('samePhone')
-  })
-
-  it('a very different birth year rules out a homonym', () => {
-    const same = scoreMatch(person('Konaté', 'Fatoumata', 1985), person('Konaté', 'Fatoumata', 1985))
-    const far = scoreMatch(person('Konaté', 'Fatoumata', 1985), person('Konaté', 'Fatoumata', 1962))
-    expect(same.level).toBe('exact')
-    expect(far.score).toBeLessThan(same.score)
-    expect(far.reasons).toContain('differentBirthYear')
-  })
-
-  it('distinct names stay below the floor (no false duplicate)', () => {
-    const r = scoreMatch(person('Traoré', 'Awa', 1994), person('Ndiaye', 'Ousmane', 1970))
     expect(r.level).toBeNull()
+  })
+
+  it('namesakes born years apart', () => {
+    const r = scoreMatch(
+      person('Konaté', 'Fatoumata', bornIn(1985)),
+      person('Konaté', 'Fatoumata', bornIn(1962)),
+    )
+    expect(r.level).toBeNull()
+    expect(r.reasons).toContain('differentBirthYear')
+  })
+
+  it('distinct names', () => {
+    const r = scoreMatch(person('Traoré', 'Awa', bornIn(1994)), person('Ndiaye', 'Ousmane'))
     expect(r.score).toBeLessThan(MATCH_LIKELY)
   })
+})
 
-  it('symmetric score', () => {
-    const a = person('Sangaré', 'Mariam', 1992, '+223 00 70 00 00')
-    const b = person('Sangare', 'Maryam', 1993)
-    expect(scoreMatch(a, b).score).toBe(scoreMatch(b, a).score)
+describe('scoreMatch — one person written twice', () => {
+  it.each([
+    ['without the accent', person('Traoré', 'Awa'), person('Traore', 'Awa')],
+    ['given names in another order', person('Traoré', 'Awa Fati'), person('Traoré', 'Fati Awa')],
+    ['surnames in another order', person('Ba Diallo', 'Aminata'), person('Diallo Ba', 'Aminata')],
+    ['surname and given name swapped', person('Traoré', 'Awa'), person('Awa', 'Traoré')],
+  ])('%s: a very strong match once the birth year agrees, to check without it', (_case, a, b) => {
+    expect(scoreMatch(a, b).level).toBe('likely')
+
+    const corroborated = scoreMatch({ ...a, ...bornIn(1994) }, { ...b, ...bornIn(1994) })
+    expect(corroborated.score).toBeGreaterThanOrEqual(MATCH_EXACT)
+    expect(corroborated.level).toBe('exact')
   })
 
-  it('given-name order does not matter: "Awa Fatoumata" ≡ "Fatoumata Awa"', () => {
-    const r = scoreMatch(
-      person('Traoré', 'Awa Fatoumata', 1994),
-      person('Traoré', 'Fatoumata Awa', 1994),
-    )
-    expect(r.level).toBe('exact')
-    expect(r.reasons).toContain('identicalGivenReordered')
+  it.each([
+    ['a letter off', person('Coulibaly', 'Moussa'), person('Coulibali', 'Moussa')],
+    ['another initial', person('Coulibaly', 'Moussa'), person('Koulibaly', 'Moussa')],
+    ['another form of the given name', person('Traoré', 'Mamadou'), person('Traoré', 'Mahamadou')],
+    ['a second given name left out', person('Traoré', 'Awa Fati'), person('Traoré', 'Awa')],
+    ['a particle left out', person('Ba Diallo', 'Aminata'), person('Diallo', 'Aminata')],
+  ])('%s: to check', (_case, a, b) => {
+    expect(scoreMatch({ ...a, ...bornIn(1988) }, { ...b, ...bornIn(1988) }).level).toBe('likely')
   })
 
-  it('compound name with a particle: "Ba Diallo" ≡ "Diallo Ba"', () => {
-    const r = scoreMatch(person('Ba Diallo', 'Aminata', 1990), person('Diallo Ba', 'Aminata', 1990))
-    expect(r.level).toBe('exact')
-    expect(r.reasons).toContain('identicalFamilyReordered')
-  })
+  it('another given name is still shown when the day of birth and the phone agree', () => {
+    const shared = { ...bornOn('1990-05-02'), ...phone('06 11 22 33') }
+    const r = scoreMatch(person('Keïta', 'Fanta', shared), person('Keïta', 'Djénéba', shared))
 
-  it('symmetric score even with reordered names', () => {
-    const a = person('Ba Diallo', 'Awa', 1994)
-    const b = person('Diallo Ba', 'Awa', 1994)
-    expect(scoreMatch(a, b).score).toBe(scoreMatch(b, a).score)
+    expect(r.level).toBe('likely')
+    expect(r.reasons).toEqual(['identicalFamily', 'differentGiven', 'samePhone', 'sameBirthDate'])
   })
 })
 
 describe('scoreMatch — what corroborates or rules out a duplicate', () => {
-  // Unrelated names: each bonus/penalty shows whole.
-  const keita = (birthYear?: number, phone?: string) => person('Keita', 'Awa', birthYear, phone)
-  const konate = (birthYear?: number, phone?: string) => person('Konaté', 'Bintou', birthYear, phone)
-  const base = scoreMatch(keita(), konate())
+  const awa = (over: Partial<MatchInput> = {}) => person('Traoré', 'Awa', over)
+  const base = scoreMatch(awa(), awa())
 
   it.each([
-    { gap: 0, delta: 8, reasons: ['sameBirthYear'] },
-    { gap: 1, delta: 2, reasons: [] },
-    { gap: 2, delta: 0, reasons: [] },
-    { gap: 3, delta: -12, reasons: ['differentBirthYear'] },
-    { gap: 12, delta: -12, reasons: ['differentBirthYear'] },
-  ])('birth years $gap year(s) apart move the score by $delta', ({ gap, delta, reasons }) => {
-    const scored = scoreMatch(keita(1990), konate(1990 + gap))
+    {
+      case: 'the same day',
+      a: bornOn('1990-05-02'),
+      b: bornOn('1990-05-02'),
+      delta: 15,
+      reason: 'sameBirthDate',
+    },
+    {
+      case: 'the same year',
+      a: bornIn(1990),
+      b: bornOn('1990-05-02'),
+      delta: 8,
+      reason: 'sameBirthYear',
+    },
+    {
+      case: 'two days of one year',
+      a: bornOn('1990-05-02'),
+      b: bornOn('1990-11-20'),
+      delta: 0,
+      reason: 'sameBirthYear',
+    },
+    { case: 'two years apart', a: bornIn(1990), b: bornIn(1992), delta: 0, reason: null },
+    {
+      case: 'three years apart',
+      a: bornIn(1990),
+      b: bornIn(1993),
+      delta: -25,
+      reason: 'differentBirthYear',
+    },
+    { case: 'an estimated age, five years off', a: aged(1990), b: bornIn(1995), delta: 0, reason: null },
+    {
+      case: 'an estimated age, six years off',
+      a: aged(1990),
+      b: bornIn(1996),
+      delta: -25,
+      reason: 'differentBirthYear',
+    },
+  ])('$case moves the score by $delta', ({ a, b, delta, reason }) => {
+    const scored = scoreMatch(awa(a), awa(b))
 
     expect(scored.score - base.score).toBe(delta)
-    expect(scored.reasons).toEqual(reasons)
+    expect(scored.reasons.slice(base.reasons.length)).toEqual(reason ? [reason] : [])
   })
 
-  it('a birth year known on one side only changes nothing', () => {
-    expect(scoreMatch(keita(1990), konate())).toEqual(base)
-    expect(scoreMatch(keita(), konate(1990))).toEqual(base)
+  it('a birth date known on one side only changes nothing', () => {
+    expect(scoreMatch(awa(bornIn(1990)), awa())).toEqual(base)
+    expect(scoreMatch(awa(), awa(bornIn(1990)))).toEqual(base)
   })
 
-  it('the same phone number adds 18 points and says so', () => {
-    const scored = scoreMatch(keita(undefined, '+223 07 11 22 33'), konate(undefined, '07 11 22 33'))
+  it('the same phone number adds 10 points and says so', () => {
+    const scored = scoreMatch(awa(phone('+223 07 11 22 33')), awa(phone('07 11 22 33')))
 
-    expect(scored.score - base.score).toBe(18)
-    expect(scored.reasons).toEqual(['samePhone'])
+    expect(scored.score - base.score).toBe(10)
+    expect(scored.reasons).toContain('samePhone')
   })
 
   it.each([
-    { left: '+223 00 11 22 33', right: '+223 00 44 55 66' },
-    { left: '+223 00 11 22 33', right: undefined },
-    { left: undefined, right: '+223 00 11 22 33' },
+    { left: phone('+223 00 11 22 33'), right: phone('+223 00 44 55 66') },
+    { left: phone('+223 00 11 22 33'), right: {} },
+    { left: {}, right: phone('+223 00 11 22 33') },
   ])('a different or missing phone number changes nothing', ({ left, right }) => {
-    expect(scoreMatch(keita(undefined, left), konate(undefined, right))).toEqual(base)
+    expect(scoreMatch(awa(left), awa(right))).toEqual(base)
   })
 
-  it('a corroborated likely duplicate becomes an exact one', () => {
-    const likely = scoreMatch(person('Diallo', 'Moussa'), person('Diallo', 'Mamadou'))
-    const corroborated = scoreMatch(person('Diallo', 'Moussa', 1990), person('Diallo', 'Mamadou', 1990))
+  it('the other sex speaks against, an unknown one does not', () => {
+    const scored = scoreMatch(awa({ gender: 'female' }), awa({ gender: 'male' }))
 
-    expect(likely.level).toBe('likely')
-    expect(corroborated.level).toBe('exact')
+    expect(scored.score - base.score).toBe(-25)
+    expect(scored.reasons).toContain('differentSex')
+    expect(scoreMatch(awa({ gender: 'female' }), awa({ gender: 'unknown' }))).toEqual(base)
   })
 
-  it('never goes above 100, whatever corroborates', () => {
-    const scored = scoreMatch(
-      person('Traoré', 'Awa', 1990, '+223 00 11 22 33'),
-      person('Traoré', 'Awa', 1990, '+223 00 11 22 33'),
-    )
-
-    expect(scored.score).toBe(100)
-  })
-
-  it('never goes below 0, whatever rules out', () => {
-    expect(scoreMatch(person('Zz', 'Qq', 1950), person('Abdoulaye', 'Fatoumata', 2010)).score).toBe(0)
+  it('stays between 0 and 100', () => {
+    const all = { ...bornOn('1990-05-02'), ...phone('+223 00 11 22 33') }
+    expect(scoreMatch(awa(all), awa(all)).score).toBe(100)
+    expect(
+      scoreMatch(person('Zz', 'Qq', bornIn(1950)), person('Abdoulaye', 'Fatoumata', bornIn(2010))).score,
+    ).toBe(0)
   })
 })
 
@@ -160,7 +204,8 @@ describe('scoreMatch — the reasons shown to the person who decides', () => {
       reasons: ['similarFamily', 'identicalGiven'],
     },
     { a: ['Traoré', 'Moussa'], b: ['Traoré', 'Moussah'], reasons: ['identicalFamily', 'similarGiven'] },
-    { a: ['Keita', 'Awa'], b: ['Konaté', 'Bintou'], reasons: [] },
+    { a: ['Traoré', 'Awa'], b: ['Awa', 'Traoré'], reasons: ['swappedNames'] },
+    { a: ['Keita', 'Awa'], b: ['Konaté', 'Bintou'], reasons: ['differentGiven'] },
   ])('$a against $b gives $reasons', ({ a, b, reasons }) => {
     expect(scoreMatch(person(a[0], a[1]), person(b[0], b[1])).reasons).toEqual(reasons)
   })

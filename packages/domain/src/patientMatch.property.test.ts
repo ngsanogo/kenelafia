@@ -13,7 +13,12 @@ const name = fc
 const identity: fc.Arbitrary<MatchInput> = fc.record({
   familyNormalized: name,
   givenNormalized: name,
-  birthYear: fc.option(fc.integer({ min: 1930, max: 2026 }), { nil: undefined }),
+  birthDate: fc.option(
+    fc.constantFrom('1950-05-02', '1990-05-02', '1990-07-01', '1991-07-01', '2020-11-20'),
+    { nil: undefined },
+  ),
+  birthDatePrecision: fc.constantFrom('day', 'month', 'year', 'estimated-age'),
+  gender: fc.constantFrom('male', 'female', 'other', 'unknown'),
   phoneDigits: fc.option(fc.constantFrom('00112233', '00445566', '00998877'), { nil: undefined }),
 })
 

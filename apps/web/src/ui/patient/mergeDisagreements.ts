@@ -1,10 +1,14 @@
 import { S, fmt } from '@/i18n'
 import type { Patient } from '@kenelafia/domain/entities'
+import { normalizeName, onlyDigits } from '@/core/phonetics'
 import { describeCoverage } from './coverageLabels'
 import { birthDateLabel, genderLabel, rhesusLabel } from './patientLabels'
 
 /** « 76 00 11 22 » and « 76001122 » are one number. */
 const bare = (value: string): string => value.replace(/[\s.-]/g, '')
+
+/** « Traoré » and « TRAORE » are one name, « Jumeau 1 » and « Jumeau 2 » are two. */
+const nameKey = (value: string): string => `${normalizeName(value)} ${onlyDigits(value)}`
 
 export interface MergeDisagreement {
   field: string
@@ -32,10 +36,14 @@ export function mergeDisagreements(
   duplicate: Patient,
   currency: string,
 ): MergeDisagreement[] {
-  const said = (p: Patient): [field: string, value: string | undefined][] => {
+  const said = (
+    p: Patient,
+  ): [field: string, value: string | undefined, key?: (value: string) => string][] => {
     const gender = stated(p.gender)
     const rhesus = stated(p.rhesus)
     return [
+      [S.patient.family, p.family, nameKey],
+      [S.patient.given, p.given.join(' '), nameKey],
       [S.patient.gender, gender && genderLabel(gender)],
       [S.patient.birthDate, birthDateLabel(p)],
       [S.patient.deceased, p.deceasedBoolean ? S.common.yes : S.common.no],
@@ -48,9 +56,9 @@ export function mergeDisagreements(
     ]
   }
   const others = said(duplicate)
-  return said(survivor).flatMap(([field, kept], i) => {
+  return said(survivor).flatMap(([field, kept, key = bare], i) => {
     const other = others[i][1]
-    return kept && other && bare(kept) !== bare(other) ? [{ field, kept, other }] : []
+    return kept && other && key(kept) !== key(other) ? [{ field, kept, other }] : []
   })
 }
 
