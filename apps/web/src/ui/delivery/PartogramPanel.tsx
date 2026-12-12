@@ -18,6 +18,7 @@ import type { Delivery, Observation, ObservationValue } from '@kenelafia/domain/
 import { PARTOGRAM_CONCEPTS } from '@/clinical/partogramContent'
 import { conceptLabel, conceptShortLabel } from '@/clinical/conceptNames'
 import { getAnswer, getValueSet } from '@/clinical/registry'
+import { measureText } from '@/clinical/measureText'
 import { nowLocalDateTimeIso } from '@/core/clock'
 import { formatRecordedDateTime } from '@/ui/agenda/agendaFormat'
 import { useLoadable } from '@/ui/common/useLoadable'
@@ -54,7 +55,7 @@ function formatPartogramValue(obs: Observation): string {
     return answer ? conceptLabel(answer) : obs.value
   }
   const unit = obs.unit ? ` ${obs.unit}` : ''
-  return `${String(obs.value)}${unit}`
+  return `${typeof obs.value === 'number' ? measureText(obs.value) : String(obs.value)}${unit}`
 }
 
 /**

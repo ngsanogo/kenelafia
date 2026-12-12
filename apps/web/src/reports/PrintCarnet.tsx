@@ -1,5 +1,6 @@
 import { S, fmt } from '@/i18n'
-import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { formatRecordedDate, formatRecordedDay } from '@/ui/agenda/agendaFormat'
+import { gestationalWeeksLabel } from '@/clinical/measureText'
 import type { CarnetData } from './carnet'
 import { printAndAudit } from './printAudit'
 import { PrintToolbar } from './PrintToolbar'
@@ -44,10 +45,10 @@ export function PrintCarnet({ data, onClose }: { data: CarnetData; onClose: () =
                         key={c.encounterId}
                         className="border border-[#d3d6cf] bg-[#f6f6f2] p-1 text-center font-medium"
                       >
-                        <div>{c.date.slice(5)}</div>
-                        {c.gaLabel ? (
+                        <div>{formatRecordedDay(c.date)}</div>
+                        {c.gaDays != null ? (
                           <div className="text-xs font-normal text-[#5c635e]">
-                            {c.gaLabel.split(' + ')[0]}
+                            {gestationalWeeksLabel(c.gaDays)}
                           </div>
                         ) : null}
                       </th>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Encounter, Observation } from '@kenelafia/domain/entities'
 import { conceptToCodeable } from './registry'
 import { buildFlowsheet } from './flowsheet'
+import { S } from '@/i18n'
 
 /**
  * Direct coverage of the flowsheet matrix: column order, row order, the gestational age on each
@@ -101,6 +102,16 @@ describe('buildFlowsheet — rows are concepts', () => {
       observation('o2', 'e1', 'poids', 60),
     ])
     expect(sheet.rows.map((r) => r.conceptCode)).toEqual(['poids', 'ta-systolique'])
+  })
+
+  it('writes a measure and a yes or no as the interface does', () => {
+    const sheet = buildFlowsheet(encounters, [
+      observation('o1', 'e1', 'poids', 62.5),
+      observation('o2', 'e1', 'reference-evacuation', true),
+    ])
+    const shown = new Map(sheet.rows.map((r) => [r.conceptCode, r.cells[0]]))
+    expect(shown.get('poids')).toEqual({ display: '62,5', numeric: 62.5 })
+    expect(shown.get('reference-evacuation')?.display).toBe(S.common.yes)
   })
 
   it('aligns each cell with its visit and leaves a gap where nothing was measured', () => {

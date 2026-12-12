@@ -96,6 +96,7 @@ describe('buildConsultationReport — what a printed general consultation says',
     given: ['Modibo'],
     gender: 'male',
     birthDate: '1980-06-30',
+    birthDatePrecision: 'day',
   } as unknown as Patient
   const visit = {
     id: 'enc-mg',
@@ -122,6 +123,15 @@ describe('buildConsultationReport — what a printed general consultation says',
     expect(report().patientHeading).toBe('Patient')
     const woman = buildConsultationReport({ ...input, patient: { ...man, gender: 'female' } })
     expect(woman.patientHeading).toBe('Patiente')
+  })
+
+  it('prints a birth date known by its year alone as that year, never as a day nobody gave', () => {
+    const known = { birthDate: '1980-07-01', birthDatePrecision: 'year', birthDateRaw: '1980' }
+    const d = buildConsultationReport({
+      ...input,
+      patient: { ...man, ...known, birthDateEstimated: true } as Patient,
+    })
+    expect(d.identity.find((f) => f.label === S.patient.birthDate)?.value).toBe('1980 (~46 ans)')
   })
 
   it('writes dates the French way, not as ISO strings', () => {

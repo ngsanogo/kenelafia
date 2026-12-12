@@ -15,14 +15,14 @@ import { validateContentPack } from './registry'
 
 describe('gestationalAge — SA + days, calendar UTC', () => {
   it('day of DDR = 0 SA + 0 j', () => {
-    expect(gestationalAge('2026-01-01', '2026-01-01')?.label).toBe('0 SA + 0 j')
+    expect(gestationalAge('2026-01-01', '2026-01-01')).toEqual({ totalDays: 0, weeks: 0, days: 0 })
   })
   it('59 days = 8 SA + 3 j', () => {
     const ga = gestationalAge('2026-01-01', '2026-03-01')
-    expect(ga).toMatchObject({ totalDays: 59, weeks: 8, days: 3, label: '8 SA + 3 j' })
+    expect(ga).toMatchObject({ totalDays: 59, weeks: 8, days: 3 })
   })
   it('280 days = 40 SA + 0 j (WHO full term)', () => {
-    expect(gestationalAge('2026-01-01', '2026-10-08')?.label).toBe('40 SA + 0 j')
+    expect(gestationalAge('2026-01-01', '2026-10-08')).toMatchObject({ weeks: 40, days: 0 })
   })
   it('insensitive to timezone/DST (dates with times)', () => {
     const ga = gestationalAge('2026-01-01T23:30:00Z', '2026-03-01T00:30:00Z')

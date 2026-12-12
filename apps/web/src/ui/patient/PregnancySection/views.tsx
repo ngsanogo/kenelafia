@@ -1,5 +1,6 @@
 import { Baby, CircleCheck, CircleDot, CircleX, Printer, Pencil, Stethoscope } from 'lucide-react'
 import { TD_CLASS, TH_CLASS, TR_CLASS, Button, Card, Table } from '@/ui/common/primitives'
+import { gestationalAgeLabel } from '@/clinical/measureText'
 import { S } from '@/i18n'
 import type { Encounter, Pregnancy } from '@kenelafia/domain/entities'
 import { pregnancySummary } from '@/repo/pregnancy'
@@ -48,7 +49,10 @@ export function OngoingPregnancy({
       {/* The four figures a pregnancy is read by, written on the page: no box around a number. */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <Stat label={S.pregnancy.lmp} value={pregnancy.lmp ? formatRecordedDate(pregnancy.lmp) : '—'} />
-        <Stat label={S.pregnancy.ga} value={summary.ga?.label ?? '—'} />
+        <Stat
+          label={S.pregnancy.ga}
+          value={summary.ga ? gestationalAgeLabel(summary.ga.totalDays) : '—'}
+        />
         <Stat label={S.pregnancy.edd} value={pregnancy.edd ? formatRecordedDate(pregnancy.edd) : '—'} />
         <Stat
           label={`${S.pregnancy.gravida} / ${S.pregnancy.para}${gpaExtra}`}
@@ -86,7 +90,7 @@ export function EncounterList({
           </thead>
           <tbody>
             {encounters.map((e) => {
-              const ga = e.gestationalAgeDays != null ? gaLabel(e.gestationalAgeDays) : null
+              const ga = e.gestationalAgeDays != null ? gestationalAgeLabel(e.gestationalAgeDays) : null
               return (
                 <tr key={e.id} className={TR_CLASS}>
                   <td className={TD_CLASS}>
@@ -153,12 +157,6 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dd className="text-base font-semibold tabular-nums text-ink">{value}</dd>
     </div>
   )
-}
-
-function gaLabel(totalDays: number): string {
-  const weeks = Math.floor(totalDays / 7)
-  const days = totalDays % 7
-  return `${weeks} SA + ${days} j`
 }
 
 function statusLabel(status: Pregnancy['status']): string {

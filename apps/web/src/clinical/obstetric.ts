@@ -42,7 +42,6 @@ export interface GestationalAge {
   totalDays: number
   weeks: number // completed SA
   days: number // remainder 0–6
-  label: string // « 32 SA + 4 j »
 }
 
 /**
@@ -54,7 +53,7 @@ export function gestationalAge(lmpIso: string, atIso: string): GestationalAge | 
   if (total < 0) return null
   const weeks = Math.floor(total / 7)
   const days = ((total % 7) + 7) % 7
-  return { totalDays: total, weeks, days, label: `${weeks} SA + ${days} j` }
+  return { totalDays: total, weeks, days }
 }
 
 /** Estimated due date (Naegele, pure days). */

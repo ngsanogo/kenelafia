@@ -9,6 +9,7 @@ import { getProgram } from '@/clinical/catalog'
 import type { ProgramId } from '@kenelafia/domain/programs'
 import type { FormDefinition } from '@kenelafia/domain/forms'
 import { gestationalAge } from '@/clinical/obstetric'
+import { gestationalAgeLabel } from '@/clinical/measureText'
 import { todayLocalIso } from '@/core/clock'
 import { loadSite } from '@/app/runtime'
 import { nextVisitRank, resolveSchedule, scheduleEntry, visitWindowWarning } from '@/clinical/schedule'
@@ -124,7 +125,7 @@ export function StartVisit({
           value={date}
           onChange={setDate}
           type="date"
-          description={ga ? `${S.pregnancy.ga} : ${ga.label}` : undefined}
+          description={ga ? `${S.pregnancy.ga} : ${gestationalAgeLabel(ga.totalDays)}` : undefined}
           max={todayLocalIso()}
           autoFocus
         />

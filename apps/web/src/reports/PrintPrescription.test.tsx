@@ -20,6 +20,10 @@ const patient = {
   readableId: 'CSK-1A2B3C',
   family: 'Traoré',
   given: ['Awa'],
+  gender: 'female',
+  birthDate: '2025-05-13',
+  birthDatePrecision: 'day',
+  birthDateEstimated: false,
 } as unknown as Patient
 
 const prescription = {
@@ -64,6 +68,9 @@ describe('PrintPrescription (render)', () => {
     expect(screen.getByText('après les repas')).toBeInTheDocument()
     expect(screen.getByText('Dr Test')).toBeInTheDocument()
     expect(screen.getByText('CSK-1A2B3C')).toBeInTheDocument()
+    expect(screen.getByText(S.patient.genderFemale)).toBeInTheDocument()
+    // Her age on the day of the prescription, whenever it is printed again.
+    expect(screen.getByText('13 mai 2025 (14 mois)')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

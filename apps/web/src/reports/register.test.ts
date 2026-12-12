@@ -72,7 +72,7 @@ describe('buildRegister — periodic antenatal-care register', () => {
     expect(row.name).toBe('Traoré Awa')
     expect(row.readableId).toBe('CSK-P1')
     expect(row.visits).toBe('CPN1, CPN2')
-    expect(row.hb).toBe('10.5')
+    expect(row.hb).toBe('10,5')
     expect(row.vih).toBe('Positif') // label resolved from the value set
     expect(row.reference).toBe(true)
     expect(row.gravida).toBe(2)
@@ -131,8 +131,9 @@ describe('buildRegister — periodic antenatal-care register', () => {
       encounters: [visit('CPN3', '2026-07-23'), visit('CPN2', '2026-07-02')],
       observations: [],
     }).rows[0]
-    expect(row).toMatchObject({ lmp: '2026-01-01', gravida: 2, visits: 'CPN2, CPN3' })
+    expect(row).toMatchObject({ lmp: '1 janv. 2026', gravida: 2, visits: 'CPN2, CPN3' })
     expect(row.ga).toContain('29 SA') // 203 days after 1 January
+    expect(row.age).toBe('30 ans') // born in 1996: at the visit, not in 2028
   })
 
   it('lists antenatal visits only — a malaria or paediatric consultation is not a CPN', () => {

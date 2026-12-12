@@ -1,7 +1,9 @@
 import type { Encounter, Observation, Patient, Pregnancy } from '@kenelafia/domain/entities'
 import { buildFlowsheet, type Flowsheet } from '@/clinical/flowsheet'
 import { pregnancySummary } from '@/repo/pregnancy'
-import { formatAge } from '@/ui/patient/patientLabels'
+import { birthLine } from '@/ui/patient/patientLabels'
+import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { gestationalAgeLabel } from '@/clinical/measureText'
 import { S } from '@/i18n'
 import { localCalendarDate } from '@/core/clock'
 
@@ -51,18 +53,15 @@ export function buildCarnet(input: CarnetInput): CarnetData {
     { label: S.patient.readableId, value: p.readableId },
     { label: S.patient.family, value: p.family },
     { label: S.patient.given, value: p.given.join(' ') },
-    {
-      label: S.patient.birthDate,
-      value: `${p.birthDate} (${formatAge(p.birthDate, p.birthDateEstimated)})`,
-    },
+    { label: S.patient.birthDate, value: birthLine(p) },
     { label: S.patient.village, value: [p.village, p.commune].filter(Boolean).join(' / ') || '—' },
     { label: S.patient.phone, value: p.phone ?? '—' },
   ]
 
   const pregnancy: CarnetField[] = [
-    { label: S.pregnancy.lmp, value: pg.lmp ?? '—' },
-    { label: S.pregnancy.edd, value: pg.edd ?? '—' },
-    { label: S.pregnancy.ga, value: summary.ga?.label ?? '—' },
+    { label: S.pregnancy.lmp, value: pg.lmp ? formatRecordedDate(pg.lmp) : '—' },
+    { label: S.pregnancy.edd, value: pg.edd ? formatRecordedDate(pg.edd) : '—' },
+    { label: S.pregnancy.ga, value: summary.ga ? gestationalAgeLabel(summary.ga.totalDays) : '—' },
     {
       label: `${S.pregnancy.gravida} / ${S.pregnancy.para}`,
       value: `${pg.gravida ?? '—'} / ${pg.para ?? '—'}`,

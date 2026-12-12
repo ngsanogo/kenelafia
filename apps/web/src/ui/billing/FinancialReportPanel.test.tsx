@@ -88,7 +88,8 @@ describe('FinancialReportPanel (RAP-02 / CAI-11)', () => {
       readGuard: new ReadGuard(),
       repos: {
         users: {
-          get: (id: string) => Promise.resolve(id === 'u1' ? { name: 'Dr Awa Diarra' } : undefined),
+          getIncludingDeleted: (id: string) =>
+            Promise.resolve(id === 'u1' ? { name: 'Dr Awa Diarra' } : undefined),
         },
       },
     } as unknown as AppRuntime

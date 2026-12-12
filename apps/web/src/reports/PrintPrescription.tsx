@@ -2,7 +2,7 @@ import { PrintDocument } from './PrintDocument'
 import { S, fmt } from '@/i18n'
 import type { MedicationLine, Patient, Prescription } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
-import { formatPatientName } from '@/ui/patient/patientLabels'
+import { birthLine, formatPatientName, genderLabel } from '@/ui/patient/patientLabels'
 import { formatMedicationLabel } from '@kenelafia/domain/prescription'
 
 /**
@@ -57,6 +57,10 @@ export function PrintPrescription({
       <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-[#5c635e]">{T.patientLabel}</dt>
         <dd className="font-medium">{formatPatientName(patient)}</dd>
+        <dt className="text-[#5c635e]">{S.patient.gender}</dt>
+        <dd className="font-medium">{genderLabel(patient.gender)}</dd>
+        <dt className="text-[#5c635e]">{S.patient.birthDate}</dt>
+        <dd className="font-medium">{birthLine(patient, new Date(prescription.prescribedAt))}</dd>
         <dt className="text-[#5c635e]">{T.fileLabel}</dt>
         <dd className="font-medium">{patient.readableId}</dd>
       </dl>
