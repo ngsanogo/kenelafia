@@ -332,6 +332,20 @@ describe('facility auth API', () => {
       return rows.map((row) => row.role)
     }
 
+    async function replaceOwnPassword(
+      session: { deviceToken: string; personSession: string },
+      account: { userId: string; username: string },
+      next: { name: string; role: string; password: string },
+    ) {
+      return postUser(session.deviceToken, session.personSession, {
+        userId: account.userId,
+        username: account.username,
+        name: next.name,
+        role: next.role,
+        passwordHash: await hashPassword(next.password),
+      })
+    }
+
     it('an ADMIN can create a physician account', async () => {
       const facility = await newFacility()
       const admin = await signIn(facility.siteId, facility.admin)
@@ -470,12 +484,10 @@ describe('facility auth API', () => {
       const session = await signIn(facility.siteId, physician, deviceId)
       const newPassword = 'NouveauMotDePasse2026!'
 
-      const res = await postUser(session.deviceToken, session.personSession, {
-        userId: physician.userId,
-        username: physician.username,
+      const res = await replaceOwnPassword(session, physician, {
         name: 'Soignant Test',
-        role: 'Physician', // role unchanged
-        passwordHash: await hashPassword(newPassword),
+        role: 'Physician',
+        password: newPassword,
       })
       const oldLogin = await loginAs(facility.siteId, physician, deviceId)
       const newLogin = await loginAs(facility.siteId, { ...physician, password: newPassword }, deviceId)
@@ -491,12 +503,10 @@ describe('facility auth API', () => {
       const facility = await newFacility()
       const session = await signIn(facility.siteId, facility.admin)
       const chosen = { ...facility.admin, password: 'ChosenByTheAdmin2026!' }
-      const changed = await postUser(session.deviceToken, session.personSession, {
-        userId: facility.admin.userId,
-        username: facility.admin.username,
+      const changed = await replaceOwnPassword(session, facility.admin, {
         name: 'Admin Facility',
         role: 'ItAdmin',
-        passwordHash: await hashPassword(chosen.password),
+        password: chosen.password,
       })
       expect(changed.status).toBe(200)
 

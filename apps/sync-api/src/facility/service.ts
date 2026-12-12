@@ -8,6 +8,7 @@ export {
   readFacilityUserRole,
   reopenIdleAccount,
   insertFacilityUserFromBootstrap,
+  insertBootstrapNote,
 } from './service/users.js'
 export { loadLoginSiteRow } from './service/siteInfo.js'
 export {

@@ -192,6 +192,22 @@ export async function readFacilityUserRole(
 }
 
 /**
+ * The platform's note of whom it provisioned: the person, not a second password or role.
+ * The caller is the owner. The tenant role holds nothing on this table.
+ */
+export async function insertBootstrapNote(
+  client: pg.PoolClient,
+  siteId: string,
+  admin: { userId: string; username: string; name: string },
+): Promise<void> {
+  await client.query(
+    `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
+     VALUES ($1, $2, $3, $4)`,
+    [siteId, admin.userId, admin.username, admin.name],
+  )
+}
+
+/**
  * Platform provisioning path: the FIRST administrator of a brand-new site. The caller holds the
  * operator's transaction and runs this under the new site's tenant (`asTenant`), so the account
  * row is checked by RLS like every other.
