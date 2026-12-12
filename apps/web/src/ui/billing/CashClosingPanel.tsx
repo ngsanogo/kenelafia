@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { ArrowLeft } from 'lucide-react'
-import { Alert, Button, FIELD_CLASS, Field, NumberInput } from '@/ui/common/primitives'
+import { Alert, Button, FIELD_CLASS, Field } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
 import type { CashClosingCount, PaymentMethod } from '@kenelafia/domain/entities'
-import { cashClosingHasVariance, cashClosingVarianceTotal, formatXof } from '@kenelafia/domain/billing'
+import { cashClosingHasVariance, cashClosingVarianceTotal } from '@kenelafia/domain/billing'
 import { BillingError } from '@kenelafia/domain/errors'
 import { closeCashDay, prepareCashClosing, type CashClosingDraft } from '@/repo/billing'
 import { paymentMethodLabel } from './billingLabels'
@@ -15,6 +15,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
 import { clearableText } from '@/core/clearableField'
+import { AmountInput, useMoney } from '@/ui/common/money'
 
 /**
  * Daily cash closing: expected totals from this workstation's payment journal for the day, counted
@@ -31,6 +32,7 @@ export function CashClosingPanel({
   onBack: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
+  const money = useMoney()
   const [draft, setDraft] = useState<CashClosingDraft | null>(null)
   const [counts, setCounts] = useState<CashClosingCount[]>([])
   const [varianceReason, setVarianceReason] = useState('')
@@ -154,20 +156,18 @@ export function CashClosingPanel({
                       {paymentMethodLabel(line.method)}
                     </p>
                     <p className="text-sm text-muted tabular-nums">
-                      {S.billing.closingExpected} : {formatXof(line.expectedXof)}
+                      {S.billing.closingExpected} : {money(line.expectedXof)}
                     </p>
                     {gap !== 0 ? (
                       <p className="text-sm text-alert tabular-nums">
-                        {fmt(S.billing.closingGap, { amount: formatXof(gap) })}
+                        {fmt(S.billing.closingGap, { amount: money(gap) })}
                       </p>
                     ) : null}
                   </div>
                   <div className="w-48">
-                    <NumberInput
+                    <AmountInput
                       label={S.billing.closingCounted}
                       value={line.countedXof}
-                      minValue={0}
-                      grouping
                       isDisabled={alreadyClosed || !canManage || busy}
                       onChange={(v) => {
                         setCounted(line.method, Number.isNaN(v) ? 0 : v)
@@ -192,7 +192,7 @@ export function CashClosingPanel({
                         ? S.billing.closingToRecover
                         : S.billing.closingWaived}
                     </dt>
-                    <dd className="font-semibold tabular-nums text-ink">{formatXof(line.amountXof)}</dd>
+                    <dd className="font-semibold tabular-nums text-ink">{money(line.amountXof)}</dd>
                   </div>
                 ))}
               </dl>
@@ -205,7 +205,7 @@ export function CashClosingPanel({
                 {S.billing.closingVarianceReason}
               </label>
               <p className="text-sm text-muted tabular-nums">
-                {fmt(S.billing.closingVarianceHint, { amount: formatXof(varianceTotal) })}
+                {fmt(S.billing.closingVarianceHint, { amount: money(varianceTotal) })}
               </p>
               <textarea
                 id="cash-closing-variance"

@@ -6,6 +6,7 @@ import type { ModuleId } from './modules.js'
 import { isModuleId } from './modules.js'
 import { isCallingCode, parseBookingPolicy, type BookingPolicy } from './bookingPolicy.js'
 import { isCoherentLocation, isLatitude, isLongitude } from './geo.js'
+import { isCurrency } from './money.js'
 import { isTimeZone } from './wallClock.js'
 import { parseSmsSettings, type SmsSettings } from './sms.js'
 
@@ -73,6 +74,13 @@ export interface SiteConfig {
   timeZone?: string
   /** Calling code of the facility's country (`+223`): a local phone number gets it prefixed. */
   callingCode?: string
+  /**
+   * The currency the facility counts in (ISO 4217). Every amount it stores is a whole number of that
+   * currency's smallest unit, whatever the field is called (`priceXof`). Absent: XOF. The operator
+   * sets it when the facility is created; nothing changes it afterwards, because the prices and
+   * invoices already written would change value with it.
+   */
+  currency?: string
   /** How the facility opens itself to patients (`bookingPolicy.ts`). Absent: the defaults. */
   booking?: BookingPolicy
   /** Its confirmation and reminder texts, and whether it sends them (`sms.ts`). Absent: none sent. */
@@ -89,10 +97,11 @@ export interface Dhis2Mapping {
 /**
  * Patch to `PATCH /facility/site-config`: contact, programmes, agenda window, locale, …
  * `moduleFlags` and `moduleEntitlements` are omitted: only the platform entitlements door writes those.
+ * So is `currency`: it is set when the facility is created, for good.
  * `latitude` / `longitude` may be `null` to clear a published point (pair required).
  */
 export type FacilitySiteConfigPatch = Omit<
-  Partial<Omit<SiteConfig, 'moduleFlags' | 'moduleEntitlements'>>,
+  Partial<Omit<SiteConfig, 'moduleFlags' | 'moduleEntitlements' | 'currency'>>,
   'latitude' | 'longitude'
 > & {
   latitude?: number | null
@@ -275,6 +284,8 @@ function checkSiteConfigField(
       return isGridHour(value) ? { ok: true, value } : { ok: false }
     case 'timeZone':
       return isTimeZone(value) ? { ok: true, value } : { ok: false }
+    case 'currency':
+      return isCurrency(value) ? { ok: true, value } : { ok: false }
     case 'callingCode':
       return isCallingCode(value) ? { ok: true, value } : { ok: false }
     case 'booking': {
@@ -353,6 +364,7 @@ export function validateSiteConfigPatch(
     // Refuse before the field checker: moduleFlags is valid on READ (SiteConfig) but not on this write door.
     if (key === 'moduleFlags') return { ok: false, field: 'moduleFlags' }
     if (key === 'moduleEntitlements') return { ok: false, field: 'moduleEntitlements' }
+    if (key === 'currency') return { ok: false, field: 'currency' }
     // `null` clears a published map point; the merge deletes the keys.
     if ((key === 'latitude' || key === 'longitude') && value === null) {
       sink[key] = null

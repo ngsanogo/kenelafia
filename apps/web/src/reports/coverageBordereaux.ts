@@ -3,6 +3,7 @@
  * insurance-covered invoices by the organisation named on each settlement, else the frozen
  * coverage payer on its invoice — local journals only.
  */
+import { toMajorUnits } from '@kenelafia/api-contract'
 import { invoiceBalanceXof, invoiceGrossXof, paymentEffectXof } from '@kenelafia/domain/billing'
 import { isInsuranceCoverage } from '@kenelafia/domain/coverage'
 import type {
@@ -11,7 +12,7 @@ import type {
   PaymentDirection,
   PaymentMethod,
 } from '@kenelafia/domain/entities'
-import { csvRow } from './csv'
+import { csvAmountHeading, csvRow } from './csv'
 
 /** Key used when an insurance-tp payment names no insurer, and neither does its invoice. */
 export const BORDEREAU_UNASSIGNED = 'unassigned'
@@ -237,7 +238,7 @@ export function buildCoverageBordereaux(input: CoverageBordereauxInput): Coverag
 }
 
 /** One CSV row per settlement; semicolon-separated via `./csv` (same as receipt journal). */
-export function coverageBordereauxCsv(report: CoverageBordereauxReport): string {
+export function coverageBordereauxCsv(report: CoverageBordereauxReport, currency: string): string {
   const header = csvRow([
     'payer',
     'receivedAt',
@@ -247,8 +248,8 @@ export function coverageBordereauxCsv(report: CoverageBordereauxReport): string 
     'memberId',
     'reference',
     'direction',
-    'amountXof',
-    'effectXof',
+    csvAmountHeading('amount', currency),
+    csvAmountHeading('effect', currency),
   ])
   const rows: string[] = []
   for (const insurer of report.byInsurer) {
@@ -263,8 +264,8 @@ export function coverageBordereauxCsv(report: CoverageBordereauxReport): string 
           s.memberId ?? '',
           s.reference ?? '',
           s.direction,
-          s.amountXof,
-          s.effectXof,
+          toMajorUnits(s.amountXof, currency),
+          toMajorUnits(s.effectXof, currency),
         ]),
       )
     }

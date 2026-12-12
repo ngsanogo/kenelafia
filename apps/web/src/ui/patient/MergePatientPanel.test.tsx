@@ -93,7 +93,7 @@ describe('MergePatientPanel', () => {
 
 describe('mergeDisagreements', () => {
   const fields = (kept: Partial<Patient>, other: Partial<Patient>) =>
-    mergeDisagreements(form(kept), duplicateOf(other)).map((d) => d.field)
+    mergeDisagreements(form(kept), duplicateOf(other), 'XOF').map((d) => d.field)
 
   it('finds none between two forms that say the same, or where one is silent', () => {
     expect(fields({}, {})).toEqual([])
@@ -144,7 +144,7 @@ describe('mergeDisagreements', () => {
   })
 
   it('says a death noted on one form alone, whichever it is: nothing carries it over', () => {
-    expect(mergeDisagreements(form(), duplicateOf({ deceasedBoolean: true }))).toEqual([
+    expect(mergeDisagreements(form(), duplicateOf({ deceasedBoolean: true }), 'XOF')).toEqual([
       { field: S.patient.deceased, kept: 'Non', other: 'Oui' },
     ])
     expect(fields({ deceasedBoolean: true }, { deceasedBoolean: false })).toEqual([S.patient.deceased])

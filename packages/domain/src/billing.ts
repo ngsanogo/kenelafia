@@ -1,6 +1,6 @@
 /**
  * BILLING engine — SINGLE SOURCE OF TRUTH (SSOT) for financial computation. PURE functions,
- * no I/O and no React: totals, balance, settlement status, coverage estimate, FCFA formatting.
+ * no I/O and no React: totals, balance, settlement status, coverage estimate.
  *
  * ASSUMED BOUNDARY: this engine does ONLY cash-desk arithmetic — summing act prices (no legal
  * question) and settling with the payments ACTUALLY recorded. The patient/insurer split based on
@@ -9,8 +9,10 @@
  * never as an enforceable amount. It is the cash desk that decides what gets collected (via
  * `recordPayment`).
  *
- * CURRENCY: the CFA franc (XOF) has NO subunit → all amounts are INTEGER francs. We NEVER use a
- * float for an amount; the only roundings (rate estimate) are explicit and non-contractual.
+ * CURRENCY: an amount is an INTEGER number of the smallest unit of the facility's currency
+ * (`money.ts` in `@kenelafia/api-contract`): francs in XOF, cents in EUR. The `Xof` at the end of the
+ * names dates from the one currency there was. We NEVER use a float for an amount; the only
+ * roundings (rate estimate) are explicit and non-contractual.
  */
 import type {
   CashClosing,
@@ -21,8 +23,8 @@ import type {
   PaymentMethod,
 } from './entities'
 
-/** True if `n` is a valid FCFA amount: finite integer ≥ 0 (no subunit, never negative). */
-export function isValidXofAmount(n: number): boolean {
+/** True if `n` is a valid amount: a whole number of smallest units, never negative. */
+export function isValidAmount(n: number): boolean {
   return Number.isInteger(n) && n >= 0
 }
 
@@ -31,12 +33,12 @@ export function isValidQuantity(q: number): boolean {
   return Number.isInteger(q) && q >= 1
 }
 
-/** Line total = unit price × quantity (integer FCFA). Assumes an already-validated line. */
+/** Line total = unit price × quantity (integer). Assumes an already-validated line. */
 export function lineTotalXof(line: Pick<InvoiceLine, 'unitPriceXof' | 'quantity'>): number {
   return line.unitPriceXof * line.quantity
 }
 
-/** Invoice GROSS total = sum of lines (integer FCFA). */
+/** Invoice GROSS total = sum of lines (integer). */
 export function invoiceGrossXof(
   lines: readonly Pick<InvoiceLine, 'unitPriceXof' | 'quantity'>[],
 ): number {
@@ -161,7 +163,7 @@ export function estimateCoverageSplit(grossXof: number, coverage?: PatientCovera
   }
 
   const rawCovered = Math.round((grossXof * ratePercent) / 100)
-  // Ceiling MUST be integer (FCFA invariant): `Math.floor` as defense if legacy data carries a decimal
+  // Ceiling MUST be integer (amounts are integers): `Math.floor` as defense if legacy data carries a decimal
   // ceiling → never fractional covered/patient share (entry is otherwise hardened to integer in `coverage.ts`).
   const ceiling = coverage.ceilingXof != null ? Math.floor(coverage.ceilingXof) : undefined
   // Second guard: a negative legacy ceiling would push covered share below zero.
@@ -172,19 +174,6 @@ export function estimateCoverageSplit(grossXof: number, coverage?: PatientCovera
     patientShareEstimateXof: grossXof - covered,
     ceilingApplied: ceiling != null && rawCovered > ceiling,
   }
-}
-
-/**
- * Formats an integer FCFA amount in French locale style: thousands separator = space, suffix "FCFA".
- * ASCII space (deterministic for tests, unlike `Intl` thin non-breaking space). E.g. `12500` → "12 500 FCFA",
- * `-500` → "-500 FCFA".
- */
-export function formatXof(n: number): string {
-  const sign = n < 0 ? '-' : ''
-  const digits = Math.abs(Math.trunc(n))
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-  return `${sign}${digits} FCFA`
 }
 
 // ── Daily cash closing ───────────────────────────────────────────────────────

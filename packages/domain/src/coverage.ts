@@ -9,6 +9,7 @@
  * Assumed boundary: `ratePercent` is DECLARATIVE data. Copay / insurer share calculation (AMO 70–80%
  * rates) touches insurance law and requires legal review (spec §20.6) — it is NOT done here.
  */
+import { toMajorUnits, toMinorUnits } from '@kenelafia/api-contract'
 import type { CoverageType, PatientCoverage } from './entities'
 
 /** Display order of types in the selector (self-pay first = most common default). */
@@ -36,7 +37,8 @@ export interface CoverageInput {
   memberId?: string
   category?: string
   ratePercent?: string
-  ceilingXof?: string
+  /** In the currency's main unit, as typed. */
+  ceiling?: string
   directBilling?: boolean
   validFrom?: string
   validTo?: string
@@ -45,7 +47,10 @@ export interface CoverageInput {
 }
 
 /** Rebuilds form input from an existing coverage (edit mode). */
-export function coverageInputFromPatient(coverage?: PatientCoverage): CoverageInput {
+export function coverageInputFromPatient(
+  coverage: PatientCoverage | undefined,
+  currency: string,
+): CoverageInput {
   if (!coverage) return { type: 'self-pay' }
   return {
     type: coverage.type,
@@ -53,7 +58,7 @@ export function coverageInputFromPatient(coverage?: PatientCoverage): CoverageIn
     memberId: coverage.memberId ?? '',
     category: coverage.category ?? '',
     ratePercent: coverage.ratePercent != null ? String(coverage.ratePercent) : '',
-    ceilingXof: coverage.ceilingXof != null ? String(coverage.ceilingXof) : '',
+    ceiling: coverage.ceilingXof != null ? String(toMajorUnits(coverage.ceilingXof, currency)) : '',
     directBilling: coverage.directBilling ?? false,
     validFrom: coverage.validFrom ?? '',
     validTo: coverage.validTo ?? '',
@@ -76,12 +81,14 @@ function parsePercent(s?: string): number | undefined {
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined
 }
 
-/** Parses a positive INTEGER FCFA amount (CFA franc has no subunit); `undefined` if invalid/decimal. */
-function parseAmount(s?: string): number | undefined {
+/** Reads an amount in smallest units; `undefined` if invalid, or finer than the currency's decimals. */
+function parseAmount(s: string | undefined, currency: string): number | undefined {
   const v = trimmed(s)
   if (v === undefined) return undefined
-  const n = Number(v)
-  return Number.isInteger(n) && n >= 0 ? n : undefined
+  const written = Number(v.replace(/\s/g, '').replace(',', '.'))
+  if (!Number.isFinite(written) || written < 0) return undefined
+  const amount = toMinorUnits(written, currency)
+  return toMajorUnits(amount, currency) === written ? amount : undefined
 }
 
 /**
@@ -94,7 +101,7 @@ function parseAmount(s?: string): number | undefined {
  * (payer/id/category/rate/ceiling/third-party/verify/validity) → insurer types only; `notes` →
  * everything except `self-pay` (like the form Notes field).
  */
-export function normalizeCoverage(input: CoverageInput): PatientCoverage | undefined {
+export function normalizeCoverage(input: CoverageInput, currency: string): PatientCoverage | undefined {
   const insurance = isInsuranceCoverage(input.type)
   const coverage: PatientCoverage = {
     type: input.type,
@@ -102,7 +109,7 @@ export function normalizeCoverage(input: CoverageInput): PatientCoverage | undef
     memberId: insurance ? trimmed(input.memberId) : undefined,
     category: insurance ? trimmed(input.category) : undefined,
     ratePercent: insurance ? parsePercent(input.ratePercent) : undefined,
-    ceilingXof: insurance ? parseAmount(input.ceilingXof) : undefined,
+    ceilingXof: insurance ? parseAmount(input.ceiling, currency) : undefined,
     directBilling: insurance && input.directBilling ? true : undefined,
     // Validity: INSURER concept (UI shows dates only in insurer block).
     validFrom: insurance ? trimmed(input.validFrom) : undefined,
@@ -134,8 +141,9 @@ export function normalizeCoverage(input: CoverageInput): PatientCoverage | undef
 export function coverageForSave(
   input: CoverageInput,
   previous: PatientCoverage | undefined,
+  currency: string,
 ): PatientCoverage | undefined {
-  const next = normalizeCoverage(input)
+  const next = normalizeCoverage(input, currency)
   if (next) return next
   return previous && previous.type !== 'self-pay' ? { type: 'self-pay' } : undefined
 }

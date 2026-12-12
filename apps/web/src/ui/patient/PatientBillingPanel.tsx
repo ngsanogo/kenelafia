@@ -13,7 +13,6 @@ import { S, fmt } from '@/i18n'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import {
-  formatXof,
   invoiceBalanceXof,
   invoiceGrossXof,
   settlementStatus,
@@ -25,6 +24,7 @@ import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { LINK_CLASS, StatusMark, type StatusTone } from './registerParts'
+import { useMoney } from '@/ui/common/money'
 
 const SETTLEMENT_MARK: Record<SettlementStatus, { icon: LucideIcon; tone: StatusTone }> = {
   unpaid: { icon: CircleAlert, tone: 'alert' },
@@ -43,6 +43,7 @@ export function PatientBillingPanel({
   patientId: string
   onOpenInvoice?: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   const loadInvoices = useCallback(async () => {
     const invoices = await listPatientInvoices(rt.db, rt.repos, patientId)
     return Promise.all(
@@ -82,7 +83,7 @@ export function PatientBillingPanel({
         <p className="flex items-center gap-2 text-base font-semibold text-alert tabular-nums">
           <CircleAlert size={18} aria-hidden className="shrink-0" />
           {fmt(S.patient.billingOutstanding, {
-            amount: formatXof(outstandingXof),
+            amount: money(outstandingXof),
             n: openBalances.length,
           })}
         </p>
@@ -132,7 +133,7 @@ export function PatientBillingPanel({
                 <td
                   className={`${TD_CLASS} whitespace-nowrap text-right tabular-nums ${isVoid ? 'text-muted line-through' : 'text-ink'}`}
                 >
-                  {formatXof(gross)}
+                  {money(gross)}
                 </td>
                 <td className={TD_CLASS}>
                   <StatusMark icon={mark.icon} tone={mark.tone}>
@@ -142,7 +143,7 @@ export function PatientBillingPanel({
                 <td
                   className={`${TD_CLASS} whitespace-nowrap text-right tabular-nums ${!isVoid && balance > 0 ? 'font-semibold text-ink' : 'text-muted'}`}
                 >
-                  {isVoid ? '' : formatXof(balance)}
+                  {isVoid ? '' : money(balance)}
                 </td>
               </tr>
             )

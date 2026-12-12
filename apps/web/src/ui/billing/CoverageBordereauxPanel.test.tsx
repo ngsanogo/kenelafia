@@ -5,8 +5,10 @@ import '@testing-library/jest-dom/vitest'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { S } from '@/i18n'
-import { formatXof } from '@kenelafia/domain/billing'
 import { CoverageBordereauxPanel } from './CoverageBordereauxPanel'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 const mocks = vi.hoisted(() => ({
   loadCoverageBordereauxSources: vi.fn(),
@@ -110,7 +112,7 @@ describe('CoverageBordereauxPanel (CAI-10)', () => {
     expect(screen.getByText(S.billing.bordereauxTitle)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.billing.financialCompute }))
     await waitFor(() => expect(screen.getByText('CANAM')).toBeInTheDocument())
-    expect(screen.getAllByText(formatXof(4000)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(inFrancs(4000)).length).toBeGreaterThan(0)
     expect(screen.getByText(S.billing.bordereauxSettlements)).toBeInTheDocument()
     expect(screen.getByText(S.billing.bordereauxClaims)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.billing.bordereauxExportCsv }))

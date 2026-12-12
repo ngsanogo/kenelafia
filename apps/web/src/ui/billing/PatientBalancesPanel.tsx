@@ -3,16 +3,13 @@ import { Card } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
-import {
-  facilityOutstandingTotalXof,
-  formatXof,
-  type PatientOutstandingBalance,
-} from '@kenelafia/domain/billing'
+import { facilityOutstandingTotalXof, type PatientOutstandingBalance } from '@kenelafia/domain/billing'
 import { formatPatientName } from '@/ui/patient/patientLabels'
 import { resolveMerged } from '@/repo/patients'
 import { listPatientOutstandingBalances } from '@/repo/cashQueue'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { useLoadable } from '@/ui/common/useLoadable'
+import { useMoney } from '@/ui/common/money'
 
 /**
  * Outstanding balances by patient — the receivables register on the billing home.
@@ -26,6 +23,7 @@ export function PatientBalancesPanel({
   rt: AppRuntime
   onOpenInvoice: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   const load = useCallback(async () => {
     const rows = await listPatientOutstandingBalances(rt.db, rt.repos)
     const names = new Map<string, string>()
@@ -70,7 +68,7 @@ export function PatientBalancesPanel({
         <p className="text-sm font-semibold text-alert tabular-nums">
           {fmt(S.billing.balancesSummary, {
             patients: rows.length,
-            total: formatXof(totalXof),
+            total: money(totalXof),
           })}
         </p>
       }
@@ -98,11 +96,12 @@ function PatientBalanceRow({
   name: string
   onOpenInvoice: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   return (
     <li className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3 className="text-base font-semibold break-words text-ink">{name}</h3>
-        <p className="text-sm font-semibold text-alert tabular-nums">{formatXof(row.balanceXof)}</p>
+        <p className="text-sm font-semibold text-alert tabular-nums">{money(row.balanceXof)}</p>
       </div>
       <p className="text-sm text-muted">
         {fmt(S.billing.balancesInvoiceCount, { n: row.invoiceCount })}
@@ -123,7 +122,7 @@ function PatientBalanceRow({
                   {formatRecordedDay(inv.issuedAt)}
                 </span>
               </span>
-              <span className="tabular-nums text-ink">{formatXof(inv.balanceXof)}</span>
+              <span className="tabular-nums text-ink">{money(inv.balanceXof)}</span>
             </button>
           </li>
         ))}

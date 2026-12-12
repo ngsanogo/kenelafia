@@ -6,7 +6,7 @@ import { assertPermissionForContext } from '@kenelafia/api-contract'
 import { BillingError, EntityNotFoundError } from '@kenelafia/domain/errors'
 import {
   invoiceBalanceXof,
-  isValidXofAmount,
+  isValidAmount,
   paymentMethodRequiresReference,
 } from '@kenelafia/domain/billing'
 import { nowIso } from '@/core/clock'
@@ -50,7 +50,7 @@ export async function recordPayment(
   ctx: WriteContext,
 ): Promise<Payment> {
   assertPermissionForContext(ctx, 'billing:manage')
-  if (!isValidXofAmount(input.amountXof) || input.amountXof <= 0) {
+  if (!isValidAmount(input.amountXof) || input.amountXof <= 0) {
     throw new BillingError('invalid-amount', `Invalid payment amount: ${input.amountXof}.`)
   }
   if (paymentMethodRequiresReference(input.method) && !input.reference?.trim()) {

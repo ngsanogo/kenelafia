@@ -118,6 +118,8 @@ export interface SiteSingleton {
   timeZone?: string
   /** Country calling code (`+223`) a local phone number gets. Server-homed. */
   callingCode?: string
+  /** The currency the facility counts in (ISO 4217); absent, XOF. Server-homed, never changed. */
+  currency?: string
   /** How the facility opens itself to patients (`bookingPolicy.ts`). Server-homed. */
   booking?: BookingPolicy
   /** Its text-message settings: whether it sends, when, and its texts (`sms.ts`). Server-homed. */

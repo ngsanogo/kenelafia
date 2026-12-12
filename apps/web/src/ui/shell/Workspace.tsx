@@ -49,6 +49,7 @@ import { tabFromPath, useWorkspaceAddress } from './workspaceRoute'
 import { useDeactivationSignOut } from './useDeactivationSignOut'
 import { useWorkstationRevocation } from './useWorkstationRevocation'
 import { formatPatientName } from '../patient/patientLabels'
+import { CurrencyProvider } from '@/ui/common/money'
 
 /**
  * Workspace shell — the top bar, the notes under it, then the screen.
@@ -386,50 +387,13 @@ export function Workspace({
   }, [activeModuleId, role])
 
   return (
-    <div className="flex min-h-dvh">
-      {deskLayout ? (
-        <SideNav
-          siteName={site.name}
-          tab={tab}
-          entries={sideEntries}
-          session={session}
-          sync={syncSnapshot}
-          storage={storage}
-          activePatient={activePatient}
-          onOpenActivePatient={() => {
-            if (activePatient) {
-              nav.dispatch({ kind: 'open-patient', patientId: activePatient.id, resumeVisit: true })
-            }
-          }}
-          onDismissActivePatient={() => setActivePatient(null)}
-          onGoHelp={goHelp}
-          onGoAccount={goAccount}
-          onLogout={() => onLogout()}
-          onShowShortcuts={openShortcuts}
-        />
-      ) : null}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* First stop of the Tab key: past the bar, straight to the screen (WCAG 2.4.1). It moves
-          focus itself rather than following the link, because the path under /pro/ carries the app's routes. */}
-        <a
-          href="#main-content"
-          onClick={(e) => {
-            e.preventDefault()
-            mainRef.current?.focus()
-          }}
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-overlay focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-overlay"
-        >
-          {S.topBar.skipToContent}
-        </a>
-
-        {deskLayout ? null : (
-          <TopBar
+    <CurrencyProvider currency={site.currency}>
+      <div className="flex min-h-dvh">
+        {deskLayout ? (
+          <SideNav
             siteName={site.name}
             tab={tab}
-            visible={visible}
-            showSettings={showSettings}
-            cashQueueBadge={cashQueueBadge}
-            followUpBadge={followUpBadge}
+            entries={sideEntries}
             session={session}
             sync={syncSnapshot}
             storage={storage}
@@ -440,155 +404,194 @@ export function Workspace({
               }
             }}
             onDismissActivePatient={() => setActivePatient(null)}
-            onGoHome={goAccueil}
-            onGoModule={(module) => nav.goTo(module)}
-            onGoSettings={goSettings}
-            onGoAccount={goAccount}
             onGoHelp={goHelp}
+            onGoAccount={goAccount}
             onLogout={() => onLogout()}
             onShowShortcuts={openShortcuts}
           />
-        )}
+        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* First stop of the Tab key: past the bar, straight to the screen (WCAG 2.4.1). It moves
+          focus itself rather than following the link, because the path under /pro/ carries the app's routes. */}
+          <a
+            href="#main-content"
+            onClick={(e) => {
+              e.preventDefault()
+              mainRef.current?.focus()
+            }}
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-overlay focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-overlay"
+          >
+            {S.topBar.skipToContent}
+          </a>
 
-        <main
-          ref={mainRef}
-          id="main-content"
-          tabIndex={-1}
-          className={`mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8 ${tab === 'agenda' ? 'max-w-[90rem] py-4' : 'max-w-5xl py-6'}`}
-        >
-          {/* The notes: one calm line each, in the order they matter; the empty stack takes no room. */}
-          <div className="mb-6 flex flex-col gap-2 empty:hidden">
-            {/* Divergence FIRST and exclusive: offering "Retry" for it would send the operator
-              straight to the one gesture that makes it worse. */}
-            <SyncDivergenceBanner
+          {deskLayout ? null : (
+            <TopBar
+              siteName={site.name}
+              tab={tab}
+              visible={visible}
+              showSettings={showSettings}
+              cashQueueBadge={cashQueueBadge}
+              followUpBadge={followUpBadge}
+              session={session}
               sync={syncSnapshot}
-              onResume={sessionCan(session, 'admin:sync') ? resumeAfterRollback : undefined}
+              storage={storage}
+              activePatient={activePatient}
+              onOpenActivePatient={() => {
+                if (activePatient) {
+                  nav.dispatch({ kind: 'open-patient', patientId: activePatient.id, resumeVisit: true })
+                }
+              }}
+              onDismissActivePatient={() => setActivePatient(null)}
+              onGoHome={goAccueil}
+              onGoModule={(module) => nav.goTo(module)}
+              onGoSettings={goSettings}
+              onGoAccount={goAccount}
+              onGoHelp={goHelp}
+              onLogout={() => onLogout()}
+              onShowShortcuts={openShortcuts}
             />
-            {!syncSnapshot.divergence && (
-              <SyncErrorBanner
+          )}
+
+          <main
+            ref={mainRef}
+            id="main-content"
+            tabIndex={-1}
+            className={`mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8 ${tab === 'agenda' ? 'max-w-[90rem] py-4' : 'max-w-5xl py-6'}`}
+          >
+            {/* The notes: one calm line each, in the order they matter; the empty stack takes no room. */}
+            <div className="mb-6 flex flex-col gap-2 empty:hidden">
+              {/* Divergence FIRST and exclusive: offering "Retry" for it would send the operator
+              straight to the one gesture that makes it worse. */}
+              <SyncDivergenceBanner
                 sync={syncSnapshot}
-                onRetry={() => void triggerSync()}
-                onReauthenticate={onReauthenticate}
+                onResume={sessionCan(session, 'admin:sync') ? resumeAfterRollback : undefined}
               />
-            )}
-            {!syncSnapshot.divergence && sessionCan(session, 'admin:sync') ? (
-              <SyncReviewBanner
-                sync={syncSnapshot}
-                onOpenReview={() => {
-                  goSettings()
-                  requestAnimationFrame(() => focusSettingsSection('sync'))
-                }}
-              />
-            ) : null}
-            {/* Offline is the one connectivity state SyncErrorBanner deliberately hides (it is about sync
+              {!syncSnapshot.divergence && (
+                <SyncErrorBanner
+                  sync={syncSnapshot}
+                  onRetry={() => void triggerSync()}
+                  onReauthenticate={onReauthenticate}
+                />
+              )}
+              {!syncSnapshot.divergence && sessionCan(session, 'admin:sync') ? (
+                <SyncReviewBanner
+                  sync={syncSnapshot}
+                  onOpenReview={() => {
+                    goSettings()
+                    requestAnimationFrame(() => focusSettingsSection('sync'))
+                  }}
+                />
+              ) : null}
+              {/* Offline is the one connectivity state SyncErrorBanner deliberately hides (it is about sync
               failures). On a phone the bar's status folds to a bare icon, so this note is the strong
               offline affordance. Suppressed under divergence, which must own the connectivity
               message alone. */}
-            {!syncSnapshot.divergence && <OfflineBanner sync={syncSnapshot} />}
-            {unlockServerSessionPending ? (
-              <Alert
-                tone="warn"
-                role="alert"
-                icon={<AlertTriangle size={16} className="text-warn" aria-hidden />}
-              >
-                <NoteLine
-                  action={
-                    onDismissUnlockServerSessionPending ? (
-                      <NoteAction onPress={onDismissUnlockServerSessionPending}>
-                        {S.common.dismiss}
+              {!syncSnapshot.divergence && <OfflineBanner sync={syncSnapshot} />}
+              {unlockServerSessionPending ? (
+                <Alert
+                  tone="warn"
+                  role="alert"
+                  icon={<AlertTriangle size={16} className="text-warn" aria-hidden />}
+                >
+                  <NoteLine
+                    action={
+                      onDismissUnlockServerSessionPending ? (
+                        <NoteAction onPress={onDismissUnlockServerSessionPending}>
+                          {S.common.dismiss}
+                        </NoteAction>
+                      ) : undefined
+                    }
+                  >
+                    {S.lock.serverSessionPending}
+                  </NoteLine>
+                </Alert>
+              ) : null}
+              <ClockSkewBanner sync={syncSnapshot} />
+              <AccessEndingBanner user={session.user} site={site} />
+              <GlobalRuntimeErrorBanner />
+              <ClinicalContentWarning />
+              {policyNotice ? (
+                <Alert tone="info" icon={<Info size={16} aria-hidden />}>
+                  <NoteLine
+                    action={
+                      <NoteAction onPress={() => setPolicyNotice(false)}>
+                        {S.settings.policyDismiss}
                       </NoteAction>
-                    ) : undefined
-                  }
-                >
-                  {S.lock.serverSessionPending}
-                </NoteLine>
-              </Alert>
-            ) : null}
-            <ClockSkewBanner sync={syncSnapshot} />
-            <AccessEndingBanner user={session.user} site={site} />
-            <GlobalRuntimeErrorBanner />
-            <ClinicalContentWarning />
-            {policyNotice ? (
-              <Alert tone="info" icon={<Info size={16} aria-hidden />}>
-                <NoteLine
-                  action={
-                    <NoteAction onPress={() => setPolicyNotice(false)}>
-                      {S.settings.policyDismiss}
-                    </NoteAction>
-                  }
-                >
-                  {S.settings.policyUpdatedBanner}
-                </NoteLine>
-              </Alert>
-            ) : null}
-          </div>
+                    }
+                  >
+                    {S.settings.policyUpdatedBanner}
+                  </NoteLine>
+                </Alert>
+              ) : null}
+            </div>
 
-          <ErrorBoundary
-            resetKey={tab}
-            fallback={<ModuleContentError />}
-            module={activeModule?.id}
-            userRole={session.user.role}
-          >
-            {tab === 'help' ? (
-              <HelpScreen session={session} />
-            ) : tab === 'account' ? (
-              <MyAccountView
-                rt={rt}
-                session={session}
-                onSessionUpdate={(next) => onSessionUpdate?.(next)}
-              />
-            ) : tab === 'settings' && showSettings ? (
-              <SettingsView
-                rt={rt}
-                site={site}
-                session={session}
-                storage={storage}
-                onSiteUpdated={setSite}
-                syncSnapshot={syncSnapshot}
-                onSyncRefresh={refreshStatus}
-                onSyncTrigger={triggerSync}
-                onSessionPolicyRefresh={refreshSessionPolicy}
-              />
-            ) : activeModule ? (
-              <Suspense fallback={<ScreenFallback />}>
-                <activeModule.Screen
-                  key={activeModule.id}
+            <ErrorBoundary
+              resetKey={tab}
+              fallback={<ModuleContentError />}
+              module={activeModule?.id}
+              userRole={session.user.role}
+            >
+              {tab === 'help' ? (
+                <HelpScreen session={session} />
+              ) : tab === 'account' ? (
+                <MyAccountView
+                  rt={rt}
+                  session={session}
+                  onSessionUpdate={(next) => onSessionUpdate?.(next)}
+                />
+              ) : tab === 'settings' && showSettings ? (
+                <SettingsView
+                  rt={rt}
+                  site={site}
+                  session={session}
+                  storage={storage}
+                  onSiteUpdated={setSite}
+                  syncSnapshot={syncSnapshot}
+                  onSyncRefresh={refreshStatus}
+                  onSyncTrigger={triggerSync}
+                  onSessionPolicyRefresh={refreshSessionPolicy}
+                />
+              ) : activeModule ? (
+                <Suspense fallback={<ScreenFallback />}>
+                  <activeModule.Screen
+                    key={activeModule.id}
+                    rt={rt}
+                    site={site}
+                    session={session}
+                    storage={storage}
+                    nav={nav}
+                    intent={intent && moduleForIntent(intent) === activeModule.id ? intent : null}
+                  />
+                </Suspense>
+              ) : (
+                <HomeScreen
                   rt={rt}
                   site={site}
                   session={session}
                   storage={storage}
                   nav={nav}
-                  intent={intent && moduleForIntent(intent) === activeModule.id ? intent : null}
+                  intent={null}
+                  onOpenSettings={
+                    showSettings
+                      ? (section) => {
+                          // Settings mounts on the page holding the section asked for.
+                          focusSettingsSection(section)
+                          goSettings()
+                        }
+                      : undefined
+                  }
                 />
-              </Suspense>
-            ) : (
-              <HomeScreen
-                rt={rt}
-                site={site}
-                session={session}
-                storage={storage}
-                nav={nav}
-                intent={null}
-                onOpenSettings={
-                  showSettings
-                    ? (section) => {
-                        // Settings mounts on the page holding the section asked for.
-                        focusSettingsSection(section)
-                        goSettings()
-                      }
-                    : undefined
-                }
-              />
-            )}
-          </ErrorBoundary>
-        </main>
-      </div>
+              )}
+            </ErrorBoundary>
+          </main>
+        </div>
 
-      {shortcutsOpen ? <KeyboardShortcutsDialog onClose={() => setShortcutsOpen(false)} /> : null}
-      {paletteOpen ? (
-        <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} />
-      ) : null}
-    </div>
+        {shortcutsOpen ? <KeyboardShortcutsDialog onClose={() => setShortcutsOpen(false)} /> : null}
+        {paletteOpen ? (
+          <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} />
+        ) : null}
+      </div>
+    </CurrencyProvider>
   )
 }
 

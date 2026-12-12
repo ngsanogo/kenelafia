@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { S } from '@/i18n'
 import { COVERAGE_TYPES } from '@kenelafia/domain/coverage'
-import { formatXof } from '@kenelafia/domain/billing'
 import { coverageShortLabel, coverageTypeLabel, describeCoverage } from './coverageLabels'
+import { moneyText } from '@/ui/common/moneyText'
 
 describe('coverage labels (moved from @kenelafia/domain)', () => {
   it('every catalog type resolves to real text, never the raw code', () => {
@@ -21,13 +21,10 @@ describe('coverage labels (moved from @kenelafia/domain)', () => {
   })
 
   it('describeCoverage: aggregates type, member no., rate, direct billing, and the verification status', () => {
-    const s = describeCoverage({
-      type: 'amo',
-      payer: 'CANAM',
-      memberId: 'AMO-1',
-      ratePercent: 70,
-      directBilling: true,
-    })
+    const s = describeCoverage(
+      { type: 'amo', payer: 'CANAM', memberId: 'AMO-1', ratePercent: 70, directBilling: true },
+      'XOF',
+    )
     expect(s).toContain('CANAM')
     expect(s).toContain('AMO-1')
     expect(s).toContain('70 %')
@@ -36,11 +33,15 @@ describe('coverage labels (moved from @kenelafia/domain)', () => {
   })
 
   it('describeCoverage: formats the ceiling with the product money formatter', () => {
-    expect(describeCoverage({ type: 'amo', ceilingXof: 150000 })).toContain(formatXof(150000))
+    for (const currency of ['XOF', 'EUR']) {
+      expect(describeCoverage({ type: 'amo', ceilingXof: 150000 }, currency)).toContain(
+        moneyText(150000, currency),
+      )
+    }
   })
 
   it('describeCoverage: « Vérifié » once the entitlements are confirmed', () => {
-    expect(describeCoverage({ type: 'amo', payer: 'CANAM', verified: true })).toContain(
+    expect(describeCoverage({ type: 'amo', payer: 'CANAM', verified: true }, 'XOF')).toContain(
       S.coverage.verifiedBadge,
     )
   })

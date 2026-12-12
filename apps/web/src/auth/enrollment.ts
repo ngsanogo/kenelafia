@@ -147,6 +147,7 @@ export function siteFieldsFromServerConfig(config: SiteConfig | undefined): Part
   if (config.agendaEndHour !== undefined) out.agendaEndHour = config.agendaEndHour
   if (config.timeZone !== undefined) out.timeZone = config.timeZone
   if (config.callingCode !== undefined) out.callingCode = config.callingCode
+  if (config.currency !== undefined) out.currency = config.currency
   if (config.booking !== undefined) out.booking = config.booking
   if (config.sms !== undefined) out.sms = config.sms
   return out

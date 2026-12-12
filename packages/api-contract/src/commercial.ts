@@ -102,8 +102,8 @@ export interface PlanFields {
   /** ISO 4217 code. */
   currency: string
   /**
-   * The monthly price in the currency's minor unit as ISO 4217 defines it — XOF has none, so
-   * `25000` is 25 000 FCFA; EUR has two, so `2500` is 25,00 €. See {@link formatPlanPrice}.
+   * The monthly price in the currency's smallest unit (`money.ts`) — XOF has no decimals, so
+   * `25000` is 25 000 FCFA; EUR has two, so `2500` is 25,00 €. See {@link formatMoney}.
    */
   monthlyPrice: number
   /** The price of a year paid at once, in the same unit, or `null` when no yearly price is offered. */
@@ -213,30 +213,6 @@ export function validateNewPlan(raw: unknown): Result<Plan> {
   const fields = validatePlanFields(raw)
   if (!fields.ok) return fields
   return { ok: true, value: { id: raw.id, ...fields.value } }
-}
-
-/** How many decimals a currency's minor unit has (ISO 4217): 0 for XOF, 2 for EUR. */
-export function currencyDigits(currency: string): number {
-  try {
-    const { maximumFractionDigits } = new Intl.NumberFormat('en', {
-      style: 'currency',
-      currency,
-    }).resolvedOptions()
-    return maximumFractionDigits ?? 0
-  } catch {
-    return 0
-  }
-}
-
-/** A price in minor units, written for a reader of `locale` (`25 000 F CFA`, `25,00 €`). */
-export function formatPlanPrice(amount: number, currency: string, locale: string): string {
-  const digits = currencyDigits(currency)
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(amount / 10 ** digits)
 }
 
 // ── A customer's subscription (on the site row) ──────────────────────────────────────────────────

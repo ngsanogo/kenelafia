@@ -200,7 +200,7 @@ export function BookingFunnel({ api, catalog }: { api: BookingApi; catalog: Publ
             <Choice
               key={motive.id}
               title={motive.label}
-              aside={motiveDetail(motive)}
+              aside={motiveDetail(motive, catalog.currency)}
               onClick={() => chooseMotive(motive)}
             />
           ))}
@@ -278,7 +278,7 @@ export function BookingFunnel({ api, catalog }: { api: BookingApi; catalog: Publ
             {draft.motive.priceXof !== undefined ? (
               <>
                 <dt className="text-muted">{P.recapPrice}</dt>
-                <dd className="text-ink">{priceText(draft.motive.priceXof)}</dd>
+                <dd className="text-ink">{priceText(draft.motive.priceXof, catalog.currency)}</dd>
               </>
             ) : null}
             <dt className="text-muted">{P.recapFor}</dt>

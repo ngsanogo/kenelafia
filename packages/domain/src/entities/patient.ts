@@ -79,7 +79,7 @@ export interface PatientCoverage {
   category?: string
   /** DECLARED coverage rate (0–100 %). ⛔ Declarative — not used for exact calculation. */
   ratePercent?: number
-  /** Coverage ceiling in FCFA (XOF), if any. */
+  /** Coverage ceiling, in smallest units of the facility's currency, if any. */
   ceilingXof?: number
   /** Third-party billing: insurer pays facility DIRECTLY (patient pays only the remainder). */
   directBilling?: boolean

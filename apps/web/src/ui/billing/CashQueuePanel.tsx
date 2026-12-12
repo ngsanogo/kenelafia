@@ -7,7 +7,6 @@ import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
-import { formatXof } from '@kenelafia/domain/billing'
 import { formatPatientName } from '@/ui/patient/patientLabels'
 import { resolveMerged } from '@/repo/patients'
 import { billDispenseMovements } from '@/repo/prescriptionDispensing'
@@ -16,6 +15,7 @@ import { QuickCashPayButton } from './QuickCashPayButton'
 import { BillingReceiptOverlay } from './BillingReceiptOverlay'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
+import { useMoney } from '@/ui/common/money'
 
 /**
  * Multi-patient cash desk queue: unbilled dispensations + outstanding invoices grouped
@@ -36,6 +36,7 @@ export function CashQueuePanel({
   site: SiteSingleton
   onOpenInvoice: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   const [busyPatient, setBusyPatient] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [receiptInvoiceId, setReceiptInvoiceId] = useState<string | null>(null)
@@ -157,7 +158,7 @@ export function CashQueuePanel({
                 <h3 className="text-base font-semibold break-words text-ink">{name}</h3>
                 {balanceDue > 0 ? (
                   <p className="text-sm text-alert tabular-nums">
-                    {S.billing.cashQueueBalanceDue} {formatXof(balanceDue)}
+                    {S.billing.cashQueueBalanceDue} {money(balanceDue)}
                   </p>
                 ) : null}
               </div>
@@ -211,7 +212,7 @@ export function CashQueuePanel({
                         </span>
                       </button>
                       <span className="w-28 shrink-0 text-right text-sm font-semibold tabular-nums text-ink">
-                        {formatXof(inv.balanceXof)}
+                        {money(inv.balanceXof)}
                       </span>
                       <QuickCashPayButton
                         rt={rt}

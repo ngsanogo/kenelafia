@@ -4,7 +4,6 @@ import { Button, TD_CLASS, TR_CLASS } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
-import { formatXof } from '@kenelafia/domain/billing'
 import { todayLocalIso } from '@/core/clock'
 import { downloadTextFile } from '@/ui/common/download'
 import { loadFinancialReportSources } from '@/repo/billing'
@@ -19,6 +18,7 @@ import { paymentMethodLabel, tariffCategoryLabel } from './billingLabels'
 import { ReportPeriod } from './ReportPeriod'
 import { staffName } from '@/auth/practitioners'
 import type { PaymentMethod, TariffCategory } from '@kenelafia/domain/entities'
+import { useCurrency, useMoney } from '@/ui/common/money'
 
 /** The report's key for takings no clinician or issuer can be credited with (`reports/financial.ts`). */
 const UNASSIGNED = 'unassigned'
@@ -38,6 +38,7 @@ export function FinancialReportPanel({
 }) {
   const today = todayLocalIso()
   const monthStart = today.slice(0, 8) + '01'
+  const currency = useCurrency()
   const [start, setStart] = useState(monthStart)
   const [end, setEnd] = useState(today)
   const [result, setResult] = useState<{
@@ -101,7 +102,11 @@ export function FinancialReportPanel({
 
   function exportCsv() {
     if (!report) return
-    downloadTextFile(financialJournalCsv(report), financialCsvFileName(report), 'text/csv;charset=utf-8')
+    downloadTextFile(
+      financialJournalCsv(report, currency),
+      financialCsvFileName(report),
+      'text/csv;charset=utf-8',
+    )
   }
 
   return (
@@ -146,6 +151,7 @@ function ReportBody({
   report: FinancialReport
   clinicianNames: ReadonlyMap<string, string>
 }) {
+  const money = useMoney()
   if (report.journal.length === 0 && report.billedByCategory.length === 0) {
     return <p className="text-sm text-muted">{S.billing.financialEmpty}</p>
   }
@@ -155,9 +161,7 @@ function ReportBody({
       {/* The one big figure of the report: what the till took over the period. */}
       <div>
         <p className="text-sm text-muted">{S.billing.financialCollected}</p>
-        <p className="text-2xl font-semibold tabular-nums text-ink">
-          {formatXof(report.collectedTotalXof)}
-        </p>
+        <p className="text-2xl font-semibold tabular-nums text-ink">{money(report.collectedTotalXof)}</p>
       </div>
 
       <AmountTable
@@ -191,20 +195,18 @@ function ReportBody({
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-muted">{S.billing.financialCoverage}</dt>
-          <dd className="font-semibold tabular-nums text-ink">
-            {formatXof(report.coverageCollectedXof)}
-          </dd>
+          <dd className="font-semibold tabular-nums text-ink">{money(report.coverageCollectedXof)}</dd>
         </div>
         <div>
           <dt className="text-muted">{S.billing.financialWaiver}</dt>
-          <dd className="font-semibold tabular-nums text-ink">{formatXof(report.waiverCollectedXof)}</dd>
+          <dd className="font-semibold tabular-nums text-ink">{money(report.waiverCollectedXof)}</dd>
         </div>
         <div className="col-span-2">
           <dt className="text-muted">{S.billing.financialOutstanding}</dt>
           <dd className="font-semibold tabular-nums text-alert">
             {fmt(S.billing.financialOutstandingSummary, {
               patients: report.outstandingPatients,
-              total: formatXof(report.outstandingTotalXof),
+              total: money(report.outstandingTotalXof),
             })}
           </dd>
         </div>
@@ -220,6 +222,7 @@ function AmountTable({
   title: string
   rows: { id: string; label: string; amountXof: number }[]
 }) {
+  const money = useMoney()
   const headingId = useId()
   if (rows.length === 0) return null
   return (
@@ -235,7 +238,7 @@ function AmountTable({
                 {r.label}
               </th>
               <td className={`${TD_CLASS} text-right font-semibold tabular-nums`}>
-                {formatXof(r.amountXof)}
+                {money(r.amountXof)}
               </td>
             </tr>
           ))}

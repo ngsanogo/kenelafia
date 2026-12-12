@@ -8,7 +8,7 @@ import {
   calendarDayLocal,
   cashClosingHasVariance,
   expectedCashClosingCounts,
-  isValidXofAmount,
+  isValidAmount,
   paymentsForClosing,
   uncollectedDayTotals,
 } from '@kenelafia/domain/billing'
@@ -118,7 +118,7 @@ export async function closeCashDay(
     )
   }
   for (const line of input.counts) {
-    if (!isValidXofAmount(line.countedXof)) {
+    if (!isValidAmount(line.countedXof)) {
       throw new BillingError(
         'invalid-count',
         `Invalid counted amount for ${line.method}: ${line.countedXof}.`,

@@ -30,8 +30,9 @@ cut.
   patient grants it.
 - **Clinical programmes are data**: the antenatal pathway ships with multi-visit follow-up; other
   programmes become JSON definitions.
-- **Geography-neutral**: currency, identifier schemes, reporting packs and catalogs are modules and
-  data. The default catalogs use the CFA franc and a French-language clinical vocabulary.
+- **Geography-neutral**: the currency is chosen for each facility; identifier schemes, reporting packs
+  and catalogs are modules and data. The default catalogs use the CFA franc and a French-language
+  clinical vocabulary.
 
 Targets: desktop PCs, tablets and laptops used by a seated clinician with a keyboard — not
 smartphones.

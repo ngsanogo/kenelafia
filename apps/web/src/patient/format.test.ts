@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { calendarEvent, clockTime, languageName, longDay, mondayOf, weekdayName } from './format'
+import {
+  calendarEvent,
+  clockTime,
+  languageName,
+  longDay,
+  mondayOf,
+  motiveDetail,
+  weekdayName,
+} from './format'
 
 describe('patient date formats', () => {
   it('reads a facility day as that day, whatever the phone’s own zone', () => {
@@ -11,6 +19,14 @@ describe('patient date formats', () => {
     expect([1, 3, 7].map(weekdayName)).toEqual(['lundi', 'mercredi', 'dimanche'])
     expect(languageName('fr')).toBe('français')
     expect(languageName('not a code')).toBe('not a code')
+  })
+
+  it('says a price in the currency of the facility, cents included', () => {
+    const motive = { durationMinutes: 20, priceXof: 2_650 }
+    expect(motiveDetail(motive, 'XOF')).toMatch(/^20 min · 2\s650 FCFA$/)
+    // A server that does not say it yet publishes francs.
+    expect(motiveDetail(motive)).toBe(motiveDetail(motive, 'XOF'))
+    expect(motiveDetail(motive, 'EUR')).toMatch(/^20 min · 26,50\s€$/)
   })
 
   it('finds the Monday a week strip starts on', () => {

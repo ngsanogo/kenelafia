@@ -24,12 +24,12 @@ import { recordContactAttempt } from '@/repo/contactAttempt'
 import { RecallsRefused, recallDueCode, sendRecalls } from '@/sms/recalls'
 import type { RecallItem, RecallOutcome } from '@kenelafia/api-contract'
 import { formatPatientName } from '@/ui/patient/patientLabels'
-import { formatXof } from '@kenelafia/domain/billing'
 import { getProgram } from '@/clinical/catalog'
 import { nowIso, nowLocalDateTimeIso, todayLocalIso } from '@/core/clock'
 import { mayMarkNoShow } from '@kenelafia/domain/appointmentActs'
 import { ListSkeleton } from '../common/ListSkeleton'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
+import { useMoney } from '@/ui/common/money'
 
 /**
  * "Follow-ups & reminders" — OFFLINE worklist on the home screen. Honest reminder version:
@@ -58,6 +58,7 @@ export function WorklistPanel({
   /** Opens the invoice in Billing (collect / receipt) — same `open-invoice` intent as the chart. */
   onOpenInvoice?: (invoiceId: string) => void
 }) {
+  const money = useMoney()
   /** What the server answered for each recall sent from this screen, by `patientId|dueCode`. */
   const [recallOutcomes, setRecallOutcomes] = useState<ReadonlyMap<string, RecallOutcome>>(new Map())
   const [recallError, setRecallError] = useState<string | null>(null)
@@ -341,7 +342,7 @@ export function WorklistPanel({
                 <Row
                   key={invoice.id}
                   name={name(invoice.patientId)}
-                  sub={`${invoice.readableId} · ${S.worklist.balanceDue} ${formatXof(balanceXof)}`}
+                  sub={`${invoice.readableId} · ${S.worklist.balanceDue} ${money(balanceXof)}`}
                   onOpen={() =>
                     onOpenInvoice ? onOpenInvoice(invoice.id) : onOpenPatient(invoice.patientId)
                   }

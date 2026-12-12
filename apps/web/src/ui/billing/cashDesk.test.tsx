@@ -19,7 +19,6 @@ import {
   recordPayment,
   reversePayment,
 } from '@/repo/billing'
-import { formatXof } from '@kenelafia/domain/billing'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { S, fmt } from '@/i18n'
@@ -33,6 +32,9 @@ import { InvoiceEditor } from './InvoiceEditor'
 import { CashQueuePanel } from './CashQueuePanel'
 import { CoverageBordereauxPanel } from './CoverageBordereauxPanel'
 import { PatientIndex } from '@/repo/patientIndex'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 /**
  * The cash desk as a cashier works it, on the real repositories under the cashier's read guard:
@@ -122,7 +124,7 @@ afterEach(async () => {
 
 /** Types an amount the way a cashier does: the field takes it when it loses the focus. */
 function typeAmount(value: string) {
-  const field = screen.getByLabelText(S.billing.amount)
+  const field = screen.getByLabelText(fmt(S.billing.amount, { currency: 'FCFA' }))
   fireEvent.change(field, { target: { value } })
   fireEvent.blur(field)
 }
@@ -172,7 +174,7 @@ describe('amounts are exact to the franc', () => {
 
     await waitFor(async () => expect(await recordedAmounts()).toEqual([1325]))
     const owed = await screen.findByRole('rowheader', { name: S.billing.balance })
-    await waitFor(() => expect(owed.closest('tr')).toHaveTextContent(formatXof(1000)))
+    await waitFor(() => expect(owed.closest('tr')).toHaveTextContent(inFrancs(1000)))
     expect(screen.queryByRole('rowheader', { name: S.billing.statusOverpaid })).not.toBeInTheDocument()
   })
 
@@ -193,7 +195,7 @@ describe('amounts are exact to the franc', () => {
     expect(save).toBeDisabled()
     fireEvent.click(
       screen.getByRole('checkbox', {
-        name: fmt(S.billing.overpaymentChoice, { amount: formatXof(175) }),
+        name: fmt(S.billing.overpaymentChoice, { amount: inFrancs(175) }),
       }),
     )
     expect(save).toBeEnabled()
@@ -202,8 +204,8 @@ describe('amounts are exact to the franc', () => {
     await waitFor(async () => expect(await recordedAmounts()).toEqual([2500]))
     // The sum says "overpaid 175", never "still owed -175".
     const overpaid = await screen.findByRole('rowheader', { name: S.billing.statusOverpaid })
-    expect(overpaid.closest('tr')).toHaveTextContent(formatXof(175))
-    expect(screen.queryByText(formatXof(-175))).not.toBeInTheDocument()
+    expect(overpaid.closest('tr')).toHaveTextContent(inFrancs(175))
+    expect(screen.queryByText(inFrancs(-175))).not.toBeInTheDocument()
   })
 })
 
@@ -328,10 +330,10 @@ describe('the printed receipt', () => {
       expect(within(receipt).getAllByRole('listitem')).toHaveLength(1)
       // The journal's net: 1 000 taken, 1 325 still owed.
       expect(within(receipt).getByText(S.billing.receiptTotalPaid).parentElement).toHaveTextContent(
-        formatXof(1000),
+        inFrancs(1000),
       )
       expect(within(receipt).getByText(S.billing.receiptBalance).parentElement).toHaveTextContent(
-        formatXof(1325),
+        inFrancs(1325),
       )
       // The paper names the facility, not the software.
       expect(receipt).not.toHaveTextContent(S.documents.generatedBy)
@@ -354,10 +356,10 @@ describe('the printed receipt', () => {
     const print = await screen.findByRole('button', { name: /imprimer/i })
     const receipt = print.closest('.printable') as HTMLElement
     expect(within(receipt).getByText(S.billing.statusOverpaid).parentElement).toHaveTextContent(
-      formatXof(175),
+      inFrancs(175),
     )
     expect(within(receipt).queryByText(S.billing.receiptBalance)).not.toBeInTheDocument()
-    expect(within(receipt).queryByText(formatXof(-175))).not.toBeInTheDocument()
+    expect(within(receipt).queryByText(inFrancs(-175))).not.toBeInTheDocument()
   })
 })
 
@@ -381,9 +383,7 @@ describe('the day closing', () => {
       // so only the reloaded, closed state proves what a closed day shows.
       expect(await screen.findByText(S.billing.closingAlreadyDone)).toBeInTheDocument()
       // The saved closing, not the prefill: 2 200 counted against 2 325 expected.
-      expect(
-        screen.getByText(fmt(S.billing.closingGap, { amount: formatXof(-125) })),
-      ).toBeInTheDocument()
+      expect(screen.getByText(fmt(S.billing.closingGap, { amount: inFrancs(-125) }))).toBeInTheDocument()
       expect(screen.getByLabelText(S.billing.closingCounted)).toHaveDisplayValue(/^2\D?200$/)
       expect(screen.getByLabelText(S.billing.closingVarianceReason)).toHaveValue(
         'Billet de 500 rendu en trop',
@@ -446,11 +446,11 @@ describe('the billing screen after the day is closed', () => {
       // Two invoices wait in the queue, each with its collect button…
       expect(
         await screen.findByRole('button', {
-          name: fmt(S.billing.quickPayCash, { amount: formatXof(2325) }),
+          name: fmt(S.billing.quickPayCash, { amount: inFrancs(2325) }),
         }),
       ).toBeInTheDocument()
       expect(
-        screen.getByRole('button', { name: fmt(S.billing.quickPayCash, { amount: formatXof(2000) }) }),
+        screen.getByRole('button', { name: fmt(S.billing.quickPayCash, { amount: inFrancs(2000) }) }),
       ).toBeInTheDocument()
       // …and the closed day is said once.
       await waitFor(() =>
@@ -503,7 +503,7 @@ describe('a third-party (tiers-payant) settlement', () => {
       )
       const dialog = screen.getByRole('dialog')
       expect(within(dialog).getByLabelText(S.billing.insurer)).toHaveValue('CANAM')
-      const amount = within(dialog).getByLabelText(S.billing.amount)
+      const amount = within(dialog).getByLabelText(fmt(S.billing.amount, { currency: 'FCFA' }))
       fireEvent.change(amount, { target: { value: '1000' } })
       fireEvent.blur(amount)
       fireEvent.change(within(dialog).getByLabelText(S.billing.reference), {
@@ -519,10 +519,10 @@ describe('a third-party (tiers-payant) settlement', () => {
       await recordPayment(db, repos, { invoiceId, method: 'cash', amountXof: 1325 }, cashier)
       render(<CashClosingPanel rt={rt} session={cashierSession} onBack={() => {}} />)
       expect(await screen.findAllByLabelText(S.billing.closingCounted)).toHaveLength(1)
-      expect(screen.getByText(S.billing.methodCash).parentElement).toHaveTextContent(formatXof(1325))
+      expect(screen.getByText(S.billing.methodCash).parentElement).toHaveTextContent(inFrancs(1325))
       expect(screen.queryByText(S.billing.methodInsuranceTp)).not.toBeInTheDocument()
       expect(screen.getByText(S.billing.closingToRecover).parentElement).toHaveTextContent(
-        formatXof(1000),
+        inFrancs(1000),
       )
       cleanup()
 

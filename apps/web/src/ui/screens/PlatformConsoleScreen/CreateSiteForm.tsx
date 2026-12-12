@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react'
 import type { CreateSiteResponse, ModuleId, PlatformPlan, SalesLead } from '@kenelafia/api-contract'
 import {
   CONSULTATION_PRACTICE_FLAGS,
+  DEFAULT_CURRENCY,
   CREATE_SITE_SMS_CREDIT_MAX,
   moduleDependencyField,
   sanitizeUsername,
@@ -18,6 +19,7 @@ import { addCalendarDays, todayLocalIso } from '@/core/clock'
 import { DateInput } from '@/ui/settings/DateInput'
 import { ConsolePage } from './ConsolePage'
 import { EntitlementChecks } from './siteEntitlements'
+import { CurrencySelect } from './CurrencySelect'
 
 /** Create a site (optionally prefilled from a lead; server converts the lead in the same act). */
 export function CreateSiteForm({
@@ -35,6 +37,7 @@ export function CreateSiteForm({
   const [codePrefix, setCodePrefix] = useState('')
   // Default device zone; keep the control visible so the operator can change it.
   const [timeZone, setTimeZone] = useState(deviceTimeZone)
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY)
   const [adminName, setAdminName] = useState(lead?.contactName ?? '')
   const [adminUsername, setAdminUsername] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
@@ -103,6 +106,7 @@ export function CreateSiteForm({
           role: 'ItAdmin',
         },
         timeZone,
+        currency,
         moduleFlags,
         ...(lead ? { leadId: lead.id } : {}),
         ...(hasContract
@@ -171,6 +175,12 @@ export function CreateSiteForm({
             value={timeZone}
             onChange={setTimeZone}
             isRequired
+          />
+          <CurrencySelect
+            label={S.platform.create.currency}
+            description={S.platform.create.currencyHint}
+            value={currency}
+            onChange={setCurrency}
           />
           <p className="text-muted">{S.settings.productBody}</p>
         </div>

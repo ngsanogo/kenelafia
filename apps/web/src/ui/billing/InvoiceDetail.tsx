@@ -7,7 +7,6 @@ import {
   Card,
   Field,
   IconButton,
-  NumberInput,
   SegmentedControl,
   Table,
   TD_CLASS,
@@ -21,7 +20,6 @@ import { sessionCan } from '@/auth/session'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { Patient, Payment, PaymentMethod } from '@kenelafia/domain/entities'
 import {
-  formatXof,
   invoiceGrossXof,
   invoiceBalanceXof,
   lineTotalXof,
@@ -41,6 +39,7 @@ import { InvoiceStatus } from './InvoiceStatus'
 import { BillingReceipt } from './BillingReceipt'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { CashDayClosedBanner } from './CashDayClosedBanner'
+import { AmountInput, useAmountLabel, useMoney } from '@/ui/common/money'
 
 /** Invoice detail: lines, payments, reversal, cancellation, printable receipt. */
 export function InvoiceDetail({
@@ -56,6 +55,8 @@ export function InvoiceDetail({
   invoiceId: string
   onBack: () => void
 }) {
+  const amountLabel = useAmountLabel()
+  const money = useMoney()
   const confirm = useConfirm()
   const [showReceipt, setShowReceipt] = useState(false)
   const [voiding, setVoiding] = useState(false)
@@ -209,7 +210,7 @@ export function InvoiceDetail({
                 {S.billing.lineQty}
               </th>
               <th scope="col" className={`${TH_CLASS} text-right`}>
-                {S.billing.lineUnitPrice}
+                {amountLabel(S.billing.lineUnitPrice)}
               </th>
               <th scope="col" className={`${TH_CLASS} text-right`}>
                 {S.billing.lineTotal}
@@ -221,28 +222,27 @@ export function InvoiceDetail({
               <tr key={i}>
                 <td className={TD_CLASS}>{line.label}</td>
                 <td className={`${TD_CLASS} text-right tabular-nums`}>{line.quantity}</td>
-                <td className={`${TD_CLASS} text-right tabular-nums`}>{formatXof(line.unitPriceXof)}</td>
-                <td className={`${TD_CLASS} text-right tabular-nums`}>
-                  {formatXof(lineTotalXof(line))}
-                </td>
+                <td className={`${TD_CLASS} text-right tabular-nums`}>{money(line.unitPriceXof)}</td>
+                <td className={`${TD_CLASS} text-right tabular-nums`}>{money(lineTotalXof(line))}</td>
               </tr>
             ))}
           </tbody>
           {/* The sum under its rule: total, what was settled, what is still owed. */}
           <tfoot className="border-t border-line">
-            <TotalRow label={S.billing.total} value={formatXof(gross)} strong />
-            <TotalRow label={S.billing.paid} value={formatXof(settled)} />
+            <TotalRow label={S.billing.total} value={money(gross)} strong />
+            <TotalRow label={S.billing.paid} value={money(settled)} />
             {/* Never a negative "still owed": what was taken beyond the bill is an overpayment. */}
             {balance < 0 ? (
-              <TotalRow label={S.billing.statusOverpaid} value={formatXof(-balance)} strong />
+              <TotalRow label={S.billing.statusOverpaid} value={money(-balance)} strong />
             ) : (
-              <TotalRow label={S.billing.balance} value={formatXof(balance)} strong />
+              <TotalRow label={S.billing.balance} value={money(balance)} strong />
             )}
           </tfoot>
         </Table>
         {invoice.coverageSnapshot ? (
           <p className="mt-3 rounded-md bg-fill px-3 py-2 text-sm text-muted">
-            {S.billing.coverageOnInvoice} : {describeCoverage(invoice.coverageSnapshot)}
+            {S.billing.coverageOnInvoice} :{' '}
+            {describeCoverage(invoice.coverageSnapshot, invoice.currency)}
           </p>
         ) : null}
       </Card>
@@ -273,7 +273,7 @@ export function InvoiceDetail({
                       </span>
                     ) : null}
                     <span className="w-32 shrink-0 text-right text-sm font-semibold tabular-nums text-ink">
-                      {formatXof(paymentEffectXof(p))}
+                      {money(paymentEffectXof(p))}
                     </span>
                     {p.direction === 'in' && !isReversed && !isVoid && canReverse ? (
                       <IconButton
@@ -420,7 +420,7 @@ function TotalRow({ label, value, strong = false }: { label: string; value: stri
 }
 
 /**
- * Payment form: method + amount + reference. The amount is exact to the franc and starts at what the
+ * Payment form: method + amount + reference. The amount is exact and starts at what the
  * invoice still owes; taking more than that needs the cashier to tick the overpayment, which the
  * repository refuses otherwise.
  */
@@ -444,6 +444,7 @@ function PaymentForm({
     allowOverpayment?: boolean
   }) => Promise<boolean>
 }) {
+  const money = useMoney()
   const defaultAmount = balance > 0 ? balance : 0
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [amount, setAmount] = useState(defaultAmount)
@@ -480,7 +481,7 @@ function PaymentForm({
     }
     const ok = await onSubmit({
       method,
-      amountXof: Math.trunc(amount),
+      amountXof: amount,
       reference: reference.trim() || undefined,
       ...(method === 'mobile-money' ? { mobileMoneyOperator: operator } : {}),
       ...(method === 'insurance-tp' ? { insurer: insurer.trim() } : {}),
@@ -518,10 +519,8 @@ function PaymentForm({
         </div>
       ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <NumberInput
+        <AmountInput
           label={S.billing.amount}
-          minValue={0}
-          grouping
           value={amount}
           onChange={(v) => {
             setAmount(Number.isNaN(v) ? 0 : v)
@@ -543,7 +542,7 @@ function PaymentForm({
             onChange={(e) => setOverpaymentChosen(e.target.checked)}
             className="mt-1 size-4 shrink-0 accent-ink"
           />
-          {fmt(S.billing.overpaymentChoice, { amount: formatXof(excess) })}
+          {fmt(S.billing.overpaymentChoice, { amount: money(excess) })}
         </label>
       ) : null}
       <div>

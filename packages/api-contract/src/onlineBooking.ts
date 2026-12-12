@@ -29,7 +29,7 @@ export interface PublicMotive {
   clinicianIds: string[]
   /** What the patient reads before confirming: what to bring, how to prepare. */
   instructions?: string
-  /** The price of the tariff the motive names, in the tariff's unit (FCFA). */
+  /** The price of the tariff the motive names, in smallest units of the catalog's `currency`. */
   priceXof?: number
 }
 
@@ -60,6 +60,8 @@ export interface PublicBookingCatalog {
    * it, and a calendar file needs it to name the real instant.
    */
   timeZone?: string
+  /** The currency of the prices (ISO 4217). Absent: XOF. */
+  currency?: string
   /** Off, the page shows the facility and says to call: the policy closed online booking. */
   bookingEnabled: boolean
   accessInfo?: string

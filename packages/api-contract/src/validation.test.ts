@@ -492,6 +492,16 @@ describe('validateCreateSiteRequest', () => {
     )
   })
 
+  it('takes the currency a facility counts in, and refuses one nobody can name', () => {
+    expect(validateCreateSiteRequest(validSite({ currency: 'EUR' }))).toMatchObject({
+      ok: true,
+      value: { currency: 'EUR' },
+    })
+    expect(rejectedField(validateCreateSiteRequest(validSite({ currency: 'euro' })))).toBe('currency')
+    const unsaid = validateCreateSiteRequest(validSite())
+    expect(unsaid.ok && 'currency' in unsaid.value).toBe(false)
+  })
+
   it('carries the demo request a facility is created from, and refuses an id that is not one', () => {
     const leadId = '3f0c2b1e-8d4a-4c6b-9e2f-1a2b3c4d5e6f'
     const withLead = validateCreateSiteRequest(validSite({ leadId }))

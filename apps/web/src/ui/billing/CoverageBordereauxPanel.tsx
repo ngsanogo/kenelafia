@@ -5,7 +5,6 @@ import { S, fmt } from '@/i18n'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
-import { formatXof } from '@kenelafia/domain/billing'
 import { todayLocalIso } from '@/core/clock'
 import { downloadTextFile } from '@/ui/common/download'
 import { loadCoverageBordereauxSources } from '@/repo/billing'
@@ -18,6 +17,7 @@ import {
   type InsurerBordereau,
 } from '@/reports/coverageBordereaux'
 import { ReportPeriod } from './ReportPeriod'
+import { useCurrency, useMoney } from '@/ui/common/money'
 
 /**
  * Coverage bordereaux: third-party settlements and insurance-covered claims by insurer and period,
@@ -34,6 +34,7 @@ export function CoverageBordereauxPanel({
 }) {
   const today = todayLocalIso()
   const monthStart = today.slice(0, 8) + '01'
+  const currency = useCurrency()
   const [start, setStart] = useState(monthStart)
   const [end, setEnd] = useState(today)
   const [report, setReport] = useState<CoverageBordereauxReport | null>(null)
@@ -105,7 +106,7 @@ export function CoverageBordereauxPanel({
   function exportCsv() {
     if (!report) return
     downloadTextFile(
-      coverageBordereauxCsv(report),
+      coverageBordereauxCsv(report, currency),
       coverageBordereauxCsvFileName(report),
       'text/csv;charset=utf-8',
     )
@@ -151,6 +152,7 @@ function payerLabel(key: string): string {
 }
 
 function ReportBody({ report }: { report: CoverageBordereauxReport }) {
+  const money = useMoney()
   if (report.byInsurer.length === 0) {
     return <p className="text-sm text-muted">{S.billing.bordereauxEmpty}</p>
   }
@@ -161,7 +163,7 @@ function ReportBody({ report }: { report: CoverageBordereauxReport }) {
         <div>
           <dt className="text-muted">{S.billing.bordereauxSettledTotal}</dt>
           <dd className="text-lg font-semibold tabular-nums text-ink">
-            {formatXof(report.settledTotalXof)}
+            {money(report.settledTotalXof)}
           </dd>
         </div>
         <div>
@@ -185,6 +187,7 @@ const TH_RIGHT = `${TH_CLASS} text-right`
 const TD_AMOUNT = `${TD_CLASS} text-right tabular-nums`
 
 function InsurerSection({ insurer }: { insurer: InsurerBordereau }) {
+  const money = useMoney()
   const settlementsId = useId()
   const claimsId = useId()
   return (
@@ -193,8 +196,8 @@ function InsurerSection({ insurer }: { insurer: InsurerBordereau }) {
         <h2 className="text-base font-semibold break-words text-ink">{payerLabel(insurer.payerKey)}</h2>
         <p className="text-sm text-muted tabular-nums">
           {fmt(S.billing.bordereauxInsurerSummary, {
-            settled: formatXof(insurer.settledInPeriodXof),
-            open: formatXof(insurer.claimsOpenXof),
+            settled: money(insurer.settledInPeriodXof),
+            open: money(insurer.claimsOpenXof),
             claims: insurer.claims.length,
             settlements: insurer.settlements.length,
           })}
@@ -229,7 +232,7 @@ function InsurerSection({ insurer }: { insurer: InsurerBordereau }) {
                   <td className={`${TD_CLASS} tabular-nums`}>{formatRecordedDate(st.receivedAt)}</td>
                   <td className={TD_CLASS}>{st.invoiceReadableId}</td>
                   <td className={`${TD_CLASS} text-muted`}>{st.reference ?? '—'}</td>
-                  <td className={`${TD_AMOUNT} font-semibold`}>{formatXof(st.effectXof)}</td>
+                  <td className={`${TD_AMOUNT} font-semibold`}>{money(st.effectXof)}</td>
                 </tr>
               ))}
             </tbody>
@@ -271,10 +274,10 @@ function InsurerSection({ insurer }: { insurer: InsurerBordereau }) {
                   <td className={`${TD_CLASS} tabular-nums`}>{formatRecordedDate(c.issuedAt)}</td>
                   <td className={TD_CLASS}>{c.invoiceReadableId}</td>
                   <td className={`${TD_CLASS} text-muted`}>{c.memberId ?? '—'}</td>
-                  <td className={TD_AMOUNT}>{formatXof(c.grossXof)}</td>
-                  <td className={TD_AMOUNT}>{formatXof(c.settledTpXof)}</td>
+                  <td className={TD_AMOUNT}>{money(c.grossXof)}</td>
+                  <td className={TD_AMOUNT}>{money(c.settledTpXof)}</td>
                   <td className={`${TD_AMOUNT} font-semibold ${c.balanceXof > 0 ? 'text-alert' : ''}`}>
-                    {formatXof(Math.max(0, c.balanceXof))}
+                    {money(Math.max(0, c.balanceXof))}
                   </td>
                 </tr>
               ))}

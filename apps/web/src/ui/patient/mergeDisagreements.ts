@@ -27,7 +27,11 @@ const contact = (name: string | undefined, phone: string | undefined): string | 
  * A question only one of the two answers is no contradiction, the merge takes its answer; death
  * excepted, which it carries from neither.
  */
-export function mergeDisagreements(survivor: Patient, duplicate: Patient): MergeDisagreement[] {
+export function mergeDisagreements(
+  survivor: Patient,
+  duplicate: Patient,
+  currency: string,
+): MergeDisagreement[] {
   const said = (p: Patient): [field: string, value: string | undefined][] => {
     const gender = stated(p.gender)
     const rhesus = stated(p.rhesus)
@@ -40,7 +44,7 @@ export function mergeDisagreements(survivor: Patient, duplicate: Patient): Merge
       [S.patient.phone, p.phone?.trim() || undefined],
       [S.patient.emergencyContact, contact(p.emergencyContactName, p.emergencyContactPhone)],
       [S.patient.trustedPerson, contact(p.trustedPersonName, p.trustedPersonPhone)],
-      [S.patient.coverage, p.coverage && describeCoverage(p.coverage)],
+      [S.patient.coverage, p.coverage && describeCoverage(p.coverage, currency)],
     ]
   }
   const others = said(duplicate)

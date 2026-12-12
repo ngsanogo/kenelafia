@@ -4,7 +4,6 @@ import {
   Alert,
   Button,
   Field,
-  NumberInput,
   SelectField,
   Table,
   TD_CLASS,
@@ -16,7 +15,6 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
 import type { Tariff, TariffCategory } from '@kenelafia/domain/entities'
-import { formatXof } from '@kenelafia/domain/billing'
 import {
   groupTariffsByCategory,
   isTariffCodeTaken,
@@ -28,6 +26,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { useLoadable } from '@/ui/common/useLoadable'
+import { AmountInput, useAmountLabel, useMoney } from '@/ui/common/money'
 
 /**
  * Site tariff grid: the price list a facility bills from.
@@ -73,6 +72,7 @@ export function TariffGrid({
   }
 
   const sections = groupTariffsByCategory(tariffs ?? [])
+  const amountLabel = useAmountLabel()
 
   return (
     <div className="flex flex-col gap-8">
@@ -146,7 +146,7 @@ export function TariffGrid({
                     </th>
                     {/* Fixed widths line the prices up from one category's table to the next. */}
                     <th scope="col" className={`${TH_CLASS} w-40 text-right`}>
-                      {S.billing.tariffPrice}
+                      {amountLabel(S.billing.tariffPrice)}
                     </th>
                     {canManage ? (
                       <th scope="col" className={`${TH_CLASS} w-56`}>
@@ -211,7 +211,7 @@ function AddTariffForm({
   const [localError, setLocalError] = useState<string | null>(null)
 
   const duplicate = isTariffCodeTaken(code, existing)
-  const complete = code.trim() !== '' && label.trim() !== '' && Number.isFinite(priceXof)
+  const complete = code.trim() !== '' && label.trim() !== ''
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -245,13 +245,7 @@ function AddTariffForm({
           selectedKey={category}
           onChange={(k) => setCategory(k as TariffCategory)}
         />
-        <NumberInput
-          label={S.billing.tariffPrice}
-          value={priceXof}
-          onChange={setPriceXof}
-          minValue={0}
-          grouping
-        />
+        <AmountInput label={S.billing.tariffPrice} value={priceXof} onChange={setPriceXof} />
       </div>
       {duplicate ? <p className="text-sm text-alert">{S.billing.tariffDuplicate}</p> : null}
       {localError ? <p className="text-sm text-alert">{localError}</p> : null}
@@ -279,6 +273,7 @@ function TariffRow({
   busy: boolean
   onSave: (patch: Partial<Pick<Tariff, 'label' | 'priceXof' | 'active'>>) => Promise<void>
 }) {
+  const money = useMoney()
   const [editing, setEditing] = useState(false)
   const [label, setLabel] = useState(tariff.label)
   const [priceXof, setPriceXof] = useState(tariff.priceXof)
@@ -291,13 +286,7 @@ function TariffRow({
           <div className="flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={S.billing.tariffLabel} value={label} onChange={setLabel} />
-              <NumberInput
-                label={S.billing.tariffPrice}
-                value={priceXof}
-                onChange={setPriceXof}
-                minValue={0}
-                grouping
-              />
+              <AmountInput label={S.billing.tariffPrice} value={priceXof} onChange={setPriceXof} />
             </div>
             <div className="flex gap-2">
               <Button
@@ -334,7 +323,7 @@ function TariffRow({
         <span className={`font-medium ${retired}`}>{tariff.label}</span>{' '}
         <span className="text-muted">({tariff.code})</span>
       </td>
-      <td className={`${TD_CLASS} text-right tabular-nums ${retired}`}>{formatXof(tariff.priceXof)}</td>
+      <td className={`${TD_CLASS} text-right tabular-nums ${retired}`}>{money(tariff.priceXof)}</td>
       {canManage ? (
         <td className={`${TD_CLASS} text-right whitespace-nowrap`}>
           <Button variant="quiet" isDisabled={busy} onPress={() => setEditing(true)}>

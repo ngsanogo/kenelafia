@@ -2,7 +2,13 @@
  * Facility wall clocks (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ss`) formatted on UTC — never shifted by
  * the phone's time zone.
  */
-import { addIsoDays, wallClockToInstant, type PublicMotive } from '@kenelafia/api-contract'
+import {
+  addIsoDays,
+  DEFAULT_CURRENCY,
+  formatMoney,
+  wallClockToInstant,
+  type PublicMotive,
+} from '@kenelafia/api-contract'
 import { P, fmt, getIntlLocaleTag } from './strings'
 import { getActiveLocale } from '@kenelafia/i18n/locale'
 import { languageNameIn } from '@kenelafia/i18n/languageNames'
@@ -71,13 +77,19 @@ export function specialtyLabel(code: string | undefined): string | undefined {
   return code ? (P.specialty as Record<string, string>)[code] : undefined
 }
 
-export function priceText(priceXof: number): string {
-  return fmt(P.price, { amount: amount(priceXof) })
+/** A price in smallest units. CFA francs are said the way patients write them. */
+export function priceText(price: number, currency = DEFAULT_CURRENCY): string {
+  return currency === 'XOF' || currency === 'XAF'
+    ? fmt(P.price, { amount: amount(price) })
+    : formatMoney(price, currency, getIntlLocaleTag())
 }
 
-export function motiveDetail(motive: Pick<PublicMotive, 'durationMinutes' | 'priceXof'>): string {
+export function motiveDetail(
+  motive: Pick<PublicMotive, 'durationMinutes' | 'priceXof'>,
+  currency?: string,
+): string {
   const parts = [fmt(P.minutes, { n: motive.durationMinutes })]
-  if (motive.priceXof !== undefined) parts.push(priceText(motive.priceXof))
+  if (motive.priceXof !== undefined) parts.push(priceText(motive.priceXof, currency))
   return parts.join(' · ')
 }
 

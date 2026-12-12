@@ -16,7 +16,6 @@ import { createInvoice, recordPayment } from '@/repo/billing'
 import { patientCashQueueSummary } from '@/repo/cashQueue'
 import { markEncounterSensitive, startEncounter } from '@/repo/clinical'
 import { NEUTRAL_CONSULTATION_LINE_LABEL } from '@kenelafia/domain/encounterBilling'
-import { formatXof } from '@kenelafia/domain/billing'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Role } from '@kenelafia/api-contract'
@@ -24,6 +23,9 @@ import { S, fmt } from '@/i18n'
 import { InvoiceDetail } from './InvoiceDetail'
 import { CashQueuePanel } from './CashQueuePanel'
 import { FinancialReportPanel } from './FinancialReportPanel'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 /**
  * The cash desk as the two desk roles see it in the app, where every read is judged by the session's
@@ -157,7 +159,7 @@ describe.each(['Cashier', 'MedicalSecretary'] as const)('the cash desk as %s', (
     ).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByText(/Dembélé Salimata/)).toBeInTheDocument()
-    expect(screen.getAllByText(formatXof(2325)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(inFrancs(2325)).length).toBeGreaterThan(0)
     // Both lines neutralised: the visit is sensitive.
     expect(screen.getAllByText(NEUTRAL_CONSULTATION_LINE_LABEL)).toHaveLength(2)
     expect(screen.queryByText('Dépistage VIH')).not.toBeInTheDocument()
@@ -168,7 +170,7 @@ describe.each(['Cashier', 'MedicalSecretary'] as const)('the cash desk as %s', (
 
     fireEvent.click(
       await screen.findByRole('button', {
-        name: fmt(S.billing.quickPayCash, { amount: formatXof(2325) }),
+        name: fmt(S.billing.quickPayCash, { amount: inFrancs(2325) }),
       }),
     )
 
@@ -193,7 +195,7 @@ describe.each(['Cashier', 'MedicalSecretary'] as const)('the cash desk as %s', (
 
     const table = await screen.findByRole('table', { name: S.billing.financialByClinician })
     expect(within(table).getByRole('rowheader', { name: 'Dr Awa Diarra' })).toBeInTheDocument()
-    expect(within(table).getByText(formatXof(2325))).toBeInTheDocument()
+    expect(within(table).getByText(inFrancs(2325))).toBeInTheDocument()
     expect(screen.queryByText(S.billing.financialLoadError)).not.toBeInTheDocument()
   })
 

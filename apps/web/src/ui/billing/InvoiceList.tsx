@@ -8,12 +8,7 @@ import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
 import type { Invoice, Payment } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
-import {
-  formatXof,
-  invoiceBalanceXof,
-  invoiceGrossXof,
-  settlementStatus,
-} from '@kenelafia/domain/billing'
+import { invoiceBalanceXof, invoiceGrossXof, settlementStatus } from '@kenelafia/domain/billing'
 import { listRecentInvoices, listPaymentsForInvoices, RECENT_INVOICE_LIMIT } from '@/repo/billing'
 import { formatPatientName } from '@/ui/patient/patientLabels'
 import { InvoiceStatus } from './InvoiceStatus'
@@ -24,6 +19,7 @@ import { useLoadable } from '@/ui/common/useLoadable'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { useLoadMore } from '@/ui/common/useLoadMore'
+import { useMoney } from '@/ui/common/money'
 
 interface Row {
   invoice: Invoice
@@ -53,6 +49,7 @@ export function InvoiceList({
   onOpenFinancial: () => void
   onOpenBordereaux: () => void
 }) {
+  const money = useMoney()
   // Growing window: the home list is capped at `RECENT_INVOICE_LIMIT`; "Afficher plus" widens
   // it a page at a time. There is no filter here (it is always "recent, all patients"), so no reset.
   const { limit, loadMore } = useLoadMore(RECENT_INVOICE_LIMIT)
@@ -180,11 +177,11 @@ export function InvoiceList({
                       <span
                         className={`block font-semibold tabular-nums ${isVoid ? 'text-muted line-through' : 'text-ink'}`}
                       >
-                        {formatXof(gross)}
+                        {money(gross)}
                       </span>
                       {partiallyOwed ? (
                         <span className="block text-sm tabular-nums text-alert">
-                          {S.billing.balance} : {formatXof(balance)}
+                          {S.billing.balance} : {money(balance)}
                         </span>
                       ) : null}
                     </span>

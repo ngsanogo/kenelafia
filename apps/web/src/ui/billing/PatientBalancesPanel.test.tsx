@@ -4,8 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import '@testing-library/jest-dom/vitest'
 import type { AppRuntime } from '@/app/runtime'
 import { S, fmt } from '@/i18n'
-import { formatXof } from '@kenelafia/domain/billing'
 import { PatientBalancesPanel } from './PatientBalancesPanel'
+import { moneyText } from '@/ui/common/moneyText'
+
+const inFrancs = (amount: number) => moneyText(amount, 'XOF')
 
 /**
  * Outstanding balances panel: facility total, one row per debtor, open an invoice. Aggregation
@@ -72,7 +74,7 @@ describe('PatientBalancesPanel (CAI-08)', () => {
 
     expect(await screen.findByText(S.billing.balancesTitle)).toBeInTheDocument()
     expect(
-      screen.getByText(fmt(S.billing.balancesSummary, { patients: 1, total: formatXof(3500) })),
+      screen.getByText(fmt(S.billing.balancesSummary, { patients: 1, total: inFrancs(3500) })),
     ).toBeInTheDocument()
     expect(screen.getByText(/Traoré/)).toBeInTheDocument()
 

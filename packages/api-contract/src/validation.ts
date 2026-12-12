@@ -29,6 +29,7 @@ import type {
 } from './platform.js'
 import { CREATE_SITE_SMS_CREDIT_MAX } from './platform.js'
 import { validateSiteSubscription } from './commercial.js'
+import { isCurrency } from './money.js'
 import { isTimeZone } from './wallClock.js'
 import { accountPasswordIssue, type AccountPasswordIssue } from './password.js'
 import type {
@@ -521,6 +522,9 @@ export function validateCreateSiteRequest(input: unknown): ValidationResult<Crea
   const admin = validateBootstrapAdmin(input.bootstrapAdmin)
   if (!admin.ok) return admin
   if (!isTimeZone(input.timeZone)) return fail('timeZone', 'validation.invalid_format')
+  if (input.currency !== undefined && !isCurrency(input.currency)) {
+    return fail('currency', 'validation.unknown_value')
+  }
   // Absent: the service writes the consultation practice. Present: the set the operator ticked.
   let moduleFlags: CreateSiteRequest['moduleFlags']
   if (input.moduleFlags !== undefined) {
@@ -556,6 +560,7 @@ export function validateCreateSiteRequest(input: unknown): ValidationResult<Crea
       codePrefix: input.codePrefix.trim().toUpperCase(),
       bootstrapAdmin: admin.value,
       timeZone: input.timeZone,
+      ...(input.currency !== undefined ? { currency: input.currency } : {}),
       ...(moduleFlags !== undefined ? { moduleFlags } : {}),
       ...(input.leadId !== undefined ? { leadId: input.leadId } : {}),
       ...(subscription !== undefined ? { subscription } : {}),

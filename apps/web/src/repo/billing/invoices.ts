@@ -4,8 +4,9 @@ import type { WriteContext } from '../repository'
 import type { Invoice, InvoiceLine, PatientCoverage } from '@kenelafia/domain/entities'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
 import { BillingError, EntityNotFoundError } from '@kenelafia/domain/errors'
-import { isValidXofAmount, isValidQuantity } from '@kenelafia/domain/billing'
+import { isValidAmount, isValidQuantity } from '@kenelafia/domain/billing'
 import { nowIso } from '@/core/clock'
+import { facilityCurrency } from '@/repo/siteSettings'
 import { emitCashQueueChanged } from './events'
 import { activePayments } from './reads'
 
@@ -27,7 +28,7 @@ function assertValidLine(line: InvoiceLine): void {
   if (!line.label.trim()) {
     throw new BillingError('invalid-line', 'Invoice line without label.')
   }
-  if (!isValidXofAmount(line.unitPriceXof)) {
+  if (!isValidAmount(line.unitPriceXof)) {
     throw new BillingError('invalid-amount', `Invalid line price: ${line.unitPriceXof}.`)
   }
   if (!isValidQuantity(line.quantity)) {
@@ -40,7 +41,7 @@ function assertValidLine(line: InvoiceLine): void {
  * coverage SNAPSHOT. RBAC `billing:manage`. Refuses an invoice without a valid line.
  */
 export async function createInvoice(
-  _db: KenelafiaDB,
+  db: KenelafiaDB,
   repos: Repositories,
   input: CreateInvoiceInput,
   ctx: WriteContext,
@@ -65,7 +66,7 @@ export async function createInvoice(
     {
       patientId: input.patientId,
       ...(input.encounterId ? { encounterId: input.encounterId } : {}),
-      currency: 'XOF',
+      currency: await facilityCurrency(db),
       status: 'issued',
       lines,
       ...(input.coverage ? { coverageSnapshot: input.coverage } : {}),

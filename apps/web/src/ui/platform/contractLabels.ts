@@ -1,6 +1,7 @@
 import {
-  currencyDigits,
-  formatPlanPrice,
+  formatMoney,
+  toMajorUnits,
+  toMinorUnits,
   type ModuleId,
   type SubscriptionState,
 } from '@kenelafia/api-contract'
@@ -10,19 +11,19 @@ import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 
 /** A price in the plan's minor units, for this screen's reader (`60 000 F CFA`). */
 export function planPrice(amount: number, currency: string): string {
-  return formatPlanPrice(amount, currency, getIntlLocaleTag())
+  return formatMoney(amount, currency, getIntlLocaleTag())
 }
 
 /** A stored price as the operator types it, in the currency's main unit (`25.5` for 2550 EUR cents). */
-export function toMainUnits(amount: number, currency: string): string {
-  return String(amount / 10 ** currencyDigits(currency))
+export function typedPrice(amount: number, currency: string): string {
+  return String(toMajorUnits(amount, currency))
 }
 
 /** What the operator typed, back to minor units; `null` when it is not a price. */
-export function toMinorUnits(typed: string, currency: string): number | null {
+export function readPrice(typed: string, currency: string): number | null {
   const text = typed.trim().replace(/\s/g, '').replace(',', '.')
   if (!/^\d+(\.\d+)?$/.test(text)) return null
-  return Math.round(Number(text) * 10 ** currencyDigits(currency))
+  return toMinorUnits(Number(text), currency)
 }
 
 /** An optional module by the name the console and Settings give it. */
