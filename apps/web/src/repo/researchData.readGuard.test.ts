@@ -50,10 +50,10 @@ afterEach(async () => {
   await Dexie.delete(dbName)
 })
 
-/** An account granted `research:read` by exception, on a role that reads no patient or chart. */
+/** An account that holds `research:read` by its role, and whose reading of records was withdrawn. */
 const RESEARCH_ONLY = {
-  role: 'DataEngineer',
-  permissionOverrides: { grant: ['research:read'], revoke: [] },
+  role: 'ItAdmin',
+  permissionOverrides: { grant: [], revoke: ['patient:read', 'clinical:read'] },
 } as const
 
 describe('research pipeline — research:read builds an export without holding patient:read', () => {

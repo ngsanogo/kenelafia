@@ -50,6 +50,8 @@ do, on the workstation and on the server.
   without changing someone's job, which takes their clinical rights away.
 - **Every grant honoured by the server, less a list of refusals.** A right added to the product would
   be grantable until someone thought of refusing it. A closed list fails the other way.
+- **The research counts for an account that reads no record.** Its workstation receives only what its
+  role may read, so its counts would be short without saying so.
 - **Prescribing and the pharmacy on the list.** Every clinical role holds both, and the others may not
   read what they act on.
 
