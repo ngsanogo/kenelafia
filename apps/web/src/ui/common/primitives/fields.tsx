@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { AlertTriangle, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { S, fmt } from '@/i18n'
-import { formatRecordedDate, typedDayInWords } from '@/ui/agenda/agendaFormat'
+import { formatRecordedDate, formatRecordedDateTime, typedDayInWords } from '@/ui/agenda/agendaFormat'
 import { useTypedNumber, type TypedNumberOptions } from '../useTypedNumber'
 import {
   Button as RACButton,
@@ -207,7 +207,7 @@ export function DateField({
   value: string
   onChange: (value: string) => void
   withTime?: boolean
-  /** Last day allowed, `YYYY-MM-DD`. */
+  /** Last day allowed, `YYYY-MM-DD`; with a time, the last minute, `YYYY-MM-DDTHH:mm`. */
   max?: string
   description?: string
   errorMessage?: string
@@ -242,7 +242,9 @@ export function DateField({
           if (details.badInput) return S.validation.dateIncomplete
           if (details.valueMissing) return S.validation.dateRequired
           if (details.rangeOverflow && max)
-            return fmt(S.validation.dateTooLate, { date: formatRecordedDate(max) })
+            return fmt(S.validation.dateTooLate, {
+              date: withTime ? formatRecordedDateTime(max) : formatRecordedDate(max),
+            })
           return undefined
         }}
       >

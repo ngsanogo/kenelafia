@@ -15,7 +15,8 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
 import type { Delivery, Observation, ObservationValue } from '@kenelafia/domain/entities'
-import { PARTOGRAM_CONCEPTS } from '@/clinical/partogramContent'
+import { PARTOGRAM_CONCEPTS, partogramScale } from '@/clinical/partogramContent'
+import { checkPlausibility, plausibilitySaveDecision } from '@/clinical/plausibility'
 import { conceptLabel, conceptShortLabel } from '@/clinical/conceptNames'
 import { getAnswer, getValueSet } from '@/clinical/registry'
 import { measureText } from '@/clinical/measureText'
@@ -34,7 +35,16 @@ import {
 } from '@/repo/partogram'
 import { useMinuteTick } from '@/ui/common/useMinuteTick'
 import { DoneNote } from '@/ui/patient/registerParts'
+import { PlausibilityConfirm, PlausibilityWarnings } from '@/ui/patient/encounter/PlausibilityPanels'
 import { formatLaborDuration } from './deliveryLabels'
+
+/** What the form holds, as it will be recorded. */
+function draftValues(draft: Record<string, string>): { conceptCode: string; value: ObservationValue }[] {
+  return PARTOGRAM_CONCEPTS.flatMap(({ code, valueType }) => {
+    const raw = draft[code]?.trim() ?? ''
+    return raw ? [{ conceptCode: code, value: valueType === 'integer' ? Number(raw) : raw }] : []
+  })
+}
 
 /** `datetime-local` value (minute precision) for the workstation's now. */
 function nowDatetimeLocal(): string {
@@ -87,46 +97,51 @@ export function PartogramPanel({
   const { data: observations, loadError, reload } = useLoadable(load)
   useRefreshOnSyncApplied(reload)
 
-  const [when, setWhen] = useState(nowDatetimeLocal)
+  /** Unset while nobody has typed a time: the field then follows the clock, however long the screen stays open. */
+  const [typedWhen, setTypedWhen] = useState<string>()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const nowAt = useMinuteTick()
   const runningElapsed =
     current.status === 'in-labor' ? formatLaborDuration(current.laborOnsetAt, nowAt) : undefined
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  const values = draftValues(draft)
+  const plausibility = checkPlausibility(
+    Object.fromEntries(values.map(({ conceptCode, value }) => [conceptCode, value])),
+  )
+
+  function change(conceptCode: string, value: string) {
+    setConfirming(false)
+    setDraft((d) => ({ ...d, [conceptCode]: value }))
+  }
+
+  async function record(confirmed: boolean) {
     if (!canWrite) return
-    setBusy(true)
     setError(null)
+    setNotice(null)
+    if (plausibilitySaveDecision(plausibility, confirmed) !== 'ok') {
+      setConfirming(true)
+      return
+    }
+    setConfirming(false)
+    setBusy(true)
     try {
-      const values: { conceptCode: string; value: ObservationValue }[] = []
-      for (const concept of PARTOGRAM_CONCEPTS) {
-        const raw = draft[concept.code]?.trim() ?? ''
-        if (!raw) continue
-        if (concept.valueType === 'integer') {
-          const n = Number(raw)
-          if (!Number.isFinite(n)) continue
-          values.push({ conceptCode: concept.code, value: n })
-        } else {
-          values.push({ conceptCode: concept.code, value: raw })
-        }
-      }
       const { delivery: next } = await recordPartogramEntry(
         rt.db,
         rt.repos,
         {
           deliveryId: current.id,
-          effectiveDateTime: datetimeLocalToStamp(when),
+          effectiveDateTime: datetimeLocalToStamp(typedWhen ?? nowDatetimeLocal()),
           values,
         },
         session.ctx,
       )
       setCurrent(next)
       setDraft({})
-      setWhen(nowDatetimeLocal())
+      setTypedWhen(undefined)
       setNotice(S.delivery.partogramSaved)
       onChanged?.(next)
       await reload()
@@ -143,6 +158,7 @@ export function PartogramPanel({
   if (observations == null) return <ListSkeleton rows={4} />
 
   const rows = groupPartogramEntries(observations)
+  const now = nowDatetimeLocal()
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,8 +202,8 @@ export function PartogramPanel({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.effectiveDateTime} className={TR_CLASS}>
+                {rows.map((row, i) => (
+                  <tr key={`${row.effectiveDateTime}-${i}`} className={TR_CLASS}>
                     <td className={`${TD_CLASS} whitespace-nowrap tabular-nums`}>
                       {formatRecordedDateTime(row.effectiveDateTime)}
                     </td>
@@ -212,12 +228,19 @@ export function PartogramPanel({
 
       {canWrite ? (
         <Card title={S.delivery.partogramAdd}>
-          <form onSubmit={(e) => void submit(e)} className="flex max-w-3xl flex-col gap-4">
+          <form
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault()
+              void record(false)
+            }}
+            className="flex max-w-3xl flex-col gap-4"
+          >
             <DateField
               label={S.delivery.partogramWhen}
               withTime
-              value={when}
-              onChange={setWhen}
+              value={typedWhen ?? now}
+              max={now}
+              onChange={setTypedWhen}
               isRequired
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -229,9 +252,7 @@ export function PartogramPanel({
                       key={concept.code}
                       label={conceptLabel(concept)}
                       selectedKey={draft[concept.code] ?? ''}
-                      onChange={(k) =>
-                        setDraft((d) => ({ ...d, [concept.code]: k === '' ? '' : String(k) }))
-                      }
+                      onChange={(k) => change(concept.code, k)}
                       options={[
                         { key: '', label: S.common.notProvided },
                         ...(vs?.answers.map((a) => ({
@@ -242,22 +263,27 @@ export function PartogramPanel({
                     />
                   )
                 }
+                const scale = partogramScale(concept.code)
                 return (
                   <NumberInput
                     key={concept.code}
+                    minValue={scale.min}
+                    maxValue={scale.max}
                     label={conceptLabel(concept)}
                     description={concept.unit}
                     value={draft[concept.code] ? Number(draft[concept.code]) : Number.NaN}
-                    onChange={(n) =>
-                      setDraft((d) => ({
-                        ...d,
-                        [concept.code]: Number.isFinite(n) ? String(n) : '',
-                      }))
-                    }
+                    onChange={(n) => change(concept.code, Number.isFinite(n) ? String(n) : '')}
                   />
                 )
               })}
             </div>
+            <PlausibilityWarnings items={plausibility} />
+            {confirming ? (
+              <PlausibilityConfirm
+                onConfirm={() => void record(true)}
+                onCancel={() => setConfirming(false)}
+              />
+            ) : null}
             {error ? (
               <p className="text-sm text-alert" role="alert">
                 {error}
