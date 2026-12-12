@@ -28,7 +28,6 @@ import {
 } from '@kenelafia/api-contract'
 import {
   canReadEntity,
-  hasPermission,
   isSyncableEntityKind,
   mergedRecordForPull,
   stripSealedCleartext,
@@ -47,7 +46,7 @@ import {
   mayReadSensitiveClinical,
   projectPulledPayload,
 } from './sensitiveAccess.js'
-import { getAuth, requirePermission } from '../auth/auth.js'
+import { getAuth, holdsPermission, overridesForRequest, requirePermission } from '../auth/auth.js'
 import { patientAccessForRole, projectPatientsForCaller } from '../crypto/identityVault.js'
 import { syncPushRateLimiter } from '../runtime/rateLimit.js'
 import {
@@ -265,15 +264,10 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
     // inventory of the establishment's records, so they are served only to `admin:sync` (the band
     // of /review) with a VERIFIED person session (the rule for facility data), and only
     // for the kinds that person may read (the filter /summary applies).
-    const counted = hasPermission(auth.role, 'admin:sync') && (await optionalPersonSession(c)) !== null
-    const overrides = counted
-      ? await withTenant(pool, auth.siteId, (client) =>
-          loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
-        )
-      : undefined
+    const counted = (await holdsPermission(c, 'admin:sync')) && (await optionalPersonSession(c)) !== null
     const body = await getSyncStatus(pool, auth.siteId, auth.deviceId, {
       countsForRole: counted ? auth.role : undefined,
-      overrides,
+      overrides: (await overridesForRequest(c)) ?? undefined,
     })
     return c.json(body)
   })

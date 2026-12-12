@@ -4,9 +4,9 @@ import {
   type FacilitySessionRenewResponse,
   type FacilityUpsertUserRequest,
 } from '@kenelafia/api-contract'
-import { hasPermission, isRole, isUuidV4, parsePasswordHash } from '@kenelafia/api-contract'
+import { isRole, isUuidV4, parsePasswordHash } from '@kenelafia/api-contract'
 import { accessAuditSessionId } from '../../audit/accessAuditDigest.js'
-import { getAuth, requirePermission } from '../../auth/auth.js'
+import { getAuth, holdsPermission, requirePermission } from '../../auth/auth.js'
 import {
   facilityRefreshPersonSession,
   facilityLogoutPerson,
@@ -136,7 +136,7 @@ export function createFacilitySessionUsersRoutes(pool: pg.Pool): Hono {
     const isSelf = auth.userId !== null && auth.userId === body.userId
     // Managing ANOTHER user's account (arbitrary role) is the `user:manage` act — reserved to the
     // facility administrator by the SSOT.
-    const callerIsAdmin = hasPermission(auth.role, 'user:manage')
+    const callerIsAdmin = await holdsPermission(c, 'user:manage')
 
     if (!isSelf && !callerIsAdmin) {
       return problem(c, 'auth.role_required')
