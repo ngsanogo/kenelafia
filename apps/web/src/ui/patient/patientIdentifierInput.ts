@@ -9,16 +9,42 @@ import {
 import { S } from '@/i18n'
 
 /**
- * Label of each system, for the editor and the record view. One table, because two would drift and
+ * Label of each system. One table, because two would drift and
  * the same identifier would be called two different things on two screens. Total over
  * `IdentifierSystem`: a new system does not compile until it has a wording.
  */
-export const IDENTIFIER_LABEL: Record<IdentifierSystem, string> = {
+const IDENTIFIER_LABEL: Record<IdentifierSystem, string> = {
   nina: S.patient.identifierNina,
+  national: S.patient.identifierNational,
   cni: S.patient.identifierCni,
   insurance: S.patient.identifierInsurance,
   program: S.patient.identifierProgram,
   record: S.patient.identifierRecord,
+}
+
+/** What an identifier is called, for the editor, the record and the printed card. */
+export function identifierLabel({ system, name }: Pick<PatientIdentifier, 'system' | 'name'>): string {
+  return (system === 'national' && name) || IDENTIFIER_LABEL[system]
+}
+
+/**
+ * The kinds offered on one row. A facility that named its country's number is offered that one where
+ * the others are offered the NINA; a row that already holds either keeps it in its list.
+ */
+export function identifierChoices(
+  row: PatientIdentifier | undefined,
+  nationalIdName: string | undefined,
+): Pick<PatientIdentifier, 'system' | 'name'>[] {
+  const named = { system: 'national' as const, name: nationalIdName || undefined }
+  return [
+    ...(row?.system === 'national'
+      ? [{ system: row.system, name: row.name }]
+      : nationalIdName
+        ? [named]
+        : []),
+    ...(row?.system === 'nina' || !nationalIdName ? [{ system: 'nina' as const }] : []),
+    ...(['cni', 'insurance', 'program', 'record'] as const).map((system) => ({ system })),
+  ]
 }
 
 /**
@@ -55,7 +81,7 @@ export function validateIdentifiers(rows: readonly PatientIdentifier[]): Identif
     if (normalizeValue(row.value) === '') continue
     const checked = validateIdentifier(row.system, row.value)
     if (!checked.ok) return { ok: false, error: PROBLEM_MESSAGE[checked.problem] }
-    out.push(checked.identifier)
+    out.push(row.name ? { ...checked.identifier, name: row.name } : checked.identifier)
   }
   return { ok: true, value: dedupeIdentifiers(out) }
 }

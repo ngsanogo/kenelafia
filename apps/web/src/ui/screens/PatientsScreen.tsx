@@ -283,6 +283,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
   if (view.name === 'patient-new') {
     return (
       <PatientForm
+        nationalIdName={site.nationalIdName}
         rt={rt}
         session={session}
         onSaved={(p) => setView({ name: 'patient', id: p.id })}
@@ -295,6 +296,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
   // view.name === 'patient-edit'
   return (
     <PatientForm
+      nationalIdName={site.nationalIdName}
       rt={rt}
       session={session}
       patient={view.patient}

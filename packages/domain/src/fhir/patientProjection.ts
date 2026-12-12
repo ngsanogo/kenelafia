@@ -1,6 +1,6 @@
 import type { Patient } from '../entities'
 import type { SyncMeta } from '../syncMeta'
-import { CODE_SYSTEM, EXTENSION, IDENTIFIER_SYSTEM_URI } from './namespace'
+import { CODE_SYSTEM, EXTENSION, identifierSystemUri } from './namespace'
 
 interface FhirReference {
   reference: string
@@ -92,7 +92,8 @@ export function patientToFhir(p: Patient): FhirResource {
     identifier: [
       { system: `${CODE_SYSTEM.local}/readable-id`, value: p.readableId },
       ...(p.identifiers ?? []).map((id) => ({
-        system: IDENTIFIER_SYSTEM_URI[id.system],
+        type: id.name ? { text: id.name } : undefined,
+        system: identifierSystemUri(id.system, p.siteId),
         value: id.value,
       })),
     ],

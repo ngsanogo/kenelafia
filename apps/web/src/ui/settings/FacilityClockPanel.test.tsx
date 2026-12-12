@@ -51,6 +51,25 @@ describe('facility time zone and calling code', () => {
     )
   })
 
+  it('saves the name of the national identity number, and empties it', async () => {
+    const save = async (value: string) => {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Nom du numéro national d’identité' }), {
+        target: { value },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      await vi.waitFor(() => expect(updateSiteSettings).toHaveBeenCalled())
+      return vi.mocked(updateSiteSettings).mock.lastCall?.[1]
+    }
+    const site = { siteId: 'site-a', timeZone: 'Africa/Nouakchott' } as SiteSingleton
+    const props = { rt, role: ADMIN, onSiteUpdated: vi.fn() }
+    render(<FacilityClockPanel {...props} site={site} />)
+    expect(await save(' NNI ')).toMatchObject({ nationalIdName: 'NNI' })
+    cleanup()
+    vi.clearAllMocks()
+    render(<FacilityClockPanel {...props} site={{ ...site, nationalIdName: 'NNI' }} />)
+    expect(await save('')).toMatchObject({ nationalIdName: '' })
+  })
+
   it('refuses a calling code without its plus and does not save it', () => {
     render(
       <FacilityClockPanel

@@ -75,6 +75,11 @@ export interface SiteConfig {
   /** Calling code of the facility's country (`+223`): a local phone number gets it prefixed. */
   callingCode?: string
   /**
+   * What the country calls its national identity number ("NNI"), up to
+   * {@link NATIONAL_ID_NAME_MAX} characters. Absent or empty: the NINA, with its own shape.
+   */
+  nationalIdName?: string
+  /**
    * The currency the facility counts in (ISO 4217). Every amount it stores is a whole number of that
    * currency's smallest unit, whatever the field is called (`priceXof`). Absent: XOF. The operator
    * sets it when the facility is created; nothing changes it afterwards, because the prices and
@@ -85,6 +90,19 @@ export interface SiteConfig {
   booking?: BookingPolicy
   /** Its confirmation and reminder texts, and whether it sends them (`sms.ts`). Absent: none sent. */
   sms?: SmsSettings
+}
+
+/** It stands in a list and on a printed card, beside the number. */
+export const NATIONAL_ID_NAME_MAX = 30
+
+/** A name as it is printed, or `''` for none. No control character: it reaches paper and FHIR. */
+export function isNationalIdName(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= NATIONAL_ID_NAME_MAX &&
+    value === value.trim() &&
+    !/[\p{Cc}\p{Cf}]/u.test(value)
+  )
 }
 
 /** Deployment-specific DHIS2 identifiers for the SNIS export. */
@@ -286,6 +304,8 @@ function checkSiteConfigField(
       return isTimeZone(value) ? { ok: true, value } : { ok: false }
     case 'currency':
       return isCurrency(value) ? { ok: true, value } : { ok: false }
+    case 'nationalIdName':
+      return isNationalIdName(value) ? { ok: true, value } : { ok: false }
     case 'callingCode':
       return isCallingCode(value) ? { ok: true, value } : { ok: false }
     case 'booking': {

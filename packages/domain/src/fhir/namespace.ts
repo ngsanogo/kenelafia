@@ -123,13 +123,24 @@ export const EXTENSION = {
  * key must keep meaning — and swapping in an official URI later is an interoperability decision
  * (§7), not a rename.
  */
-export const IDENTIFIER_SYSTEM_URI: Record<IdentifierSystem, string> = {
+const IDENTIFIER_SYSTEM_URI: Record<IdentifierSystem, string> = {
   nina: `${FHIR_BASE}/sid/nina`,
+  national: `${FHIR_BASE}/sid/national-id`,
   cni: `${FHIR_BASE}/sid/cni`,
   insurance: `${FHIR_BASE}/sid/insurance-member`,
   program: `${FHIR_BASE}/sid/program-enrolment`,
   record: `${FHIR_BASE}/sid/facility-record`,
 } as const
+
+/**
+ * The `system` of one identifier. A `national` number belongs to a country nothing here names, and
+ * two countries give the same number to two people: its URI carries the facility that wrote it, so
+ * that a reader who matches on system and value never takes one person for the other.
+ */
+export function identifierSystemUri(system: IdentifierSystem, siteId: string): string {
+  const uri = IDENTIFIER_SYSTEM_URI[system]
+  return system === 'national' ? `${uri}/${siteId}` : uri
+}
 
 /** EXTERNAL code systems (mapping table) — official canonical URIs, versioned separately. */
 export const EXTERNAL_SYSTEM = {

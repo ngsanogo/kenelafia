@@ -47,4 +47,11 @@ describe('PrintPatientCard', () => {
     render(<PrintPatientCard patient={patient} site={site} onClose={() => {}} />)
     expect(screen.getByText('12345678901234A')).toBeInTheDocument()
   })
+
+  it('calls a national number by the name written with it', () => {
+    const identifiers = [{ system: 'national' as const, name: 'NNI', value: '1840 0751' }]
+    render(<PrintPatientCard patient={{ ...patient, identifiers }} site={site} onClose={() => {}} />)
+    expect(screen.getByText('NNI')).toBeInTheDocument()
+    expect(screen.getByText('1840 0751')).toBeInTheDocument()
+  })
 })

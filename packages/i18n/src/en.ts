@@ -618,6 +618,7 @@ export const patient: Strings['patient'] = {
   identifierValue: 'Number',
   identifierSystem: 'Type',
   identifierNina: 'NINA',
+  identifierNational: 'National identity number',
   identifierCni: 'National ID card (CNI)',
   identifierInsurance: 'Member number (AMO / mutual)',
   identifierProgram: 'Programme number',
@@ -1566,7 +1567,7 @@ export const settings: Strings['settings'] = {
   dhis2ElementMapHint:
     'A JSON object mapping each internal indicator key to a DHIS2 dataElement UID, e.g. { "cpn_total": "abc123" }.',
   dhis2ElementMapInvalid: 'Invalid JSON: expected a flat “key”: “UID” object. Not saved.',
-  facilityClock: 'Time zone and calling code',
+  facilityClock: 'Country of the facility',
   facilityClockHint:
     'The server reads the facility’s time in this zone: online slots, cancellation deadline, reminders.',
   timeZone: 'Time zone',
@@ -1575,6 +1576,9 @@ export const settings: Strings['settings'] = {
   callingCode: 'Country calling code',
   callingCodeHint: 'For example +223. It completes numbers entered without one.',
   callingCodeInvalid: 'A calling code is + followed by 1 to 4 digits.',
+  nationalIdName: 'Name of the national identity number',
+  nationalIdNameHint:
+    'As written on the card: it takes the place of the NINA in patient records. Leave empty to keep the NINA.',
   agendaHours: 'Agenda hours',
   agendaHoursHint:
     'Time range of the agenda and of online appointments. When unset: agenda shown from 07:00 to 20:00, online appointments from 08:00 to 18:00, Monday to Friday. An appointment already booked outside this range stays visible.',
