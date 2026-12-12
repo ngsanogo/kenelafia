@@ -3,7 +3,7 @@ import type pg from 'pg'
 import type { PasswordHash } from '@kenelafia/api-contract'
 import { parsePasswordHash } from '@kenelafia/api-contract'
 import { insertAccessAuditRow } from '../../audit/accessAuditDigest.js'
-import { isUniqueViolation, withTenant } from '../../db/db.js'
+import { asTenant, isUniqueViolation, withTenant, withTransaction } from '../../db/db.js'
 
 /** Live session epoch for a facility user. Missing row → 0 (mint still seals `sv`). */
 export async function readFacilitySessionEpoch(
@@ -93,6 +93,8 @@ export async function upsertFacilityUser(
     name: string
     role: string
     passwordHash: PasswordHash
+    /** False when somebody else writes this account: see the workplace below. */
+    bySelf: boolean
   },
 ): Promise<{ ok: true } | { ok: false; code: 'user.username_taken' }> {
   // Defense in depth: even if a caller bypasses the route gate, refuse to persist a hash
@@ -104,10 +106,17 @@ export async function upsertFacilityUser(
   // Runs under the tenant role (RLS): WITH CHECK rejects any attempt to write
   // credentials into another facility. Any credential write bumps session_epoch so a stolen
   // person JWT dies immediately — including admin resets of someone else's password.
+  const sealed = JSON.stringify(passwordHash)
   try {
-    await withTenant(pool, siteId, (client) =>
-      client.query(
-        `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash, session_epoch)
+    await withTransaction(pool, async (client) => {
+      const passwordMoved = await asTenant(client, siteId, async (tenant) => {
+        const stored = await tenant.query<{ same: boolean }>(
+          `SELECT password_hash = $3::jsonb AS same FROM facility_users
+            WHERE site_id = $1 AND user_id = $2 FOR UPDATE`,
+          [siteId, input.userId, sealed],
+        )
+        await tenant.query(
+          `INSERT INTO facility_users (site_id, user_id, username, name, role, password_hash, session_epoch)
      VALUES ($1, $2, $3, $4, $5, $6, 0)
      ON CONFLICT (site_id, user_id) DO UPDATE SET
        username = EXCLUDED.username,
@@ -116,16 +125,27 @@ export async function upsertFacilityUser(
        password_hash = EXCLUDED.password_hash,
        session_epoch = facility_users.session_epoch + 1,
        updated_at = now()`,
-        [
-          siteId,
-          input.userId,
-          input.username.trim().toLowerCase(),
-          input.name.trim(),
-          input.role,
-          JSON.stringify(passwordHash),
-        ],
-      ),
-    )
+          [
+            siteId,
+            input.userId,
+            input.username.trim().toLowerCase(),
+            input.name.trim(),
+            input.role,
+            sealed,
+          ],
+        )
+        return stored.rows[0]?.same === false
+      })
+      // A password somebody else chose is known to somebody else: until the person confirms this
+      // workplace again from their own account, it no longer speaks for that account (ADR 0014).
+      if (passwordMoved && !input.bySelf) {
+        await client.query(
+          `UPDATE person_memberships SET status = 'invited'
+            WHERE site_id = $1 AND facility_user_id = $2 AND status = 'active'`,
+          [siteId, input.userId],
+        )
+      }
+    })
   } catch (err) {
     // Another account of this facility already holds the identifier — typically created on
     // another workstation. An expected outcome with a name of its own, not a server fault.

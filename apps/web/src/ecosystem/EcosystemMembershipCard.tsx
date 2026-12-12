@@ -15,8 +15,20 @@ function messageFor(code: string): string {
   return S.ecosystem.offline
 }
 
-/** An administrator attaches a workstation account to the person's single login. */
-export function EcosystemMembershipCard({ rt, siteId }: { rt: AppRuntime; siteId: string }) {
+/**
+ * An administrator attaches a workstation account to the person's single login; the person then
+ * confirms it from their own account.
+ */
+export function EcosystemMembershipCard({
+  rt,
+  siteId,
+  accountsRead = 0,
+}: {
+  rt: AppRuntime
+  siteId: string
+  /** Moves when the accounts panel beside this card reads its list again. */
+  accountsRead?: number
+}) {
   const [users, setUsers] = useState<User[] | null>(null)
   const [facilityUserId, setFacilityUserId] = useState('')
   const [login, setLogin] = useState('')
@@ -29,7 +41,7 @@ export function EcosystemMembershipCard({ rt, siteId }: { rt: AppRuntime; siteId
     setUsers(list)
     setFacilityUserId((current) => current || list[0]?.id || '')
   }, [rt])
-  useLoadEffect(loadUsers)
+  useLoadEffect(loadUsers, [accountsRead])
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault()

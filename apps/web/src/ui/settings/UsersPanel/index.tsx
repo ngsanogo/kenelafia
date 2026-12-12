@@ -52,11 +52,14 @@ export function UsersPanel({
   session,
   onSessionPolicyRefresh,
   onPolicySaved,
+  onAccountsRead,
 }: {
   rt: AppRuntime
   session: Session
   onSessionPolicyRefresh?: () => void | Promise<void>
   onPolicySaved?: () => void
+  /** The list was read again: after a change made here, whoever else lists the accounts follows. */
+  onAccountsRead?: () => void
 }) {
   const canAdminUsers = sessionCan(session, 'admin:users') || sessionCan(session, 'user:manage')
   const canAdminAccess = sessionCan(session, 'admin:access') || sessionCan(session, 'user:manage')
@@ -99,6 +102,7 @@ export function UsersPanel({
     setPolicyUserIds(policyIds)
     setInactive(deleted)
     setToday(facilityToday(site))
+    onAccountsRead?.()
     if (site && loadSyncToken(site.siteId) && canManageAccounts) {
       // Offline or refused: the MFA controls simply do not show — the rest of the panel is local.
       const mfa = await listFacilityMfaUsers(site.siteId).catch(() => null)
@@ -113,7 +117,7 @@ export function UsersPanel({
       const review = await fetchEntitlementReview(site.siteId).catch(() => null)
       setLastEntitlementReviewAt(review?.latest?.reviewedAt ?? null)
     }
-  }, [rt, canAdminUsers, canManageAccounts])
+  }, [rt, canAdminUsers, canManageAccounts, onAccountsRead])
 
   function stepUpForSite(siteId: string) {
     const username = session.user.username?.trim()

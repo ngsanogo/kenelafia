@@ -585,11 +585,17 @@ async function startPlatformAuthenticator(): Promise<void> {
 async function askForChartAccess(facility: Facility, patientId: string): Promise<void> {
   const clinician = await newPerson()
   const patient = await newPerson()
-  const member = await linkMembership(pool, facility.siteId, {
-    login: clinician.login,
-    facilityUserId: TEST_MAIN_USER,
-  })
-  const linked = await linkPatient(pool, facility.siteId, { login: patient.login, patientId })
+  const desk = { userId: TEST_MAIN_USER, deviceId: facility.deviceId }
+  const member = await linkMembership(
+    pool,
+    facility.siteId,
+    { login: clinician.login, facilityUserId: TEST_MAIN_USER },
+    desk,
+  )
+  await pool.query(`UPDATE person_memberships SET status = 'active' WHERE site_id = $1`, [
+    facility.siteId,
+  ])
+  const linked = await linkPatient(pool, facility.siteId, { login: patient.login, patientId }, desk)
   const asked = await requestChartAccess(pool, {
     siteId: facility.siteId,
     facilityUserId: TEST_MAIN_USER,

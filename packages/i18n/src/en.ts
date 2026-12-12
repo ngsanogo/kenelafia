@@ -1715,6 +1715,8 @@ export const settings: Strings['settings'] = {
     'ecosystem.shared_read': 'Shared record read by another facility',
     'ecosystem.link_patient': 'Record linked to a patient account',
     'ecosystem.link_membership': 'Staff account linked to a personal account',
+    'ecosystem.confirm_membership': 'Workplace confirmed by the person',
+    'ecosystem.leave_membership': 'Workplace declined or left by the person',
     'ecosystem.unlink': 'Link with an account removed',
     'ecosystem.grant': 'Record sharing granted',
     'ecosystem.revoke': 'Record sharing withdrawn',
@@ -4578,6 +4580,20 @@ export const ecosystem: Strings['ecosystem'] = {
   organizations: 'The organisations where you work',
   orgHint:
     'Enter an organisation to work there. This workstation then opens that organisation’s record, and only that one.',
+  invitationsTitle: 'Organisations waiting for your confirmation',
+  invitationsHint:
+    'These organisations say that you work there. Nothing opens before you answer. Confirm only if it is true: what patients have opened for you can then be read there with your account at that organisation.',
+  invitationConfirm: 'I work there',
+  invitationConfirmNamed: 'Confirm that I work at {site}',
+  invitationPassword: 'To confirm that you work at {site}, enter your password.',
+  invitationConfirmed: '{site} is now one of the organisations where you work.',
+  invitationDecline: 'Decline',
+  invitationDeclineNamed: 'Decline the request from {site}',
+  invitationGone: 'This request is no longer valid. Ask the organisation to link you again.',
+  leaveSite: 'I no longer work there',
+  leaveSiteNamed: 'I no longer work at {site}',
+  leaveSiteConfirm:
+    'Remove {site} from your account? You will no longer enter it from this account, and what patients have opened for you will no longer be readable there. To come back, the organisation has to link you again.',
   enterSite: 'Enter',
   enterSiteNamed: 'Enter {site}',
   enterConfirm: 'To enter {site}, confirm your password.',
@@ -4717,7 +4733,8 @@ export const ecosystem: Strings['ecosystem'] = {
   sharedGrantedUntil: 'Access until {date} at {time}.',
   sharedGrantedUntilRevoked: 'Access until the patient removes it.',
   sharedEmpty: 'This patient has not opened another organisation for you.',
-  sharedUnlinkedClinician: 'Your account at this organisation is not linked to your single account.',
+  sharedUnlinkedClinician:
+    'Your account at this organisation is not linked to your single account, or you have not confirmed it on My account yet.',
   sharedUnlinkedPatient: 'This record is not linked to the patient’s account yet.',
   sharedOffline: 'The other organisations cannot be reached right now.',
   linkPatientTitle: 'Link to the patient’s account',
@@ -4727,9 +4744,10 @@ export const ecosystem: Strings['ecosystem'] = {
   linkPatientDone: 'Record linked to that account.',
   linkMembershipTitle: 'Link a clinician to their single account',
   linkMembershipHint:
-    'The clinician has created their account. Choose their account in this organisation, then enter their username.',
+    'The clinician has created their account. Choose their account in this organisation, then enter their username. The link then waits for their confirmation on My account, and asks for it again if you change their password here.',
   linkMembership: 'Link',
-  linkMembershipDone: 'This clinician now sees this organisation on their account.',
+  linkMembershipDone:
+    'Request sent. The link takes effect when this clinician confirms it on My account.',
   facilityUser: 'Account in this organisation',
   unknownAccount: 'No account uses that username.',
   conflict: 'That link already exists for someone else.',

@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import type { EcosystemHome, PersonSubjectRequest, SubjectRequestKind } from '@kenelafia/api-contract'
 import { EcosystemRequestError, type EcosystemClient } from './ecosystemClient'
 import { AccountScreen } from './AccountScreen'
+import { ConfirmProvider } from '@/ui/common/ConfirmDialog'
 import { S, fmt } from '@/i18n'
 
 const home: EcosystemHome = {
@@ -74,6 +75,8 @@ function makeClient(
     })),
     revoke: vi.fn(async () => undefined),
     unlink: vi.fn(async () => undefined),
+    confirmWorkplace: vi.fn(async () => undefined),
+    leaveWorkplace: vi.fn(async () => undefined),
     enter: vi.fn(),
     answerAccessRequest: vi.fn(async () => ({ status: 'approved' as const })),
     request: vi.fn(async (input: { kind: SubjectRequestKind; siteId: string }) => ({
@@ -119,6 +122,14 @@ async function signIn(): Promise<void> {
   fireEvent.change(screen.getByLabelText(/^Mot de passe/), { target: { value: 'SecurePass2024!' } })
   press('Entrer')
   await screen.findByRole('button', { name: 'Se déconnecter' })
+}
+
+/** Types the account password in the form that asks for it again, and sends it. */
+function answerWithPassword(inForm: HTMLElement, password = 'SecurePass2024!'): void {
+  const form = inForm.closest('form')
+  if (!form) throw new Error('the password is not asked in a form')
+  fireEvent.change(within(form).getByLabelText(/^Mot de passe/), { target: { value: password } })
+  fireEvent.submit(form)
 }
 
 describe('AccountScreen', () => {
@@ -310,15 +321,58 @@ describe('AccountScreen', () => {
     press('Entrer dans Centre Sud')
     expect(onEnter).not.toHaveBeenCalled()
     const prompt = await screen.findByText('Pour entrer dans Centre Sud, confirmez votre mot de passe.')
-    const form = prompt.closest('form')
-    if (!form) throw new Error('confirmation is not a form')
-    fireEvent.change(within(form).getByLabelText(/^Mot de passe/), {
-      target: { value: 'SecurePass2024!' },
-    })
-    fireEvent.submit(form)
+    answerWithPassword(prompt)
     expect(onEnter).toHaveBeenCalledWith(
       expect.objectContaining({ siteId: 'centre', password: 'SecurePass2024!' }),
     )
+  })
+
+  it('confirms a workplace that waits, with the password when the session was restored without it', async () => {
+    const clinic = { siteId: 'clinique', siteName: 'Clinique Est', role: 'Physician' }
+    const waiting: EcosystemHome = { ...home, memberships: [], invitations: [clinic] }
+    const client = makeClient({
+      hasSession: () => true,
+      account: vi
+        .fn(async (): Promise<EcosystemHome> => ({ ...waiting, memberships: [clinic], invitations: [] }))
+        .mockResolvedValueOnce(waiting),
+    })
+    render(<AccountScreen client={client} onClose={() => {}} />)
+    await screen.findByRole('heading', { name: S.ecosystem.invitationsTitle })
+    expect(screen.queryByRole('button', { name: 'Entrer dans Clinique Est' })).not.toBeInTheDocument()
+
+    press('Confirmer que je travaille à Clinique Est')
+    expect(client.confirmWorkplace).not.toHaveBeenCalled()
+    const prompt = screen.getByText(
+      'Pour confirmer que vous travaillez à Clinique Est, saisissez votre mot de passe.',
+    )
+    answerWithPassword(prompt)
+
+    expect(client.confirmWorkplace).toHaveBeenCalledWith('clinique', 'SecurePass2024!')
+    expect(await screen.findByRole('button', { name: 'Entrer dans Clinique Est' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: S.ecosystem.invitationsTitle })).not.toBeInTheDocument()
+  })
+
+  it('declines a workplace at once, and asks before leaving a confirmed one', async () => {
+    const clinic = { siteId: 'clinique', siteName: 'Clinique Est', role: 'Physician' }
+    const client = makeClient({}, { ...home, invitations: [clinic] })
+    render(
+      <ConfirmProvider>
+        <AccountScreen client={client} onClose={() => {}} />
+      </ConfirmProvider>,
+    )
+    await signIn()
+
+    press('Refuser la demande de Clinique Est')
+    await vi.waitFor(() => expect(client.leaveWorkplace).toHaveBeenCalledWith('clinique'))
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Ne plus travailler à Centre Sud' })).toBeEnabled(),
+    )
+    press('Ne plus travailler à Centre Sud')
+    const dialog = await screen.findByRole('dialog')
+    expect(client.leaveWorkplace).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(dialog).getByRole('button', { name: S.ecosystem.leaveSite }))
+    await vi.waitFor(() => expect(client.leaveWorkplace).toHaveBeenLastCalledWith('centre'))
   })
 
   it('shows a clinician’s request and opens only the ticked establishments', async () => {
@@ -589,12 +643,7 @@ describe('AccountScreen — requests about the record and the account', () => {
     expect(confirmButton).toBeDisabled()
     expect(client.deleteAccount).not.toHaveBeenCalled()
 
-    const form = confirmButton.closest('form')
-    if (!form) throw new Error('the confirmation is not a form')
-    fireEvent.change(within(form).getByLabelText(/^Mot de passe/), {
-      target: { value: 'SecurePass2024!' },
-    })
-    fireEvent.submit(form)
+    answerWithPassword(confirmButton)
     await vi.waitFor(() => expect(client.deleteAccount).toHaveBeenCalledWith('SecurePass2024!'))
     expect(await screen.findByText('Votre compte a été supprimé.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()

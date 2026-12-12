@@ -119,7 +119,9 @@ The patient account (`/ecosystem/*`) has its own 8-hour session (`X-Ecosystem-Se
 routes refuse. Entering an establishment from the account re-proves the password and runs the same
 admission path as a facility sign-in, including that establishment's second-factor rule. Another
 establishment opens only by the patient's grant to one clinician; a sensitive visit never leaves its
-establishment. A facility can hold a new workstation to a second factor: the password step returns a
+establishment. An establishment that names an account as its staff opens nothing until the holder
+confirms it with the account password, and again after somebody else sets that person's password
+there ([ADR 0014](adr/0014-a-workplace-is-confirmed-by-its-holder.md)). A facility can hold a new workstation to a second factor: the password step returns a
 short-lived ticket, exchanged with a code for the device bearer.
 
 Two read-only surfaces carry patient data out, each on its own permission. The FHIR API

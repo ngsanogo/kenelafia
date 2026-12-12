@@ -24,9 +24,11 @@ import {
 } from '../runtime/rateLimit.js'
 import { isSubjectRequestKind } from '@kenelafia/api-contract'
 import {
+  confirmWorkplace,
   enterEstablishment,
   grantChartAccess,
   homeForPersonId,
+  leaveWorkplace,
   loginPerson,
   logoutPerson,
   proveAccountPassword,
@@ -53,17 +55,22 @@ import {
 
 import { BODY_REQUIRED, isPlainObject, requiredFields } from '../runtime/body.js'
 
+const SITE_ID = /^[A-Za-z0-9_-]{1,80}$/
+
+/** The refusal when this address asked too often for `act`, with the delay to wait; null otherwise. */
+function tooMany(c: Context, limiter: typeof ecosystemLoginRateLimiter, act: string): Response | null {
+  const limited = limiter.take(`${act}:${clientIpFromRequest(c.req.raw.headers)}`)
+  if (limited.allowed) return null
+  c.header('Retry-After', String(limited.retryAfterSec))
+  return problem(c, 'rate.limited')
+}
+
 export function createEcosystemRoutes(pool: pg.Pool): Hono {
   const ecosystem = new Hono()
 
   ecosystem.post('/register', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-register:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-register')
+    if (limited) return limited
     const raw: unknown = await c.req.json().catch(() => undefined)
     if (!isPlainObject(raw)) return validationProblem(c, [BODY_REQUIRED])
     const login = typeof raw.login === 'string' ? raw.login : ''
@@ -77,13 +84,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.post('/login', async (c) => {
-    const limited = ecosystemLoginRateLimiter.take(
-      `ecosystem-login:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-login')
+    if (limited) return limited
     const raw: unknown = await c.req.json().catch(() => undefined)
     if (!isPlainObject(raw)) return validationProblem(c, [BODY_REQUIRED])
     const login = typeof raw.login === 'string' ? raw.login : ''
@@ -108,13 +110,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.post('/mfa/complete', async (c) => {
-    const limited = ecosystemLoginRateLimiter.take(
-      `ecosystem-mfa:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-mfa')
+    if (limited) return limited
     const raw: unknown = await c.req.json().catch(() => undefined)
     const parsed = validatePersonMfaCompleteRequest(raw)
     if (!parsed.ok) return validationProblem(c, parsed.errors)
@@ -126,13 +123,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.get('/mfa', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-mfa-status:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-mfa-status')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const result = await readPersonMfaStatus(pool, claims.sub)
@@ -141,14 +133,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   // Self-service TOTP checks share the login limiter; per-person budget is `ecosystem-mfa` (mfa.ts).
-  const mfaSelfServiceLimited = (c: Context): Response | null => {
-    const limited = ecosystemLoginRateLimiter.take(
-      `ecosystem-mfa-self:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (limited.allowed) return null
-    c.header('Retry-After', String(limited.retryAfterSec))
-    return problem(c, 'rate.limited')
-  }
+  const mfaSelfServiceLimited = (c: Context): Response | null =>
+    tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-mfa-self')
 
   ecosystem.post('/mfa/setup', async (c) => {
     const limited = mfaSelfServiceLimited(c)
@@ -190,13 +176,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.get('/me', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-me:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-me')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const result = await readAccount(pool, claims.sub)
@@ -205,13 +186,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.get('/chart', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-chart:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-chart')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const result = await readOwnChart(pool, claims.sub)
@@ -220,39 +196,24 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.get('/appointments', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-appointments:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-appointments')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     return c.json({ appointments: await readOwnAppointments(pool, claims.sub) })
   })
 
   ecosystem.get('/profiles', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-profiles:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-profiles')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     return c.json({ profiles: await listProfiles(pool, claims.sub) })
   })
 
   ecosystem.post('/profiles', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-profile:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-profile')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const input = parseAccountProfile(await c.req.json().catch(() => undefined))
@@ -264,13 +225,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.put('/profiles/:profileId', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-profile:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-profile')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const profileId = c.req.param('profileId')
@@ -298,13 +254,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.post('/grants', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-grant:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-grant')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const raw: unknown = await c.req.json().catch(() => undefined)
@@ -339,13 +290,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
 
   // Enter enrols a workstation and re-proves the password — paced like login.
   ecosystem.post('/enter', async (c) => {
-    const limited = ecosystemLoginRateLimiter.take(
-      `ecosystem-enter:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-enter')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const raw: unknown = await c.req.json().catch(() => undefined)
@@ -357,7 +303,7 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
     const mfaTrustToken = typeof raw.mfaTrustToken === 'string' ? raw.mfaTrustToken : undefined
     const missing = requiredFields({ siteId, password, deviceId })
     if (missing.length > 0) return validationProblem(c, missing)
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(siteId)) {
+    if (!SITE_ID.test(siteId)) {
       return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
     }
     if (!isUuidV4(deviceId)) {
@@ -389,15 +335,41 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
     return c.json(result.body)
   })
 
+  // A workplace opens only on its holder's word, with the password — paced like login.
+  ecosystem.post('/memberships/:siteId/confirm', async (c) => {
+    const limited = tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-confirm-workplace')
+    if (limited) return limited
+    const claims = await requireEcosystemSession(c, pool)
+    if (claims instanceof Response) return claims
+    const siteId = c.req.param('siteId').trim()
+    if (!SITE_ID.test(siteId)) {
+      return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
+    }
+    const raw: unknown = await c.req.json().catch(() => undefined)
+    const password = isPlainObject(raw) && typeof raw.password === 'string' ? raw.password : ''
+    if (!password) return validationProblem(c, [{ field: 'password', code: 'validation.required' }])
+    const result = await confirmWorkplace(pool, claims.sub, { siteId, password })
+    if (!result.ok) return problem(c, result.code)
+    return c.json(result.body)
+  })
+
+  // Declines a workplace that waits, or leaves a confirmed one.
+  ecosystem.delete('/memberships/:siteId', async (c) => {
+    const claims = await requireEcosystemSession(c, pool)
+    if (claims instanceof Response) return claims
+    const siteId = c.req.param('siteId').trim()
+    if (!SITE_ID.test(siteId)) {
+      return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
+    }
+    const result = await leaveWorkplace(pool, claims.sub, siteId)
+    if (!result.ok) return problem(c, result.code)
+    return c.json(result.body)
+  })
+
   // Empty `sourceSiteIds` declines the clinician's ask.
   ecosystem.post('/access-requests/:requestId', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-access-request:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-access-request')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const requestId = c.req.param('requestId').trim()
@@ -409,7 +381,7 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
       return validationProblem(c, [{ field: 'sourceSiteIds', code: 'validation.invalid_type' }])
     }
     const sourceSiteIds = raw.sourceSiteIds.filter(
-      (value): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value),
+      (value): value is string => typeof value === 'string' && SITE_ID.test(value),
     )
     if (sourceSiteIds.length !== raw.sourceSiteIds.length) {
       return validationProblem(c, [{ field: 'sourceSiteIds', code: 'validation.invalid_format' }])
@@ -430,7 +402,7 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const siteId = c.req.param('siteId').trim()
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(siteId)) {
+    if (!SITE_ID.test(siteId)) {
       return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
     }
     const result = await unlinkRecord(pool, claims.sub, siteId)
@@ -440,13 +412,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
 
   // Data-subject requests (copy/erasure/account deletion) filed with a holding establishment.
   ecosystem.get('/requests', async (c) => {
-    const limited = ecosystemReadRateLimiter.take(
-      `ecosystem-requests:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemReadRateLimiter, 'ecosystem-requests')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const account = await readAccount(pool, claims.sub)
@@ -456,13 +423,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
   })
 
   ecosystem.post('/requests', async (c) => {
-    const limited = ecosystemWriteRateLimiter.take(
-      `ecosystem-request:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemWriteRateLimiter, 'ecosystem-request')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const raw: unknown = await c.req.json().catch(() => undefined)
@@ -471,7 +433,7 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
     if (!isSubjectRequestKind(raw.kind)) {
       return validationProblem(c, [{ field: 'kind', code: 'validation.unknown_value' }])
     }
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(siteId)) {
+    if (!SITE_ID.test(siteId)) {
       return validationProblem(c, [{ field: 'siteId', code: 'validation.invalid_format' }])
     }
     // Stale session after account deletion must not file in its name.
@@ -484,13 +446,8 @@ export function createEcosystemRoutes(pool: pg.Pool): Hono {
 
   // Final: re-prove password so an 8h session token alone cannot delete the account.
   ecosystem.delete('/me', async (c) => {
-    const limited = ecosystemLoginRateLimiter.take(
-      `ecosystem-delete:${clientIpFromRequest(c.req.raw.headers)}`,
-    )
-    if (!limited.allowed) {
-      c.header('Retry-After', String(limited.retryAfterSec))
-      return problem(c, 'rate.limited')
-    }
+    const limited = tooMany(c, ecosystemLoginRateLimiter, 'ecosystem-delete')
+    if (limited) return limited
     const claims = await requireEcosystemSession(c, pool)
     if (claims instanceof Response) return claims
     const raw: unknown = await c.req.json().catch(() => undefined)

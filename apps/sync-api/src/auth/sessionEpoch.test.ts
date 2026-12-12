@@ -80,6 +80,7 @@ describe('session epoch', () => {
       name: 'Dr Epoch',
       role: 'Physician',
       passwordHash: await hashPassword('Epoch-Password-2!'),
+      bySelf: true,
     })
     const after = await renew(clinician.headers)
 

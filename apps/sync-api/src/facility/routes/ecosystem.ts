@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type pg from 'pg'
 import { isUuidV4 } from '@kenelafia/api-contract'
 import { getAuth, requirePermission } from '../../auth/auth.js'
+import { getPersonSession } from '../../auth/personSessionScope.js'
 import { problem, validationProblem } from '../../runtime/problem.js'
 import {
   linkMembership,
@@ -27,7 +28,8 @@ export function createFacilityEcosystemRoutes(pool: pg.Pool): Hono {
     if (!isUuidV4(facilityUserId)) {
       return validationProblem(c, [{ field: 'facilityUserId', code: 'validation.invalid_uuid_v4' }])
     }
-    const result = await linkMembership(pool, auth.siteId, { login, facilityUserId })
+    const actor = { userId: getPersonSession(c).sub, deviceId: auth.deviceId }
+    const result = await linkMembership(pool, auth.siteId, { login, facilityUserId }, actor)
     if (!result.ok) return problem(c, result.code)
     return c.json(result.body)
   })
@@ -45,7 +47,8 @@ export function createFacilityEcosystemRoutes(pool: pg.Pool): Hono {
     if (!isUuidV4(patientId)) {
       return validationProblem(c, [{ field: 'patientId', code: 'validation.invalid_uuid_v4' }])
     }
-    const result = await linkPatient(pool, auth.siteId, { login, patientId })
+    const actor = { userId: getPersonSession(c).sub, deviceId: auth.deviceId }
+    const result = await linkPatient(pool, auth.siteId, { login, patientId }, actor)
     if (!result.ok) return problem(c, result.code)
     return c.json(result.body)
   })

@@ -7,8 +7,10 @@ import type pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   CHART_ACCESS_REQUEST_REASON_MAX,
+  hashPassword,
   LOGIN_FREE_ATTEMPTS,
   type ChartAccessRequest,
+  type EcosystemAccount,
   type EcosystemChart,
   type EcosystemGrant,
   type EcosystemHome,
@@ -18,6 +20,7 @@ import { createApp } from '../app.js'
 import { requirePayloadKeyring } from '../config.js'
 import { decryptField, encryptPayload } from '../crypto/payloadCrypto.js'
 import { withTenant } from '../db/db.js'
+import { upsertFacilityUser } from '../facility/service.js'
 import {
   ecosystemLoginRateLimiter,
   ecosystemReadRateLimiter,
@@ -33,6 +36,8 @@ const MOTIVE = 'Second avis pour la fièvre'
 const DAY_MS = 24 * 60 * 60 * 1000
 const INVALID_CREDENTIALS = { status: 401, code: 'auth.invalid_credentials' }
 const LINKED = { ok: true, body: { ok: true } }
+/** Whoever at the establishment makes a link, where a test does not look at who it was. */
+const STAFF = { userId: randomUUID(), deviceId: randomUUID() }
 
 let pool: pg.Pool
 
@@ -144,7 +149,7 @@ async function register(displayName: string): Promise<Account> {
   return { login, session: home.session, personId: home.person.id }
 }
 
-/** An account that works at `siteId` as a new facility account of `role`. */
+/** An account that works at `siteId` as a new facility account of `role`, confirmed by its holder. */
 async function member(
   siteId: string,
   role: string,
@@ -152,10 +157,20 @@ async function member(
 ): Promise<Account & { userId: string; username: string }> {
   const account = await register(displayName)
   const facilityUser = await facilityAccount(siteId, role)
-  expect(
-    await linkMembership(pool, siteId, { login: account.login, facilityUserId: facilityUser.userId }),
-  ).toEqual(LINKED)
+  await worksAt(siteId, account, facilityUser.userId)
   return { ...account, ...facilityUser }
+}
+
+/** The establishment names the account as its staff, and the holder confirms it. */
+async function worksAt(siteId: string, account: Account, facilityUserId: string): Promise<void> {
+  expect(await linkMembership(pool, siteId, { login: account.login, facilityUserId }, STAFF)).toEqual(
+    LINKED,
+  )
+  expect((await confirmWorkplace(siteId, account.session)).status).toBe(200)
+}
+
+function confirmWorkplace(siteId: string, session: string, password = PASSWORD): Promise<Response> {
+  return accountDoor('POST', `/memberships/${siteId}/confirm`, { session, body: { password } })
 }
 
 /** Patient linked at two sites: Cabinet Nord has ordinary + sensitive visit; Centre Sud one visit. */
@@ -192,12 +207,12 @@ async function patientOfTwoEstablishments() {
     type: { text: 'Contrôle' },
   })
   const patient = await register('Amina Diarra')
-  expect(await linkPatient(pool, cabinet, { login: patient.login, patientId: cabinetPatient })).toEqual(
-    LINKED,
-  )
-  expect(await linkPatient(pool, centre, { login: patient.login, patientId: centrePatient })).toEqual(
-    LINKED,
-  )
+  expect(
+    await linkPatient(pool, cabinet, { login: patient.login, patientId: cabinetPatient }, STAFF),
+  ).toEqual(LINKED)
+  expect(
+    await linkPatient(pool, centre, { login: patient.login, patientId: centrePatient }, STAFF),
+  ).toEqual(LINKED)
   return {
     cabinet,
     centre,
@@ -520,12 +535,7 @@ describe('a grant from the patient', () => {
   it('refuses a patient who is also a clinician opening their own record to themselves', async () => {
     const world = await patientOfTwoEstablishments()
     const ownPost = await facilityAccount(world.centre, 'Physician')
-    expect(
-      await linkMembership(pool, world.centre, {
-        login: world.patient.login,
-        facilityUserId: ownPost.userId,
-      }),
-    ).toEqual(LINKED)
+    await worksAt(world.centre, world.patient, ownPost.userId)
 
     const res = await requestGrant(world, world.patient.login)
 
@@ -955,6 +965,241 @@ describe('a clinician asks the patient for access', () => {
   })
 })
 
+describe('a workplace is confirmed by the account it names', () => {
+  /** An establishment names the clinician as its staff; the clinician has answered nothing yet. */
+  async function named(clinician: Account) {
+    const siteId = await establishment('Clinique Est')
+    const post = await facilityAccount(siteId, 'Physician')
+    expect(
+      await linkMembership(pool, siteId, { login: clinician.login, facilityUserId: post.userId }, STAFF),
+    ).toEqual(LINKED)
+    return { siteId, userId: post.userId, username: post.username }
+  }
+
+  async function account(session: string): Promise<EcosystemAccount> {
+    const res = await accountDoor('GET', '/me', { session })
+    expect(res.status).toBe(200)
+    return (await res.json()) as EcosystemAccount
+  }
+
+  it('what patients opened to a clinician stays closed where the clinician has not confirmed working', async () => {
+    const world = await patientOfTwoEstablishments()
+    const doctor = await member(world.centre, 'Physician', 'Dr Moussa')
+    await grantCabinet(world, doctor.login)
+    const post = await named(doctor)
+    const localPatient = await storePatient(post.siteId)
+    expect(
+      await linkPatient(
+        pool,
+        post.siteId,
+        { login: world.patient.login, patientId: localPatient },
+        STAFF,
+      ),
+    ).toEqual(LINKED)
+    const readThere = () =>
+      sharedRecord(pool, {
+        siteId: post.siteId,
+        facilityUserId: post.userId,
+        patientId: localPatient,
+        deviceId: randomUUID(),
+      })
+
+    const before = await readThere()
+    expect((await confirmWorkplace(post.siteId, doctor.session)).status).toBe(200)
+    const after = await readThere()
+
+    expect(before).toEqual({
+      clinicianLinked: false,
+      patientLinked: false,
+      establishments: [],
+      request: null,
+    })
+    expect(after.establishments.map((row) => row.siteId)).toEqual([world.cabinet])
+  })
+
+  it('a workplace waits in the account, apart from the ones that are open, until it is confirmed', async () => {
+    const doctor = await register('Dr Moussa')
+    const post = await named(doctor)
+    const place = { siteId: post.siteId, siteName: 'Clinique Est', role: 'Physician' }
+
+    const waiting = await account(doctor.session)
+    const enteredEarly = await enter(doctor.session, {
+      siteId: post.siteId,
+      password: PASSWORD,
+      deviceId: randomUUID(),
+    })
+    await confirmWorkplace(post.siteId, doctor.session)
+    const confirmed = await account(doctor.session)
+
+    expect([waiting.memberships, waiting.invitations]).toEqual([[], [place]])
+    expect(await codeOf(enteredEarly)).toBe('ecosystem.membership_required')
+    expect([confirmed.memberships, confirmed.invitations]).toEqual([[place], []])
+  })
+
+  it('an open account session does not confirm a workplace without the password', async () => {
+    const doctor = await register('Dr Moussa')
+    const post = await named(doctor)
+
+    const wrong = await confirmWorkplace(post.siteId, doctor.session, WRONG_PASSWORD)
+    const none = await accountDoor('POST', `/memberships/${post.siteId}/confirm`, {
+      session: doctor.session,
+      body: {},
+    })
+
+    expect([wrong.status, await codeOf(wrong)]).toEqual([401, 'auth.invalid_credentials'])
+    expect(none.status).toBe(400)
+    expect((await account(doctor.session)).memberships).toEqual([])
+    expect((await lockOf(doctor.login))?.failed).toBe(1)
+  })
+
+  it('an account confirms only a workplace that named it', async () => {
+    const doctor = await register('Dr Moussa')
+    const stranger = await register('Moussa Keita')
+    const post = await named(doctor)
+
+    const res = await confirmWorkplace(post.siteId, stranger.session)
+
+    expect([res.status, await codeOf(res)]).toEqual([404, 'ecosystem.invitation_not_found'])
+  })
+
+  it('naming another login withdraws the first, which can no longer be confirmed', async () => {
+    const mistyped = await register('Moussa Keita')
+    const doctor = await register('Dr Moussa')
+    const post = await named(mistyped)
+
+    expect(
+      await linkMembership(
+        pool,
+        post.siteId,
+        { login: doctor.login, facilityUserId: post.userId },
+        STAFF,
+      ),
+    ).toEqual(LINKED)
+
+    expect((await confirmWorkplace(post.siteId, mistyped.session)).status).toBe(404)
+    expect((await confirmWorkplace(post.siteId, doctor.session)).status).toBe(200)
+  })
+
+  it("refuses an account of the establishment that is already someone else's", async () => {
+    const siteId = await establishment('Clinique Est')
+    const doctor = await member(siteId, 'Physician', 'Dr Moussa')
+    const other = await register('Dr Awa')
+
+    const second = await linkMembership(
+      pool,
+      siteId,
+      { login: other.login, facilityUserId: doctor.userId },
+      STAFF,
+    )
+
+    expect(second).toEqual({ ok: false, code: 'ecosystem.membership_conflict' })
+  })
+
+  it('a workplace is declined before it is confirmed, and left after', async () => {
+    const doctor = await register('Dr Moussa')
+    const declined = await named(doctor)
+    const left = await named(doctor)
+    await confirmWorkplace(left.siteId, doctor.session)
+    const leave = (siteId: string) =>
+      accountDoor('DELETE', `/memberships/${siteId}`, { session: doctor.session })
+
+    expect((await leave(declined.siteId)).status).toBe(200)
+    expect((await leave(left.siteId)).status).toBe(200)
+
+    const after = await account(doctor.session)
+    expect([after.memberships, after.invitations]).toEqual([[], []])
+    expect((await leave(left.siteId)).status).toBe(404)
+  })
+
+  it('the journal names the member of staff who made the link, then the person who answered', async () => {
+    const doctor = await register('Dr Moussa')
+    const post = await named(doctor)
+    await confirmWorkplace(post.siteId, doctor.session)
+    await accountDoor('DELETE', `/memberships/${post.siteId}`, { session: doctor.session })
+
+    const { rows } = await pool.query(
+      `SELECT action, user_id, target_id::text AS target_id FROM access_audit
+        WHERE site_id = $1 AND action LIKE 'ecosystem.%membership' ORDER BY at`,
+      [post.siteId],
+    )
+    expect(rows).toEqual([
+      { action: 'ecosystem.link_membership', user_id: STAFF.userId, target_id: post.userId },
+      { action: 'ecosystem.confirm_membership', user_id: doctor.personId, target_id: post.userId },
+      { action: 'ecosystem.leave_membership', user_id: doctor.personId, target_id: post.userId },
+    ])
+  })
+
+  it('the administrator at the desk links, and a password reset from there asks the person again', async () => {
+    const siteId = await establishment('Clinique Est')
+    const admin = await member(siteId, 'ItAdmin', 'Awa Coulibaly')
+    const deviceId = randomUUID()
+    const entered = await enter(admin.session, { siteId, password: PASSWORD, deviceId })
+    const desk = (await entered.json()) as FacilityLoginResponse
+    const atDesk = (path: string, body: unknown) =>
+      createApp(pool).request(`/api/v1/facility${path}`, {
+        method: 'POST',
+        headers: syncAuthHeaders(desk.deviceToken, desk.personSession, {
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify(body),
+      })
+    const doctor = await register('Dr Moussa')
+    const post = await facilityAccount(siteId, 'Physician')
+
+    const linked = await atDesk('/ecosystem/membership', {
+      login: doctor.login,
+      facilityUserId: post.userId,
+    })
+    expect(linked.status).toBeLessThan(300)
+    const { rows } = await pool.query(
+      `SELECT user_id, device_id::text AS device_id FROM access_audit
+        WHERE site_id = $1 AND action = 'ecosystem.link_membership' AND target_id::text = $2`,
+      [siteId, post.userId],
+    )
+    expect(rows).toEqual([{ user_id: admin.userId, device_id: deviceId }])
+    expect((await confirmWorkplace(siteId, doctor.session)).status).toBe(200)
+
+    const reset = await atDesk('/users', {
+      userId: post.userId,
+      username: post.username,
+      name: 'Dr Moussa',
+      role: 'Physician',
+      passwordHash: await hashPassword('Set-By-The-Desk-1!'),
+    })
+    expect(reset.status).toBe(200)
+    expect((await account(doctor.session)).memberships).toEqual([])
+  })
+
+  it('a password somebody else sets asks the person to confirm again; their own change does not', async () => {
+    const siteId = await establishment('Clinique Est')
+    const doctor = await member(siteId, 'Physician', 'Dr Moussa')
+    const write = async (password: string, bySelf: boolean) => {
+      const passwordHash = await hashPassword(password)
+      const save = () =>
+        upsertFacilityUser(pool, siteId, {
+          userId: doctor.userId,
+          username: doctor.username,
+          name: 'Dr Moussa',
+          role: 'Physician',
+          passwordHash,
+          bySelf,
+        })
+      expect(await save()).toEqual({ ok: true })
+      return save
+    }
+    const workplaces = async () => (await account(doctor.session)).memberships.length
+
+    await write('Their-Own-Password-1!', true)
+    expect(await workplaces()).toBe(1)
+    const sameAgain = await write('Set-By-The-Desk-1!', false)
+    expect(await workplaces()).toBe(0)
+    await confirmWorkplace(siteId, doctor.session)
+    // An administrator editing the name or the role sends the password as it stands.
+    expect(await sameAgain()).toEqual({ ok: true })
+    expect(await workplaces()).toBe(1)
+  })
+})
+
 describe('account-password lockout', () => {
   it('locks the account password one wrong password past the free attempts', async () => {
     const account = await register('Lock Target')
@@ -1052,9 +1297,9 @@ describe('linking a chart to an account', () => {
     const patientId = await storePatient(siteId)
     const owner = await register('Amina Diarra')
     const stranger = await register('Moussa Keita')
-    await linkPatient(pool, siteId, { login: owner.login, patientId })
+    await linkPatient(pool, siteId, { login: owner.login, patientId }, STAFF)
 
-    const second = await linkPatient(pool, siteId, { login: stranger.login, patientId })
+    const second = await linkPatient(pool, siteId, { login: stranger.login, patientId }, STAFF)
 
     const { rows } = await pool.query<{ person_id: string }>(
       'SELECT person_id FROM patient_links WHERE site_id = $1 AND patient_id = $2',
@@ -1074,11 +1319,13 @@ describe('linking a chart to an account', () => {
     const staff = await facilityAccount(siteId, 'Physician')
     const person = await register('Awa Coulibaly')
 
-    const chart = await linkPatient(pool, siteId, { login: person.login, patientId })
-    const member = await linkMembership(pool, siteId, {
-      login: person.login,
-      facilityUserId: staff.userId,
-    })
+    const chart = await linkPatient(pool, siteId, { login: person.login, patientId }, STAFF)
+    const member = await linkMembership(
+      pool,
+      siteId,
+      { login: person.login, facilityUserId: staff.userId },
+      STAFF,
+    )
 
     expect(chart).toEqual({ ok: false, code: 'ecosystem.portal_closed' })
     expect(member).toEqual({ ok: false, code: 'ecosystem.portal_closed' })

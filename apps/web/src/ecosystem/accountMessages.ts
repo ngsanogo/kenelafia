@@ -33,6 +33,8 @@ export function messageFor(code: string): string {
     return S.ecosystem.refused
   if (code === 'ecosystem.request_not_found') return S.ecosystem.requestGone
   if (code === 'ecosystem.not_linked') return S.ecosystem.requestNotLinked
+  if (code === 'ecosystem.invitation_not_found' || code === 'ecosystem.membership_conflict')
+    return S.ecosystem.invitationGone
   if (code === 'ecosystem.session_invalid' || code === 'ecosystem.session_required')
     return S.ecosystem.entryErrors['ecosystem.session_invalid']
   if (code === 'rate.limited') return S.ecosystem.requestTooMany

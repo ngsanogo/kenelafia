@@ -109,6 +109,11 @@ export interface EcosystemAccount {
   memberships: EcosystemMembership[]
   records: EcosystemRecordLink[]
   accessRequests: ChartAccessRequest[]
+  /**
+   * Establishments that say this person works there, waiting for the holder's answer: none of them
+   * opens anything before it. Absent from a server that does not ask.
+   */
+  invitations?: EcosystemMembership[]
 }
 
 /**

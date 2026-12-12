@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowLeft, CircleCheck } from 'lucide-react'
 import { ChromeUtilities } from '@/app/ChromeUtilities'
 import type { EcosystemAccount, EcosystemChart, EcosystemMembership } from '@kenelafia/api-contract'
 import { Alert, Button } from '@/ui/common/primitives'
-import { S } from '@/i18n'
+import { useConfirm } from '@/ui/common/ConfirmDialog'
+import { S, fmt } from '@/i18n'
 import { closeAccount, leaveAccount } from './accountRoute'
 import { setPendingEntry, type EntryIntent } from './entryIntent'
 import { EcosystemRequestError, type EcosystemClient } from './ecosystemClient'
@@ -38,6 +39,7 @@ export function AccountScreen({
   onClose?: () => void
   onEnter?: (intent: EntryIntent) => void
 }) {
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -100,6 +102,29 @@ export function AccountScreen({
       siteName: membership.siteName,
       accountLogin: account.person.login,
       password: withPassword,
+    })
+  }
+
+  const confirmWorkplace = (place: EcosystemMembership, withPassword: string) =>
+    run(async () => {
+      await client.confirmWorkplace(place.siteId, withPassword)
+      setAccount(await client.account())
+      setNotice(fmt(S.ecosystem.invitationConfirmed, { site: place.siteName }))
+    })
+
+  async function leaveWorkplace(place: EcosystemMembership, confirmed: boolean): Promise<void> {
+    if (
+      confirmed &&
+      !(await confirm({
+        message: fmt(S.ecosystem.leaveSiteConfirm, { site: place.siteName }),
+        confirmLabel: S.ecosystem.leaveSite,
+        danger: true,
+      }))
+    )
+      return
+    await run(async () => {
+      await client.leaveWorkplace(place.siteId)
+      setAccount(await client.account())
     })
   }
 
@@ -237,9 +262,12 @@ export function AccountScreen({
 
             <AccountMembershipsSection
               memberships={account.memberships}
+              invitations={account.invitations ?? []}
               busy={busy}
               provenPassword={provenPassword}
               onEnter={enter}
+              onConfirm={(place, password) => void confirmWorkplace(place, password)}
+              onLeave={(place, confirmed) => void leaveWorkplace(place, confirmed)}
             />
 
             <RecordRequestsSection client={client} records={account.records} />
