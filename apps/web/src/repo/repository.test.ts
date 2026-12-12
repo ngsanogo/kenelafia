@@ -573,8 +573,8 @@ describe('Repository — encryption at rest: sealing on write (real)', () => {
     const p = await encRepos.patients.create(patientDraft, ctx)
     // Index rebuild decrypts under the DEK — search still works when plaintext is gone at rest.
     const index = await buildPatientIndex(db, kp)
-    expect(index.search('Traoré').some((r) => r.id === p.id)).toBe(true)
-    expect(index.search(p.readableId).some((r) => r.id === p.id)).toBe(true)
+    expect(index.search('Traoré').patients.some((r) => r.id === p.id)).toBe(true)
+    expect(index.search(p.readableId).patients.some((r) => r.id === p.id)).toBe(true)
   })
 
   it('stale optimistic write on the sealed path → StaleWriteError', async () => {

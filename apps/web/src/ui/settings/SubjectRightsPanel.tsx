@@ -26,6 +26,7 @@ import { resolveMerged } from '@/repo/patients'
 import { runWithStepUp, useStepUp } from '../account/StepUpDialog'
 import { useLoadable } from '../common/useLoadable'
 import { findRecordByNumber, type RecordMatch } from './subjectRecordLookup'
+import { MorePatientsNote, PatientSearchNote } from '@/ui/patient/PatientSearchNote'
 import { formatPatientName } from '../patient/patientLabels'
 
 const KIND_LABEL: Record<SubjectRequestKind, () => string> = {
@@ -311,7 +312,7 @@ export function SubjectRightsPanel({
   // Not a record number: offer the records whose name or phone match, as every search does. Picking
   // one puts its number in the field, and the number lookup above confirms it.
   const typed = query.trim()
-  const candidates = match === 'none' && typed.length >= 2 ? rt.patientIndex.search(typed, 8) : []
+  const found = match === 'none' && typed.length >= 2 ? rt.patientIndex.search(typed, 8) : null
 
   const matchLine =
     match && match !== 'none'
@@ -369,21 +370,25 @@ export function SubjectRightsPanel({
               </Button>
             </form>
             {matchLine ? <p className="text-sm font-semibold text-ink">{matchLine}</p> : null}
-            {candidates.length > 0 ? (
-              <ul className="flex flex-col items-start gap-1" aria-label={S.security.searchPatient}>
-                {candidates.map((patient) => (
-                  <li key={patient.id}>
-                    <Button variant="quiet" onPress={() => setQuery(patient.readableId)}>
-                      {fmt(S.security.requestRecordMatch, {
-                        number: patient.readableId,
-                        name: formatPatientName(patient),
-                      })}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+            {found && found.patients.length > 0 ? (
+              <>
+                <PatientSearchNote found={found} />
+                <ul className="flex flex-col items-start gap-1" aria-label={S.security.searchPatient}>
+                  {found.patients.map((patient) => (
+                    <li key={patient.id}>
+                      <Button variant="quiet" onPress={() => setQuery(patient.readableId)}>
+                        {fmt(S.security.requestRecordMatch, {
+                          number: patient.readableId,
+                          name: formatPatientName(patient),
+                        })}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+                <MorePatientsNote found={found} />
+              </>
             ) : null}
-            {match === 'none' && candidates.length === 0 ? (
+            {match === 'none' && !found?.patients.length ? (
               <p className="flex items-start gap-1 text-sm text-alert">
                 <span className="flex h-5 shrink-0 items-center">
                   <AlertTriangle size={16} aria-hidden />

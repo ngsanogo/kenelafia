@@ -19,7 +19,9 @@ export async function findRecordByNumber(
 ): Promise<RecordMatch | null> {
   const wanted = typed.trim().toUpperCase()
   if (!wanted) return null
-  const active = rt.patientIndex.search(wanted).find((p) => p.readableId.toUpperCase() === wanted)
+  const active = rt.patientIndex
+    .search(wanted)
+    .patients.find((p) => p.readableId.toUpperCase() === wanted)
   if (active) {
     return { patientId: active.id, recordNumber: active.readableId, name: formatPatientName(active) }
   }

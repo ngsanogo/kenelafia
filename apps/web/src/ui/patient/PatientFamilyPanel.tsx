@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Button, Card, IconButton, SectionHeading } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
@@ -17,6 +17,7 @@ import { clearMotherLink, listChildren, resolveMother, setMotherLink } from '@/r
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { useLoadable } from '@/ui/common/useLoadable'
+import { PatientPicker } from './PatientPicker'
 import { formatPatientName, patientAgeLine } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
 
@@ -191,9 +192,8 @@ function MotherPicker({
   onCancel: () => void
 }) {
   const [query, setQuery] = useState('')
-  const results = (query.trim() ? rt.patientIndex.search(query) : rt.patientIndex.listRecent()).filter(
-    (p) => p.id !== child.id,
-  )
+  const found = rt.patientIndex.search(query)
+  const others = { ...found, patients: found.patients.filter((p) => p.id !== child.id) }
 
   return (
     <div className="flex flex-col gap-2">
@@ -203,56 +203,24 @@ function MotherPicker({
           <X size={16} aria-hidden />
         </IconButton>
       </div>
-      <PickerSearch value={query} onChange={setQuery} placeholder={S.patient.searchMother} />
-      <ul className="flex max-h-64 flex-col overflow-y-auto">
-        {results.map((p) => {
+      <PatientPicker
+        label={S.patient.searchMother}
+        query={query}
+        onQuery={setQuery}
+        found={others}
+        onPick={onSelect}
+        renderRow={(p) => {
           const verdict = evaluateMotherLink(child, p)
-          if (!verdict.ok) {
-            return (
-              <li key={p.id}>
-                <DisabledMotherCandidate patient={p} reason={verdict.reason} />
-              </li>
-            )
-          }
-          return (
-            <li key={p.id}>
-              <SelectableMotherCandidate
-                patient={p}
-                warnings={verdict.warnings}
-                onSelect={() => onSelect(p)}
-              />
-            </li>
+          return verdict.ok ? (
+            <SelectableMotherCandidate
+              patient={p}
+              warnings={verdict.warnings}
+              onSelect={() => onSelect(p)}
+            />
+          ) : (
+            <DisabledMotherCandidate patient={p} reason={verdict.reason} />
           )
-        })}
-      </ul>
-    </div>
-  )
-}
-
-/** The picker's search: a filled well like every field, labelled by what it looks for. */
-function PickerSearch({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string
-  onChange: (v: string) => void
-  placeholder: string
-}) {
-  return (
-    <div className="relative">
-      <Search
-        size={16}
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
-        aria-hidden
-      />
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className="min-h-10 w-full rounded-t-md border-0 border-b border-edge bg-fill py-2 pr-3 pl-10 text-base text-ink transition-colors placeholder:text-muted hover:bg-fill-strong"
+        }}
       />
     </div>
   )

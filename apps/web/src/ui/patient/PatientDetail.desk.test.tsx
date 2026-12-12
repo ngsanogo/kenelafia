@@ -235,7 +235,7 @@ describe('the chart’s appointments', () => {
     press(await screen.findByRole('button', { name: S.appointment.bookForPatient }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Dembélé Salimata')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('textbox', { name: S.agenda.bookPickPatient })).toBeNull()
+    expect(within(dialog).queryByRole('searchbox', { name: S.agenda.searchPatient })).toBeNull()
   })
 
   it('warns the desk booking from the chart on a time a patient booked online', async () => {

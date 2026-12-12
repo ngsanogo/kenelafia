@@ -146,21 +146,21 @@ describe('search (in-memory index) — record number & name', () => {
   it('finds by name prefix (accent-insensitive)', async () => {
     await repos.patients.create(draft('Traoré', ['Awa']), ctx)
     await repos.patients.create(draft('Sangaré', ['Mariam']), ctx)
-    const res = (await buildPatientIndex(db, kp)).search('traor')
+    const res = (await buildPatientIndex(db, kp)).search('traor').patients
     expect(res.map((p) => p.familyNormalized)).toContain('traore')
     expect(res).toHaveLength(1)
   })
 
   it('finds by record number', async () => {
     const p = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
-    const res = (await buildPatientIndex(db, kp)).search(p.readableId)
+    const res = (await buildPatientIndex(db, kp)).search(p.readableId).patients
     expect(res.map((x) => x.id)).toContain(p.id)
   })
 
   it('empty query → recent records', async () => {
     await repos.patients.create(draft('A', ['x']), ctx)
     await repos.patients.create(draft('B', ['y']), ctx)
-    const res = (await buildPatientIndex(db, kp)).search('')
+    const res = (await buildPatientIndex(db, kp)).search('').patients
     expect(res).toHaveLength(2)
   })
 
@@ -168,7 +168,7 @@ describe('search (in-memory index) — record number & name', () => {
     const p = await repos.patients.create(draft('Traoré', ['Awa']), ctx)
     await repos.patients.softDelete(p.id, 'test', ctx)
     // The index only loads active records → the tombstone is excluded.
-    expect((await buildPatientIndex(db, kp)).search('traor')).toHaveLength(0)
+    expect((await buildPatientIndex(db, kp)).search('traor').patients).toHaveLength(0)
   })
 })
 
@@ -240,7 +240,7 @@ describe('mergePatients — non-destructive merge (real oracles)', () => {
 
     // Persisted and searchable after a full index rebuild: the insurance
     // number the absorbed duplicate carried resolves to the survivor, not to nobody.
-    const found = (await buildPatientIndex(db, kp)).search('AMO-99')
+    const found = (await buildPatientIndex(db, kp)).search('AMO-99').patients
     expect(found.map((p) => p.id)).toEqual([primary.id])
   })
 

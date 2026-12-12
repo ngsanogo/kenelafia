@@ -115,6 +115,7 @@ import { AgendaView } from '@/ui/agenda/AgendaView'
 import { ImagingScreen } from './ImagingScreen'
 import { PharmacyScreen } from './PharmacyScreen'
 import { PrescriptionScreen } from './PrescriptionScreen'
+import { foundPatients } from '@/test/foundPatients'
 
 const keita: Patient = {
   id: 'p-keita',
@@ -182,7 +183,7 @@ const rt = {
   },
   patientIndex: {
     remindersExcludedIds: () => new Set<string>(),
-    search: () => [keita],
+    search: () => foundPatients(keita),
     all: () => [keita],
   },
 } as unknown as AppRuntime

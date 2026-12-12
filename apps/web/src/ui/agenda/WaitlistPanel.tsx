@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ClipboardList, Search } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import {
   Button,
   Card,
@@ -11,6 +11,8 @@ import {
 } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { useLoadEffect } from '@/ui/common/useLoadEffect'
+import { PatientPicker } from '@/ui/patient/PatientPicker'
+import { usePatientQuickSearch } from '@/ui/patient/usePatientQuickSearch'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { useRefreshOnSyncApplied } from '@/ui/common/useRefreshOnSyncApplied'
 import type { AppRuntime } from '@/app/runtime'
@@ -295,7 +297,7 @@ function AddToWaitlistModal({
 }) {
   const [patient, setPatient] = useState<Patient | null>(null)
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<Patient[]>([])
+  const found = usePatientQuickSearch(rt, query, patient !== null)
   const [programs, setPrograms] = useState<ProgramDef[]>([])
   const [programId, setProgramId] = useState<ProgramId | ''>('')
   // A facility with motives registers what the patient waits FOR — a motive, as at booking — and
@@ -320,11 +322,6 @@ function AddToWaitlistModal({
   }, [rt])
 
   useLoadEffect(loadPrograms)
-
-  function search(q: string) {
-    setQuery(q)
-    setResults(q.trim().length >= 2 ? rt.patientIndex.search(q.trim(), 8) : [])
-  }
 
   async function submit() {
     if (!patient || (!byMotive && programId === '')) return
@@ -364,35 +361,13 @@ function AddToWaitlistModal({
       description={patient ? formatPatientName(patient) : S.agenda.bookPickPatient}
     >
       {!patient ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3">
-            <Search size={16} className="shrink-0 text-muted" aria-hidden />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-              placeholder={S.agenda.searchPatient}
-              autoFocus
-              aria-label={S.agenda.bookPickPatient}
-              className="w-full bg-transparent py-2 text-base text-ink outline-none"
-            />
-          </div>
-          {results.length > 0 ? (
-            <ul className="flex flex-col gap-1">
-              {results.map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPatient(p)}
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-left text-sm hover:border-ink hover:bg-fill"
-                  >
-                    <span className="break-words text-ink">{formatPatientName(p)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <PatientPicker
+          label={S.agenda.searchPatient}
+          query={query}
+          onQuery={setQuery}
+          found={found}
+          onPick={setPatient}
+        />
       ) : (
         <form
           className="flex flex-col gap-3"

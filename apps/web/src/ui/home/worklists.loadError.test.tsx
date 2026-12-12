@@ -151,6 +151,7 @@ import { PrescriptionScreen } from '../screens/PrescriptionScreen'
 import { ReportsScreen } from '../screens/ReportsScreen'
 import { AuditPanel } from '../settings/AuditPanel'
 import { StabilityPanel } from '../settings/StabilityPanel'
+import { foundPatients } from '@/test/foundPatients'
 
 /**
  * A runtime whose SECONDARY reads answer (site singleton, patients, unavailability rows), so the
@@ -167,7 +168,11 @@ const rt = {
     patients: { get: () => Promise.resolve(undefined) },
     visitMotives: { listActive: () => Promise.resolve([]) },
   },
-  patientIndex: { remindersExcludedIds: () => new Set<string>(), search: () => [], all: () => [] },
+  patientIndex: {
+    remindersExcludedIds: () => new Set<string>(),
+    search: () => foundPatients(),
+    all: () => [],
+  },
 } as unknown as AppRuntime
 const session = {
   user: { role: 'ItAdmin', id: 'u1', username: 'admin', name: 'Administrator' },

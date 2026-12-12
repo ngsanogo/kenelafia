@@ -83,7 +83,7 @@ describe('attaching an online booking', () => {
       { kind: 'new', birthDate: '1990-04-12', gender: 'female' },
       [],
     )
-    expect(rt.patientIndex.search('Traoré').map((p) => [p.family, p.given])).toEqual([
+    expect(rt.patientIndex.search('Traoré').patients.map((p) => [p.family, p.given])).toEqual([
       ['Traoré', ['Awa']],
     ])
   })

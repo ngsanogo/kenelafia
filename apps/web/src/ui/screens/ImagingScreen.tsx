@@ -324,7 +324,7 @@ function NewOrderForm({
 }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Patient | null>(null)
-  const results = usePatientQuickSearch(rt, query, selected !== null)
+  const found = usePatientQuickSearch(rt, query, selected !== null)
   const flags = useIdentityFlags(rt, selected?.id)
   const [modality, setModality] = useState<ImagingModality>('radiography')
   const [indication, setIndication] = useState('')
@@ -362,7 +362,7 @@ function NewOrderForm({
             label={S.imaging.searchPatient}
             query={query}
             onQuery={setQuery}
-            results={results}
+            found={found}
             onPick={setSelected}
           />
         </>

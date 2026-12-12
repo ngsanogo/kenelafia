@@ -217,7 +217,7 @@ describe('AgendaView — patients are booked with the people who receive them', 
 
     press(screen.getAllByRole('button', { name: new RegExp(S.agenda.bookNew) })[0])
     const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByRole('textbox', { name: S.agenda.bookPickPatient }), {
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: S.agenda.searchPatient }), {
       target: { value: 'Keïta' },
     })
     fireEvent.click(await within(dialog).findByRole('button', { name: /Keïta Awa/ }))
@@ -252,7 +252,7 @@ describe('AgendaView — patients are booked with the people who receive them', 
 
     press(screen.getAllByRole('button', { name: new RegExp(S.agenda.bookNew) })[0])
     const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByRole('textbox', { name: S.agenda.bookPickPatient }), {
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: S.agenda.searchPatient }), {
       target: { value: 'Keïta' },
     })
     fireEvent.click(await within(dialog).findByRole('button', { name: /Keïta Awa/ }))
@@ -350,7 +350,7 @@ describe('AgendaView — online bookings still to attach hold their time', () =>
 
     press(screen.getAllByRole('button', { name: new RegExp(S.agenda.bookNew) })[0])
     const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByRole('textbox', { name: S.agenda.bookPickPatient }), {
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: S.agenda.searchPatient }), {
       target: { value: 'Traoré' },
     })
     fireEvent.click(await within(dialog).findByRole('button', { name: /Traoré Modibo/ }))
@@ -436,7 +436,7 @@ describe('AgendaView — the desk books a motive, never a clinical programme', (
 
     press((await screen.findAllByRole('button', { name: new RegExp(S.agenda.bookNew) }))[0])
     const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByRole('textbox', { name: S.agenda.bookPickPatient }), {
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: S.agenda.searchPatient }), {
       target: { value: 'Traoré' },
     })
     fireEvent.click(await within(dialog).findByRole('button', { name: /Traoré Modibo/ }))

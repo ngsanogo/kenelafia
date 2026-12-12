@@ -6,6 +6,7 @@ import { PatientList } from './PatientList'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Patient } from '@kenelafia/domain/entities'
+import { foundPatients } from '@/test/foundPatients'
 
 /**
  * Patient list (§7.1): a provisional record shows `PROV-`, the placeholder name, and the badge;
@@ -29,7 +30,7 @@ function patient(over: Partial<Patient>): Patient {
 
 function renderList(results: Patient[]) {
   const rt = {
-    patientIndex: { search: () => results, size: results.length },
+    patientIndex: { search: () => foundPatients(...results), size: results.length },
   } as unknown as AppRuntime
   render(<PatientList rt={rt} onOpen={() => {}} onNew={() => {}} />)
 }

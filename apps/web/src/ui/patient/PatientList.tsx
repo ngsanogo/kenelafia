@@ -17,6 +17,7 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { formatPatientName, genderLabel, patientAgeLine } from './patientLabels'
 import { formatDisplayReadableId, parseReadableId } from '@kenelafia/domain/identity'
 import { SEARCH_LIMIT } from '@/repo/patientIndex'
+import { PatientSearchNote } from './PatientSearchNote'
 import { encounterListAccessForSession } from '@/repo/clinical'
 import { lastVisitStarts } from '@/repo/patientSummary'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
@@ -53,14 +54,13 @@ export function PatientList({
   const searchRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTableSectionElement>(null)
   // Growing window: the list is capped at `SEARCH_LIMIT` and "Afficher plus" reveals the next
-  // page. Fetch one more than the window so `hasMore` is known without a second query — cheap here
-  // because the index is fully in memory (see below), so paging decrypts nothing extra.
+  // page. The index is fully in memory (see below), so paging decrypts nothing extra.
   const { limit, loadMore, reset } = useLoadMore(SEARCH_LIMIT)
   // In-memory search: the patient index is already decrypted when this screen shows (App opens the
   // workspace only once the index is rebuilt). A synchronous, derived result, not `useState`
   // refreshed by an effect: two sources of truth for one list would double every keystroke's
   // layout+paint on the low-end machines §6 targets, and show the wrong page size on the first frame.
-  const results = useMemo(() => rt.patientIndex.search(query, limit + 1), [rt, query, limit])
+  const found = useMemo(() => rt.patientIndex.search(query, limit), [rt, query, limit])
 
   // The search is what this screen is for: it holds the focus on arrival.
   useEffect(() => searchRef.current?.focus(), [])
@@ -84,9 +84,7 @@ export function PatientList({
   // warn without blocking name search.
   const parsedId = parseReadableId(query)
   const invalidReadableId = parsedId !== null && !parsedId.valid
-  // The +1 probe: if the index returned more than the window, another page exists.
-  const hasMore = results.length > limit
-  const visible = hasMore ? results.slice(0, limit) : results
+  const visible = found.patients
 
   const showLastVisit = session != null && sessionCan(session, 'clinical:read')
   const lastVisits = useLastVisits(rt, session, showLastVisit ? visible : [])
@@ -192,7 +190,8 @@ export function PatientList({
         ) : null}
       </div>
 
-      {results.length === 0 ? (
+      {visible.length > 0 ? <PatientSearchNote found={found} /> : null}
+      {visible.length === 0 ? (
         query ? (
           <EmptyState
             icon={<Search size={24} aria-hidden />}
@@ -281,7 +280,7 @@ export function PatientList({
         </Table>
       )}
 
-      {hasMore ? (
+      {found.more ? (
         <div className="flex justify-center">
           <Button variant="secondary" onPress={loadMore}>
             {S.common.loadMore}

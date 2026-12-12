@@ -15,6 +15,7 @@ import {
 } from '@/api/facility'
 import { findRecordByNumber } from './subjectRecordLookup'
 import { SubjectRightsPanel } from './SubjectRightsPanel'
+import { foundPatients } from '@/test/foundPatients'
 
 vi.mock('@/sync/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/config')>()),
@@ -42,7 +43,7 @@ const KONATE = { id: PATIENT_ID, readableId: 'CSK-000042', family: 'Konaté', gi
 
 const rt = {
   patientIndex: {
-    search: (query: string) => (query.toLowerCase().includes('kona') ? [KONATE] : []),
+    search: (query: string) => foundPatients(...(query.toLowerCase().includes('kona') ? [KONATE] : [])),
   },
   repos: {
     patients: { getIncludingDeleted: async (id: string) => (id === PATIENT_ID ? KONATE : undefined) },

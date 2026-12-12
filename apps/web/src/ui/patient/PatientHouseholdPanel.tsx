@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { focusUnreadNumber } from '@/ui/common/typedNumber'
-import { Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -26,6 +26,7 @@ import { householdHeadOf, householdHousing, listHouseholdMembers } from '@/repo/
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { useLoadable } from '@/ui/common/useLoadable'
+import { PatientPicker } from './PatientPicker'
 import { formatPatientName, patientAgeLine } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
 
@@ -426,9 +427,8 @@ function MemberPicker({
   onCancel: () => void
 }) {
   const [query, setQuery] = useState('')
-  const results = (query.trim() ? rt.patientIndex.search(query) : rt.patientIndex.listRecent()).filter(
-    (p) => !excludeIds.has(p.id),
-  )
+  const found = rt.patientIndex.search(query)
+  const others = { ...found, patients: found.patients.filter((p) => !excludeIds.has(p.id)) }
 
   return (
     <div className="flex flex-col gap-2">
@@ -438,35 +438,13 @@ function MemberPicker({
           <X size={16} aria-hidden />
         </IconButton>
       </div>
-      <div className="relative">
-        <Search
-          size={16}
-          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={S.patient.searchHouseholdMember}
-          aria-label={S.patient.searchHouseholdMember}
-          className="min-h-10 w-full rounded-t-md border-0 border-b border-edge bg-fill py-2 pr-3 pl-10 text-base text-ink transition-colors placeholder:text-muted hover:bg-fill-strong"
-        />
-      </div>
-      <ul className="flex max-h-64 flex-col overflow-y-auto">
-        {results.map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(p)}
-              className="flex w-full flex-wrap items-baseline gap-x-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-fill"
-            >
-              <span className="text-sm font-semibold break-words text-ink">{formatPatientName(p)}</span>
-              <PatientFacts patient={p} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <PatientPicker
+        label={S.patient.searchHouseholdMember}
+        query={query}
+        onQuery={setQuery}
+        found={others}
+        onPick={onSelect}
+      />
     </div>
   )
 }

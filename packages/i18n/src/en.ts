@@ -560,7 +560,9 @@ export const patient: Strings['patient'] = {
   emptySearch: 'No records match your search.',
   emptySearchHint:
     'Check the spelling, or search by phone, year of birth or record number. No record for this patient yet? Create one with “New patient”.',
-  searchPlaceholder: 'Name, phone, year of birth or record number',
+  searchClosest: 'No record matches all of these words. The closest ones:',
+  searchMore: 'Other records match: add the given name, the year of birth or the phone number.',
+  searchPlaceholder: 'Full name, phone, date or year of birth, record number',
   colName: 'Name',
   colSexAge: 'Sex, age',
   colLastVisit: 'Last visit',
@@ -4146,7 +4148,6 @@ export const billing: Strings['billing'] = {
   catOther: 'Other',
   selectPatient: 'Patient',
   searchPatient: 'Search for a patient (name, phone, record number)…',
-  noPatientMatch: 'No matching patient.',
   changePatient: 'Change',
   lines: 'Procedures and services',
   addFromCatalog: 'Add from the tariff grid',
