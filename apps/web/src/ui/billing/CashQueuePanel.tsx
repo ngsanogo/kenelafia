@@ -175,6 +175,9 @@ export function CashQueuePanel({
                           {line.label}
                           <span className="ml-2 text-muted tabular-nums">
                             {formatRecordedDay(line.at)} · {S.billing.unbilledQty} {line.quantity}
+                            {line.prescriptionCancelled
+                              ? ` · ${S.billing.unbilledPrescriptionCancelled}`
+                              : null}
                           </span>
                         </li>
                       ))}

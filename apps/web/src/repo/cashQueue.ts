@@ -21,6 +21,8 @@ interface CashQueueUnbilledLine {
   label: string
   quantity: number
   at: string
+  /** The prescription was cancelled after this was handed over. */
+  prescriptionCancelled?: true
 }
 
 interface CashQueueOutstandingInvoice {
@@ -75,6 +77,7 @@ export async function buildCashQueue(
       label: formatMedicationLabel(row.line),
       quantity: row.quantity,
       at: row.movement.at,
+      ...(row.prescription.status === 'cancelled' ? { prescriptionCancelled: true as const } : {}),
     })
     byPatient.set(patientId, entry)
   }

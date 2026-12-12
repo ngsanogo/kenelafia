@@ -241,6 +241,9 @@ async function billedMovementIds(
 /**
  * Lists prescription-linked dispense movements not yet on any invoice, most recent first.
  *
+ * A cancelled prescription keeps its own: cancelling stops what was left to hand over, and what the
+ * patient already received is still owed.
+ *
  * Filters on clearKeys (`type`, `patientId`, invoice `status`) before hydrating, and remembers each
  * envelope's billed/linked facts, so only genuinely unbilled movements are decrypted in full. The
  * fields that actually decide — `sourceMovementIds`, `prescriptionId`, `prescriptionLineIndex`,
@@ -277,7 +280,7 @@ export async function listUnbilledDispenseMovements(
   const rows: UnbilledDispenseRow[] = []
   for (const movement of pending) {
     const rx = await repos.prescriptions.get(movement.prescriptionId!)
-    if (!rx || rx.status === 'cancelled') continue
+    if (!rx) continue
     const lineIndex = movement.prescriptionLineIndex ?? 0
     const line = rx.lines[lineIndex]
     if (!line) continue

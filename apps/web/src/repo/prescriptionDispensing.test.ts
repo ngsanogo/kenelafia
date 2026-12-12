@@ -21,6 +21,7 @@ import { createStockItem, dispenseStock, listStockItems, receiveStock } from './
 import { addDays } from '@/clinical/obstetric'
 import { todayLocalIso } from '@/core/clock'
 import { createInvoice, seedDefaultTariffs, voidInvoice } from './billing'
+import { buildCashQueue } from './cashQueue'
 import { mergePatients } from './patients'
 import {
   dispensePrescriptionLine,
@@ -364,6 +365,33 @@ describe('billing on dispense', () => {
     expect(invoice.lines).toHaveLength(2)
     expect(invoice.sourceMovementIds).toEqual(movementIds)
     expect(await listUnbilledDispenseMovements(db, repos)).toHaveLength(0)
+  })
+
+  it('still bills what was handed over before the prescription was cancelled', async () => {
+    await seedDefaultTariffs(db, repos, ctx)
+    const stock = await createStockItem(
+      db,
+      repos,
+      { label: 'Paracétamol 500 mg', unit: 'tablet', quantityOnHand: 100 },
+      ctx,
+    )
+    const rx = await prescribe(db, repos, { patientId, lines: LINES }, ctx)
+    const { movements } = await dispensePrescriptionLine(
+      db,
+      repos,
+      { prescriptionId: rx.id, lineIndex: 0, stockItemId: stock.id, quantity: 10 },
+      ctx,
+    )
+    await cancelPrescription(db, repos, rx.id, ctx, 'stopped')
+
+    const [row] = await buildCashQueue(db, repos, { dispensing: true })
+    expect(row.unbilledLines).toMatchObject([
+      { movementId: movements[0].id, quantity: 10, prescriptionCancelled: true },
+    ])
+    const movementIds = row.unbilledLines.map((line) => line.movementId)
+    const invoice = await billDispenseMovements(db, repos, { patientId, movementIds }, ctx)
+    expect(invoice.lines).toMatchObject([{ quantity: 10 }])
+    expect(await buildCashQueue(db, repos, { dispensing: true })).toMatchObject([{ unbilledLines: [] }])
   })
 })
 

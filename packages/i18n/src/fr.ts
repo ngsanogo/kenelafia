@@ -4022,6 +4022,7 @@ export const fr = {
     recentInvoices: 'Factures récentes',
     unbilledTitle: 'Dispensations à facturer',
     unbilledQty: 'Qté',
+    unbilledPrescriptionCancelled: 'ordonnance annulée après la remise',
     unbilledBillError: 'Impossible d’émettre la facture (tarif manquant ou déjà facturé).',
     cashQueueTitle: 'File d’attente caisse',
     cashQueueHint:
