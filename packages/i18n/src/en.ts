@@ -3774,7 +3774,7 @@ export const prescription: Strings['prescription'] = {
     'Cross-check against active allergies, duplicate active ingredients (on this prescription and against treatments already in progress), doses (weight and age when known), ongoing pregnancy, and a curated subset of interactions between the lines of this prescription and active treatments (warning only — not an exhaustive database). Thresholds and lists are draft clinical content, not validated by a health professional: the prescriber alone is responsible for the therapeutic decision.',
   reconTitle: 'Reconciliation with current treatments',
   reconHint:
-    'Indicative comparison between current treatments (active prescriptions and treatments taken outside them) and the lines of this prescription. Matching uses code, INN or label — it is not a clinical decision.',
+    'Indicative comparison between current treatments (prescriptions whose course is still running, dispensed or not, and treatments taken outside them) and the lines of this prescription. Matching uses code, INN or label — it is not a clinical decision.',
   reconContinued: 'Continued (same posology)',
   reconChanged: 'Changed (different posology)',
   reconNew: 'New',
@@ -3885,7 +3885,7 @@ export const prescription: Strings['prescription'] = {
   /** Seal missing or no longer matches the prescribed lines. */
   sealBroken: 'Prescription seal broken',
   statusActive: 'Active',
-  statusCompleted: 'Completed',
+  statusCompleted: 'Dispensed',
   statusCancelled: 'Cancelled',
   /** A later prescription revises this one — kept on the chart for the chain. */
   supersededBadge: 'Superseded',

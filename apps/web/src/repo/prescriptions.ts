@@ -6,7 +6,11 @@ import { assertPermissionForContext } from '@kenelafia/api-contract'
 import { nowIso } from '@/core/clock'
 import { sealContent, verifySeal } from './documentSeal'
 import { EntityNotFoundError } from '@kenelafia/domain/errors'
-import { isPrescribableLine, isPrescriptionExpired } from '@kenelafia/domain/prescription'
+import {
+  isPrescribableLine,
+  isPrescriptionExpired,
+  isTreatmentOngoing,
+} from '@kenelafia/domain/prescription'
 import { externalTreatmentLine } from '@kenelafia/domain/medicationReconciliation'
 import {
   checkPrescriptionSafety,
@@ -417,16 +421,16 @@ export async function isPrescriptionSuperseded(
 }
 
 /**
- * The set of active prescription ids that a live successor supersedes, resolved in one index scan over
+ * Which of these prescription ids a live successor supersedes, resolved in one index scan over
  * `supersedes` (not one query per row). Selection stays on cleartext — `supersedes` is a clearKey — so
  * nothing is decrypted to decide it.
  */
-async function supersededIdSet(db: KenelafiaDB, activeIds: readonly string[]): Promise<Set<string>> {
+async function supersededIdSet(db: KenelafiaDB, ids: readonly string[]): Promise<Set<string>> {
   const superseded = new Set<string>()
-  if (activeIds.length === 0) return superseded
+  if (ids.length === 0) return superseded
   const successors = await db.prescriptions
     .where('supersedes')
-    .anyOf(activeIds as string[])
+    .anyOf(ids as string[])
     .toArray()
   for (const s of successors) {
     if (s.del === 0 && s.supersedes) superseded.add(s.supersedes)
@@ -435,9 +439,12 @@ async function supersededIdSet(db: KenelafiaDB, activeIds: readonly string[]): P
 }
 
 /**
- * Active prescriptions (the "current treatments" board), most recent first — bounded, not just
- * `status === 'active'`. Two treatments leave the board without a status flip: one revised by a
- * later prescription (`supersededIdSet`, cleartext), and one whose derived end date
+ * The prescriptions a prescriber may still revise or cancel, most recent first. One dispensed in full
+ * has left this board; the patient's own list keeps it until its course ends
+ * (`listPatientCurrentPrescriptions`).
+ *
+ * Bounded, not just `status === 'active'`: two treatments leave without a status flip, one revised by
+ * a later prescription (`supersededIdSet`, cleartext), and one whose derived end date
  * (`prescribedAt + longest line duration`) has passed (`isPrescriptionExpired`, needs the sealed
  * `lines` so it filters after hydration). Without this, re-prescribing fer-folates and TPI-SP at
  * every antenatal visit grows the list without bound.
@@ -472,13 +479,8 @@ export async function listPatientPrescriptions(
 }
 
 /**
- * The patient's CURRENT treatments: active prescriptions (merged aliases included) that no later
- * prescription replaced and whose course has not ended — the same rule as the dispensary's list,
- * for one patient. Most recent first.
- */
-/**
  * What the patient takes now, as lines the duplicate and interaction checks compare a draft with:
- * the lines of the other active prescriptions, then the treatments taken outside them. A revision
+ * the lines of the other current prescriptions, then the treatments taken outside them. A revision
  * excludes the prescription it replaces (its lines are being rewritten). `externalLabel` names a
  * treatment taken outside for the screen; matching never reads the label when a code or an INN is
  * known.
@@ -492,27 +494,32 @@ export async function listPatientOngoingLines(
     externalLabel?: (s: MedicationStatement) => string
   } = {},
 ): Promise<MedicationLine[]> {
-  const [activeRx, external] = await Promise.all([
-    listPatientActivePrescriptions(db, repos, patientId),
+  const [current, external] = await Promise.all([
+    listPatientCurrentPrescriptions(db, repos, patientId),
     listActivePatientMedicationStatements(db, repos, patientId),
   ])
   return [
-    ...activeRx.filter((rx) => rx.id !== opts.excludePrescriptionId).flatMap((rx) => rx.lines),
+    ...current.filter((rx) => rx.id !== opts.excludePrescriptionId).flatMap((rx) => rx.lines),
     ...external.map((s) => externalTreatmentLine(s, opts.externalLabel?.(s))),
   ]
 }
 
-export async function listPatientActivePrescriptions(
+/**
+ * The patient's CURRENT treatments: prescriptions (merged aliases included) that no later
+ * prescription replaced and whose course has not ended, dispensed or not (`isTreatmentOngoing`).
+ * Most recent first.
+ */
+export async function listPatientCurrentPrescriptions(
   db: KenelafiaDB,
   repos: Repositories,
   patientId: string,
 ): Promise<Prescription[]> {
   const all = await listPatientPrescriptions(db, repos, patientId)
-  const active = all.filter((rx) => rx.status === 'active')
+  const now = nowIso()
+  const ongoing = all.filter((rx) => isTreatmentOngoing(rx, now))
   const superseded = await supersededIdSet(
     db,
-    active.map((rx) => rx.id),
+    ongoing.map((rx) => rx.id),
   )
-  const now = nowIso()
-  return active.filter((rx) => !superseded.has(rx.id) && !isPrescriptionExpired(rx, now))
+  return ongoing.filter((rx) => !superseded.has(rx.id))
 }

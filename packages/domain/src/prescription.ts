@@ -88,11 +88,14 @@ export function prescriptionEndDate(
     }
     maxDurationDays = Math.max(maxDurationDays, line.durationDays)
   }
-  const start = new Date(rx.prescribedAt)
-  if (Number.isNaN(start.getTime())) return undefined
-  const end = new Date(start.getTime())
-  end.setUTCDate(end.getUTCDate() + maxDurationDays)
-  return end.toISOString()
+  return courseEnd(rx.prescribedAt, maxDurationDays)
+}
+
+/** `days` whole UTC days after `prescribedAt`; `undefined` when that is not a date. */
+function courseEnd(prescribedAt: string, days: number): string | undefined {
+  const end = new Date(prescribedAt)
+  end.setUTCDate(end.getUTCDate() + days)
+  return Number.isNaN(end.getTime()) ? undefined : end.toISOString()
 }
 
 /**
@@ -107,6 +110,45 @@ export function isPrescriptionExpired(
   const end = prescriptionEndDate(rx)
   if (end === undefined) return false
   return new Date(nowIso).getTime() > new Date(end).getTime()
+}
+
+/**
+ * Days the units handed over last at the dose the prescriber entered. `undefined` when nothing
+ * measures it: no structured dose, one counted in mg or mL rather than in the units dispensed, or an
+ * "as needed" line, whose takes a day are a ceiling.
+ */
+function daysOfSupply(line: MedicationLine): number | undefined {
+  const { quantity, dose, asNeeded } = line
+  if (asNeeded || dose?.unit !== 'unit' || typeof quantity !== 'number') return undefined
+  const days = Math.ceil(quantity / (dose.amount * dose.timesPerDay))
+  return Number.isFinite(days) && days > 0 ? days : undefined
+}
+
+/**
+ * Is the patient still taking this treatment at `nowIso`? What the interaction check, the chart
+ * summary, the reconciliation and a referral letter call a current treatment.
+ *
+ * `completed` says that the pharmacy handed everything over, not that the patient has finished it:
+ * the course runs on to its end. That end is the longest entered duration or, failing one, the
+ * longest supply at the entered dose. With neither, nothing measures the course of a treatment
+ * dispensed in full, and it is not called current. One not yet dispensed in full has no such limit
+ * ({@link isPrescriptionExpired}). A replaced prescription is the caller's to leave out
+ * ({@link supersededPrescriptionIds}).
+ */
+export function isTreatmentOngoing(
+  rx: Pick<Prescription, 'status' | 'prescribedAt' | 'lines'>,
+  nowIso: string,
+): boolean {
+  if (rx.status === 'cancelled') return false
+  if (rx.status === 'active') return !isPrescriptionExpired(rx, nowIso)
+  const days = rx.lines.map((line) =>
+    typeof line.durationDays === 'number' && line.durationDays > 0
+      ? line.durationDays
+      : (daysOfSupply(line) ?? 0),
+  )
+  const longest = Math.max(0, ...days)
+  const end = longest > 0 ? courseEnd(rx.prescribedAt, longest) : undefined
+  return end !== undefined && new Date(nowIso).getTime() <= new Date(end).getTime()
 }
 
 /**

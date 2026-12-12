@@ -43,7 +43,7 @@ vi.mock('@/auth/practitioners', async (importOriginal) => ({
 }))
 
 const listActivePrescriptions = vi.hoisted(() => vi.fn())
-const listPatientActivePrescriptions = vi.hoisted(() => vi.fn())
+const listPatientCurrentPrescriptions = vi.hoisted(() => vi.fn())
 const listPatientOngoingLines = vi.hoisted(() => vi.fn())
 const cancelPrescription = vi.hoisted(() => vi.fn())
 const prescribe = vi.hoisted(() => vi.fn())
@@ -51,7 +51,7 @@ const revisePrescription = vi.hoisted(() => vi.fn())
 vi.mock('@/repo/prescriptions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/repo/prescriptions')>()),
   listActivePrescriptions,
-  listPatientActivePrescriptions,
+  listPatientCurrentPrescriptions,
   listPatientOngoingLines,
   cancelPrescription,
   prescribe,
@@ -241,7 +241,7 @@ function booked(patientId: string, start: string, over: Partial<Appointment> = {
 
 beforeEach(() => {
   listActivePatientAllergies.mockResolvedValue([])
-  listPatientActivePrescriptions.mockResolvedValue([])
+  listPatientCurrentPrescriptions.mockResolvedValue([])
   listPatientOngoingLines.mockResolvedValue([])
   listActivePatientMedicationStatements.mockResolvedValue([])
 })

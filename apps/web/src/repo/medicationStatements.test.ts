@@ -16,7 +16,9 @@ import {
   MedicationStatementAlreadyActiveError,
   MedicationStatementLabelRequiredError,
 } from './medicationStatements'
-import { listPatientOngoingLines, prescribe } from './prescriptions'
+import { cancelPrescription, listPatientOngoingLines, prescribe } from './prescriptions'
+import { dispensePrescriptionLine } from './prescriptionDispensing'
+import { createStockItem } from './pharmacy'
 
 /**
  * Built WITH a key: the name of an external treatment is sealed (only patientId, status and
@@ -192,5 +194,44 @@ describe('listPatientOngoingLines', () => {
     expect((await listPatientOngoingLines(db, repos, patientId)).map((l) => l.code)).toEqual([
       'PARA-500',
     ])
+  })
+
+  it('keeps a treatment the pharmacy handed over in full, until its course ends or it is stopped', async () => {
+    const lines = [
+      {
+        code: 'WARF-5',
+        label: 'Warfarine comprimé 5 mg',
+        dosage: '1 comprimé par jour',
+        quantity: 30,
+        durationDays: 30,
+      },
+    ]
+    const stock = await createStockItem(
+      db,
+      repos,
+      { label: 'Warfarine 5 mg', unit: 'tablet', quantityOnHand: 100 },
+      ctx,
+    )
+    const dispensed = async (prescribedAt: string) => {
+      const rx = await prescribe(db, repos, { patientId, lines, prescribedAt }, ctx)
+      const { prescription } = await dispensePrescriptionLine(
+        db,
+        repos,
+        { prescriptionId: rx.id, lineIndex: 0, stockItemId: stock.id, quantity: 30 },
+        ctx,
+      )
+      expect(prescription.status).toBe('completed')
+      return rx
+    }
+    const daysAgo = (n: number) => new Date(Date.parse(nowIso()) - n * 86_400_000).toISOString()
+
+    await dispensed(daysAgo(40))
+    expect(await listPatientOngoingLines(db, repos, patientId)).toEqual([])
+
+    const running = await dispensed(daysAgo(2))
+    expect((await listPatientOngoingLines(db, repos, patientId)).map((l) => l.code)).toEqual(['WARF-5'])
+
+    await cancelPrescription(db, repos, running.id, ctx, 'stopped')
+    expect(await listPatientOngoingLines(db, repos, patientId)).toEqual([])
   })
 })

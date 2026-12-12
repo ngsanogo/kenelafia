@@ -9,7 +9,7 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { formatMedicationLabel } from '@kenelafia/domain/prescription'
 import { listPatientProblems, type PatientProblem } from '@/repo/patientProblems'
 import { recordCondition } from '@/repo/conditions'
-import { listPatientActivePrescriptions } from '@/repo/prescriptions'
+import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
 import { lastFinishedVisit } from '@/repo/patientSummary'
 import { encounterListAccessForSession } from '@/repo/clinical'
 import { encounterPractitionerName } from '@/auth/practitioners'
@@ -170,7 +170,7 @@ function TreatmentsPart({
   patient: Patient
 }) {
   const load = useCallback(
-    () => listPatientActivePrescriptions(rt.db, rt.repos, patient.id),
+    () => listPatientCurrentPrescriptions(rt.db, rt.repos, patient.id),
     [rt, patient.id],
   )
   const { data: prescriptions, loadError } = useLoadable(load)

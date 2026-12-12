@@ -3867,7 +3867,7 @@ export const fr = {
       'Croisement avec les allergies actives, doublons de principe actif (sur cette ordonnance et avec les traitements déjà en cours), doses (poids et âge quand ils sont connus), grossesse en cours, et un sous-ensemble curé d’interactions entre les lignes de cette ordonnance et les traitements actifs (alerte seulement, pas une base exhaustive). Les seuils et listes sont un contenu clinique brouillon, non validé par un professionnel de santé : le prescripteur reste seul responsable de la décision thérapeutique.',
     reconTitle: 'Conciliation avec les traitements en cours',
     reconHint:
-      'Comparaison indicative entre les traitements en cours (ordonnances actives et traitements pris en dehors) et les lignes de cette ordonnance. Le rapprochement se fait par code, DCI ou libellé — ce n’est pas une décision clinique.',
+      'Comparaison indicative entre les traitements en cours (ordonnances dont la durée court encore, délivrées ou non, et traitements pris en dehors) et les lignes de cette ordonnance. Le rapprochement se fait par code, DCI ou libellé — ce n’est pas une décision clinique.',
     reconContinued: 'Poursuivis (même posologie)',
     reconChanged: 'Modifiés (posologie différente)',
     reconNew: 'Nouveaux',
@@ -3983,7 +3983,7 @@ export const fr = {
     /** Seal missing or no longer matches the prescribed lines. */
     sealBroken: 'Sceau d’ordonnance altéré',
     statusActive: 'En cours',
-    statusCompleted: 'Terminée',
+    statusCompleted: 'Délivrée',
     statusCancelled: 'Annulée',
     /** A later prescription revises this one — kept on the chart for the chain. */
     supersededBadge: 'Remplacée',
