@@ -21,12 +21,14 @@ const mocks = vi.hoisted(() => ({
   fetchFacilityAccessAudit: vi.fn(),
   exportFacilityAccessAuditCsv: vi.fn(),
   journalPatientNames: vi.fn(),
+  downloadBlob: vi.fn(),
 }))
 vi.mock('@/api/facility', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/facility')>()),
   fetchFacilityAccessAudit: mocks.fetchFacilityAccessAudit,
   exportFacilityAccessAuditCsv: mocks.exportFacilityAccessAuditCsv,
 }))
+vi.mock('@/ui/common/download', () => ({ downloadBlob: mocks.downloadBlob }))
 vi.mock('@/repo/accessLogPatients', () => ({ journalPatientNames: mocks.journalPatientNames }))
 vi.mock('@/sync/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/config')>()),
@@ -37,6 +39,7 @@ vi.mock('@/ui/account/StepUpDialog', () => ({
   runWithStepUp: (_ask: unknown, _who: unknown, act: () => Promise<unknown>) => act(),
 }))
 
+import { FacilityHttpError } from '@/api/facility'
 import { AccessAttestationPanel } from './AccessAttestationPanel'
 
 const T = S.settings.accessAttestation
@@ -240,6 +243,41 @@ describe('AccessAttestationPanel — a read is journalled, so it is asked for', 
     const exported = mocks.exportFacilityAccessAuditCsv.mock.lastCall?.[1] as FacilityAccessAuditQuery
     expect(exported).toEqual(lastQuery())
     expect(exported.targetId).not.toBe('typed-only')
+  })
+
+  async function exportNow() {
+    render(<AccessAttestationPanel site={site} session={admin} rt={rt} />)
+    await rows()
+    fireEvent.click(screen.getByRole('button', { name: T.exportCsv }))
+    await vi.waitFor(() => expect(mocks.exportFacilityAccessAuditCsv).toHaveBeenCalledTimes(1))
+  }
+
+  it('says that the file stops at the latest entries when the server stopped there', async () => {
+    mocks.exportFacilityAccessAuditCsv.mockResolvedValue({ file: new Blob(['x']), capped: true })
+    await exportNow()
+    const note = await screen.findByRole('alert')
+    expect(note.textContent?.replace(/\s/g, ' ')).toContain('10 000 accès les plus récents')
+    expect(mocks.downloadBlob).toHaveBeenCalledTimes(1)
+  })
+
+  it('says nothing of a whole file', async () => {
+    mocks.exportFacilityAccessAuditCsv.mockResolvedValue({ file: new Blob(['x']), capped: false })
+    await exportNow()
+    await vi.waitFor(() => expect(mocks.downloadBlob).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['a password prompt that was closed', new FacilityHttpError(401, 'auth.step_up_required'), []],
+    ['an export that failed', new Error('unreachable'), [T.exportFailed]],
+  ])('keeps the journal on screen after %s', async (_case, failure, said) => {
+    mocks.exportFacilityAccessAuditCsv.mockRejectedValue(failure)
+    await exportNow()
+    const button = screen.getByRole('button', { name: T.exportCsv })
+    await vi.waitFor(() => expect(button).toBeEnabled())
+    expect(await rows()).toHaveLength(1)
+    expect(screen.queryAllByRole('alert').map((e) => e.textContent)).toEqual(said)
+    expect(screen.queryByText(T.loadFailed)).toBeNull()
   })
 
   it.each([

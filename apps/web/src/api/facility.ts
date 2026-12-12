@@ -40,6 +40,7 @@ import type {
   VerificationDocumentKind,
   VerificationDocumentUploadUrlResponse,
 } from '@kenelafia/api-contract'
+import { ACCESS_AUDIT_QUERY_LIMITS } from '@kenelafia/api-contract'
 import { createSyncFetch, loadPersonSession, loadSyncToken, readProblem } from '@/sync/config'
 
 export class FacilityHttpError extends Error {
@@ -192,7 +193,10 @@ export async function fetchFacilityAccessAudit(
   return facilityFetch(`/api/v1/facility/access-audit${suffix}`, { siteId })
 }
 
-/** CSV download of the filtered central journal (never includes encrypted reason). */
+/**
+ * CSV download of the filtered central journal (never includes encrypted reason). The server stops
+ * at its most recent `exportMax` entries: `capped` says that older ones may be missing.
+ */
 export async function exportFacilityAccessAuditCsv(
   siteId: string,
   query: {
@@ -202,7 +206,7 @@ export async function exportFacilityAccessAuditCsv(
     action?: string
     targetId?: string
   } = {},
-): Promise<Blob> {
+): Promise<{ file: Blob; capped: boolean }> {
   const qs = new URLSearchParams()
   if (query.from) qs.set('from', query.from)
   if (query.to) qs.set('to', query.to)
@@ -215,7 +219,12 @@ export async function exportFacilityAccessAuditCsv(
     headers: { Accept: 'text/csv' },
   })
   if (!res.ok) throw new FacilityHttpError(res.status, (await readProblem(res)).code)
-  return res.blob()
+  const csv = await res.text()
+  const entries = csv.trimEnd().split('\n').length - 1
+  return {
+    file: new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+    capped: entries >= ACCESS_AUDIT_QUERY_LIMITS.exportMax,
+  }
 }
 
 /** Emergency rows of the central journal, pending or reviewed (ADR 0009). Ids only, no reason. */

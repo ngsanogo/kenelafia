@@ -196,6 +196,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
   field is filled in.
 - The platform console keeps the actions on a facility in view on a laptop screen. Below 1440 pixels they
   were past its edge, and renaming a facility opened a form half off the screen.
+- The export of the central audit journal says when it stops at the latest 10,000 entries. The file was
+  cut without a word. Closing its password prompt no longer takes the journal off the screen.
 
 ## [0.1.0] - 2026-12-11
 

@@ -1745,6 +1745,9 @@ export const fr = {
       filterTargetPlaceholder: 'uuid…',
       exportCsv: 'Exporter CSV',
       olderFailed: 'La suite n’a pas pu être chargée. Réessayez.',
+      exportFailed: 'L’export n’a pas pu être fait. Réessayez.',
+      exportCapped:
+        'Le fichier s’arrête aux {n} accès les plus récents. Pour les plus anciens, choisissez une période, recherchez, puis exportez de nouveau.',
     },
     emergencyAccess: {
       title: 'Accès d’urgence à revoir',
