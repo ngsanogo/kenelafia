@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useLoadEffect } from '../common/useLoadEffect'
 import { AlertTriangle, Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { Alert, Button, Card } from '@/ui/common/primitives'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import { formatRecordedDay, formatTime } from '../agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -15,6 +15,7 @@ import { syncReviewQueueTotal, type SyncEngineSnapshot } from '@/sync/engine'
 import type { SyncStatusResponse } from '@kenelafia/api-contract'
 import { SyncReviewPanel } from './SyncReviewPanel'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { recordKindLabel } from '@/ui/common/recordKindLabel'
 
 /**
  * Sync diagnostics: SyncEngine runs automatically; this panel is for troubleshooting and forced
@@ -134,7 +135,9 @@ export function SyncPanel({
         <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted">{S.sync.apiUrl}</dt>
-            <dd className="mt-1 font-mono break-words text-ink">{syncApiBase()}</dd>
+            <dd className="mt-1 font-mono break-words text-ink">
+              {syncApiBase() || window.location.origin}
+            </dd>
           </div>
           <div>
             <dt className="text-muted">{S.sync.server}</dt>
@@ -188,9 +191,11 @@ export function SyncPanel({
           {status ? (
             <div className="sm:col-span-2">
               <dt className="text-muted">{S.sync.serverCounts}</dt>
-              <dd className="mt-1 font-mono break-words text-ink">
+              <dd className="mt-1 break-words text-ink tabular-nums">
                 {Object.entries(status.entityCounts)
-                  .map(([k, v]) => `${k}:${v}`)
+                  .map(([kind, n]) =>
+                    fmt(S.sync.serverCount, { kind: recordKindLabel(kind), n: String(n) }),
+                  )
                   .join(' · ') || '—'}
               </dd>
             </div>

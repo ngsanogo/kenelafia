@@ -103,8 +103,9 @@ describe('SyncReviewPanel', () => {
     listing([TERMINAL])
     renderPanel()
     await settle()
-    expect(screen.getByText(/update Patient/)).toBeTruthy()
+    expect(screen.getByText('Modification · Patient')).toBeTruthy()
     expect(screen.getByText(/Poste : Poste-Demo/)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(TERMINAL.createdAt))).toBeNull()
     // The operator gets a sentence explaining what happened...
     expect(screen.getByText(/Réécriture directe d’une donnée clinique/)).toBeTruthy()
     // ...and never the internal identifier.
@@ -153,7 +154,7 @@ describe('SyncReviewPanel', () => {
       // Settled server-side → the local outbox copy must stop tracking it.
       expect(acknowledgeReviewItem).toHaveBeenCalledWith(mockDb, 'c1')
       expect(screen.getByText(/bien été enregistré/)).toBeTruthy()
-      expect(screen.queryByText(/update Patient/)).toBeNull()
+      expect(screen.queryByText('Modification · Patient')).toBeNull()
       expect(onDismissed).toHaveBeenCalled()
     })
 
@@ -167,7 +168,7 @@ describe('SyncReviewPanel', () => {
       await settle()
 
       expect(screen.getByText(/Sans effet/)).toBeTruthy()
-      expect(screen.queryByText(/update Patient/)).toBeNull()
+      expect(screen.queryByText('Modification · Patient')).toBeNull()
     })
 
     // The guarantee this protects: a retry that did not land must keep the item visible.
@@ -185,7 +186,7 @@ describe('SyncReviewPanel', () => {
       await settle()
 
       expect(screen.getByText(/Toujours bloqué/)).toBeTruthy()
-      expect(screen.getByText(/update Patient/)).toBeTruthy()
+      expect(screen.getByText('Modification · Patient')).toBeTruthy()
       expect(acknowledgeReviewItem).not.toHaveBeenCalled()
       expect(onDismissed).not.toHaveBeenCalled()
     })
@@ -203,7 +204,7 @@ describe('SyncReviewPanel', () => {
       // never the server's internal reason code.
       expect(screen.getByText(S.sync.error)).toBeTruthy()
       expect(screen.queryByText('not_retryable')).toBeNull()
-      expect(screen.getByText(/update Patient/)).toBeTruthy()
+      expect(screen.getByText('Modification · Patient')).toBeTruthy()
     })
   })
 

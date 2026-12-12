@@ -45,6 +45,7 @@ function sample(template: string): string {
       date: '13/10',
       time: '09:00',
       clinician: S.sms.sampleClinician,
+      code: 'ABCD2345',
       link: 'https://example.org/r/AbCdEfGhIjKlMnOpQrStUv',
     }),
   )
