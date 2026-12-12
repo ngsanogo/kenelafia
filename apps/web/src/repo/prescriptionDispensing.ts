@@ -8,7 +8,7 @@ import type {
   StockMovement,
 } from '@kenelafia/domain/entities'
 import type { WriteContext } from './repository'
-import { assertPermissionForContext } from '@kenelafia/api-contract'
+import { assertPermissionForContext, canWithOverrides } from '@kenelafia/api-contract'
 import {
   deriveActivePrescriptionStatus,
   formatMedicationLabel,
@@ -31,8 +31,8 @@ import {
 } from './prescriptions'
 
 /**
- * Prescription → pharmacy → billing circuit: dispense a medication line against stock, atomically
- * updating `dispensedQuantity` and deriving prescription status. Guarded by `pharmacy:write`.
+ * Prescription → pharmacy → billing circuit: dispense a medication line against stock, then bring the
+ * line's `dispensedQuantity` and the prescription's status up to date. Guarded by `pharmacy:write`.
  * Billing is a separate act: the cash desk gathers a patient's unbilled dispensations into one
  * invoice (`billDispenseMovements`).
  *
@@ -399,6 +399,13 @@ export async function dispensePrescriptionLine(
   const updatedLines = counted.lines.map((l, i) =>
     i === input.lineIndex ? { ...l, dispensedQuantity: (l.dispensedQuantity ?? 0) + qty } : l,
   )
+  // The movements are the record of what left the shelf; the counter on the line only repeats them, and
+  // the queue reads both. Someone who may dispense but not prescribe writes the movements alone: the
+  // prescription is refused to them, here and on the server, and asking would fail a dispensation
+  // that has already left the shelf.
+  if (!canWithOverrides(ctx.role, ctx.permissionOverrides, 'prescription:write')) {
+    return { prescription: { ...counted, lines: updatedLines }, movements, item }
+  }
   const prescription = await repos.prescriptions.update(
     rx.id,
     { lines: updatedLines, status: deriveActivePrescriptionStatus(updatedLines) },
