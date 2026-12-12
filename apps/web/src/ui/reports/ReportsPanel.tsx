@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useLoadEffect } from '../common/useLoadEffect'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
 import { Save, PenLine, Printer, Eye, Send, Reply } from 'lucide-react'
@@ -100,11 +100,13 @@ export function ReportsPanel({
   // The active report = latest, non-superseded. Keep the draft textarea in sync with it.
   const active = reports.find((r) => !supersededIds.has(r.id)) ?? reports[0] ?? null
   const activeDraftId = active?.status === 'draft' ? active.id : null
-  useEffect(() => {
+  // Set as the editor is drawn, not in an effect after it: what is typed in between would be lost.
+  const [editedDraftId, setEditedDraftId] = useState<string | null>(null)
+  if (editedDraftId !== activeDraftId) {
+    setEditedDraftId(activeDraftId)
     setDraftText(activeDraftId ? (active?.narrative ?? '') : '')
     setRecipient(activeDraftId ? (active?.recipient ?? '') : '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDraftId])
+  }
 
   function fail(e: unknown) {
     setError(userFacingError(e))

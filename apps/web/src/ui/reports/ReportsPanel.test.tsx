@@ -146,6 +146,35 @@ describe('ReportsPanel', () => {
     expect(await screen.findByLabelText(S.reports.narrativeLabel)).toBeInTheDocument()
   })
 
+  it('keeps what is typed as soon as the editor is on screen', async () => {
+    render(
+      <ReportsPanel
+        rt={{ db, repos } as never}
+        site={site}
+        session={session}
+        patient={patient}
+        encounter={encounter}
+      />,
+    )
+    // Typed the moment the field is drawn, before React has run what it does after drawing.
+    const typed = new Promise<HTMLElement>((resolve) => {
+      const seen = new MutationObserver(() => {
+        const field = screen.queryByLabelText(S.reports.narrativeLabel)
+        if (!field) return
+        seen.disconnect()
+        fireEvent.change(field, { target: { value: 'Vu ce jour.' } })
+        resolve(field)
+      })
+      seen.observe(document.body, { childList: true, subtree: true })
+    })
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(S.reports.newDraft) }))
+    const field = await typed
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: new RegExp(S.reports.finalize) })).toBeEnabled(),
+    )
+    expect(field).toHaveValue('Vu ce jour.')
+  })
+
   /**
    * The letter is the visit's own document, beside the report: it names its recipient and freezes
    * what the receiving clinician must know first, as the chart holds it at signature.

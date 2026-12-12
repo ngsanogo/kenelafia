@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useState } from 'react'
+import { createContext, useContext, useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import {
   Button as RACButton,
@@ -60,13 +60,13 @@ export function SearchableCodedField({
   const selected = answers.find((a) => a.code === value)
   const [inputValue, setInputValue] = useState(() => (selected ? answerOptionText(selected) : ''))
 
-  // Resync the input text when the value changes from outside (prefill, load, correction).
-  useEffect(() => {
-    const sel = answers.find((a) => a.code === value)
-    setInputValue(sel ? answerOptionText(sel) : '')
-    // answers is stable (from the registry); resync is keyed on the external value only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value])
+  // The text follows a value changed from outside (prefill, load, correction). Set while drawing, not
+  // in an effect after it: what is typed in between would be lost.
+  const [shownValue, setShownValue] = useState(value)
+  if (shownValue !== value) {
+    setShownValue(value)
+    setInputValue(selected ? answerOptionText(selected) : '')
+  }
 
   const groups = concept.answerSet ? getValueSet(concept.answerSet)?.groups : undefined
   const sections = groupAnswers(filterAnswers(answers, inputValue), groups)
