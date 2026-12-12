@@ -54,6 +54,11 @@ Notable changes to Kéné Lafia, newest first. The format follows
 - The retention sweep keeps a merged duplicate for as long as the record that absorbed it. It used to
   strip it like a deleted patient: once past the window, every workstation dropped the link, and the
   duplicate's visits and allergies left the chart of the record that stays.
+- Merging two records keeps what only the duplicate's form said: phone, address, whom to call, the
+  trusted person, coverage, mother, household, notes. They fill what the form of the record that stays
+  leaves blank, and never replace what it says. They disappeared from every screen, with nothing said
+  before the merge, which now also shows two forms that name another person to call or another cover.
+  A merge already done is not redone.
 - Merging two records keeps the allergies, the history, the advance directives and the blood group
   written on the duplicate's form: they join those of the record that stays. They used to disappear
   from every screen. A merge already done is not redone.

@@ -806,7 +806,7 @@ export const patient: Strings['patient'] = {
   mergeTitle: 'Merge records',
   mergeInto: 'Keep this record as the primary one',
   mergeExplain:
-    'The secondary record will not be deleted: it will be linked to the primary record and kept. The allergies, history and directives written on its form are added to those of the primary record: read them again afterwards. The merge cannot be undone from the application.',
+    'The secondary record will not be deleted: it will be linked to the primary record and kept. The allergies, history, directives and notes written on its form are added to those of the primary record, and its other answers (phone, address, emergency contact, coverage, mother…) fill what the primary form leaves blank: read them again afterwards. The merge cannot be undone from the application.',
   mergeConfirmTitle: 'Merge these two records?',
   mergeConfirmMessage:
     '{duplicate} will be linked to {survivor}, which stays the primary record. The merge cannot be undone from the application.',

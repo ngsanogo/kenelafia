@@ -4,12 +4,14 @@ import { test, expect } from '../fixtures'
 import { dismissInstallBanner, openFirstEnrollment, enrollFacility } from '../helpers'
 
 /**
- * Two records opened for one person, the allergy written on the form of only one of them. After the
- * merge the record that stays must say it: nobody opens the absorbed one any more.
+ * Two records opened for one person, the allergy and the person to call written on the form of only
+ * one of them. After the merge the record that stays must say them: nobody opens the absorbed one any
+ * more.
  */
 
 const FAMILY = 'FusionE2e'
 const ALLERGY = 'Pénicilline (choc)'
+const CONTACT = 'Issa FusionE2e'
 
 /** Opens a record from the register, and leaves its chart on screen. */
 async function createRecord(page: Page, given: string, phone: string, allergy?: string): Promise<void> {
@@ -21,6 +23,7 @@ async function createRecord(page: Page, given: string, phone: string, allergy?: 
   if (allergy) {
     await page.getByRole('button', { name: fr.patient.sectionAdmin }).click()
     await page.getByRole('textbox', { name: fr.patient.allergies }).fill(allergy)
+    await page.getByRole('textbox', { name: fr.patient.emergencyContact, exact: true }).fill(CONTACT)
   }
   await page.getByRole('button', { name: fr.common.save, exact: true }).click()
 }
@@ -47,7 +50,7 @@ async function mergeIntoThisRecord(page: Page): Promise<void> {
   await expect(question).toBeHidden()
 }
 
-test('the record that stays says the allergy written on the form of the one it absorbs', async ({
+test('the record that stays says the allergy and the contact written on the form of the one it absorbs', async ({
   page,
 }) => {
   await openRegister(page)
@@ -63,6 +66,7 @@ test('the record that stays says the allergy written on the form of the one it a
   await mergeIntoThisRecord(page)
 
   await expect(identity.getByText(ALLERGY)).toBeVisible()
+  await expect(page.getByText(CONTACT)).toBeVisible()
   await page.screenshot({ path: 'e2e/screenshots/merge-records.png', fullPage: true })
 })
 

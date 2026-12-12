@@ -3,6 +3,7 @@ import type { Repositories } from './repositories'
 import type { Patch, WriteContext } from './repository'
 import type { Patient } from '@kenelafia/domain/entities'
 import { PatientMergeError } from '@kenelafia/domain/errors'
+import { evaluateMotherLink } from '@kenelafia/domain/motherLink'
 import { assertPermissionForContext } from '@kenelafia/api-contract'
 // `logAccess`, not `logAccessBestEffort`: a merge is the one operation whose trace conditions the
 // act itself, unlike a failed login or opening a record where blocking care would be worse.
@@ -153,12 +154,32 @@ export async function mergePatients(
   )
 }
 
-/** The health facts the identity form holds as free text, and nowhere else. */
-const FORM_HEALTH_TEXTS = [
+/** What the identity form holds as free text, and nothing else does. */
+const FORM_TEXTS = [
   'allergiesSummary',
   'medicalHistorySummary',
   'advanceDirectivesSummary',
+  'adminNotes',
 ] as const satisfies readonly (keyof Patient)[]
+
+/**
+ * What the form answers once. Those on one line make sense together only: half an address or half a
+ * blood group from each record would make one that nobody gave. `motherId` follows its own rule.
+ */
+const FORM_ANSWERS = [
+  ['gender'],
+  ['bloodGroup', 'rhesus'],
+  ['phone'],
+  ['email'],
+  ['address', 'village', 'commune', 'city', 'region'],
+  ['nationality'],
+  ['maritalStatus'],
+  ['occupation'],
+  ['emergencyContactName', 'emergencyContactPhone'],
+  ['trustedPersonName', 'trustedPersonPhone'],
+  ['coverage'],
+  ['householdId', 'householdHead', 'housing'],
+] as const satisfies readonly (readonly (keyof Patient)[])[]
 
 const TEXT_SEPARATOR = ' ; '
 
@@ -175,27 +196,64 @@ function joinedText(own: string | undefined, absorbed: string | undefined): stri
   return kept ? `${kept}${TEXT_SEPARATOR}${added}` : added
 }
 
-const determined = <T extends string>(value: T | undefined): value is T =>
-  value !== undefined && value !== 'unknown'
+/** Whether a form answers: an empty field, « unknown » and an unticked box say nothing. */
+const answered = (value: unknown): boolean =>
+  typeof value === 'string'
+    ? value.trim() !== '' && value !== 'unknown'
+    : value !== undefined && value !== null && value !== false
 
-/** The duplicate's health texts and blood group that the survivor's form does not say. */
-function absorbedHealthFacts(survivor: Patient, duplicate: Patient): Patch<Patient, never> {
+const sameAnswer = (a: unknown, b: unknown): boolean =>
+  typeof a === 'string' && typeof b === 'string' ? foldText(a) === foldText(b) : a === b
+
+/** Whether the duplicate may complete these answers: nothing said yet, or what both say agrees. */
+function completes(survivor: Patient, duplicate: Patient, fields: readonly (keyof Patient)[]): boolean {
+  const said = fields.filter((field) => answered(survivor[field]))
+  const common = said.filter((field) => answered(duplicate[field]))
+  return (
+    said.length === 0 ||
+    (common.length > 0 && common.every((field) => sameAnswer(survivor[field], duplicate[field])))
+  )
+}
+
+/**
+ * What the duplicate's form says and the survivor's does not. Where both answer, the survivor's
+ * stands: two records that disagree are for a person to settle, before the merge.
+ */
+function absorbedAnswers(survivor: Patient, duplicate: Patient): Patch<Patient, never> {
   const patch: Patch<Patient, never> = {}
-  for (const field of FORM_HEALTH_TEXTS) {
+  for (const field of FORM_TEXTS) {
     const text = joinedText(survivor[field], duplicate[field])
     if (text) patch[field] = text
   }
-  // As one fact, and only where nothing is known: two records that disagree are for a person to settle.
-  if (!determined(survivor.bloodGroup) && !determined(survivor.rhesus)) {
-    if (determined(duplicate.bloodGroup)) patch.bloodGroup = duplicate.bloodGroup
-    if (determined(duplicate.rhesus)) patch.rhesus = duplicate.rhesus
+  for (const fields of FORM_ANSWERS) {
+    if (!completes(survivor, duplicate, fields)) continue
+    for (const field of fields) {
+      if (!answered(survivor[field]) && answered(duplicate[field])) {
+        Object.assign(patch, { [field]: duplicate[field] })
+      }
+    }
   }
   return patch
 }
 
 /**
- * Carries onto the survivor what only the absorbed duplicate's form held: its identifiers, so a
- * number stays findable, and its health facts, so an allergy stays in sight. Union, never overwrite:
+ * The mother linked to the duplicate, where the survivor has none and may have her: the same rule as
+ * linking her by hand. A link the survivor's own birth date rules out is left behind, never an
+ * obstacle to the merge.
+ */
+async function absorbedMother(
+  repos: Repositories,
+  survivor: Patient,
+  duplicate: Patient,
+): Promise<string | undefined> {
+  if (answered(survivor.motherId) || !duplicate.motherId) return undefined
+  const mother = await resolveMerged(repos, duplicate.motherId)
+  return evaluateMotherLink(survivor, mother).ok ? mother?.id : undefined
+}
+
+/**
+ * Carries onto the survivor what only the absorbed duplicate's form held: no screen opens that form
+ * again, so an allergy, a phone number or a mother left there is lost. Union, never overwrite:
  * the survivor keeps what it says, the duplicate only adds what it lacked; no gain means no write.
  * The fields are sealed, so (unlike the tombstone) this step needs the session key. Runs before the
  * tombstone: a merge cut after the tombstone could not be done again from the screens, and nothing
@@ -214,7 +272,9 @@ async function carryFormIntoSurvivor(
   if (!survivor || !secondary) return
   const survivorKeys = new Set((survivor.identifiers ?? []).map(identifierKey))
   const gained = (secondary.identifiers ?? []).filter((id) => !survivorKeys.has(identifierKey(id)))
-  const patch = absorbedHealthFacts(survivor, secondary)
+  const patch = absorbedAnswers(survivor, secondary)
+  const motherId = await absorbedMother(repos, survivor, secondary)
+  if (motherId) patch.motherId = motherId
   if (gained.length > 0) {
     patch.identifiers = dedupeIdentifiers([...(survivor.identifiers ?? []), ...gained])
   }

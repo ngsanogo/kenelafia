@@ -1,5 +1,6 @@
 import { S, fmt } from '@/i18n'
 import type { Patient } from '@kenelafia/domain/entities'
+import { describeCoverage } from './coverageLabels'
 import { birthDateLabel, genderLabel, rhesusLabel } from './patientLabels'
 
 /** « 76 00 11 22 » and « 76001122 » are one number. */
@@ -17,10 +18,14 @@ export interface MergeDisagreement {
 const stated = <T extends string>(value: T | undefined): T | undefined =>
   value && value !== 'unknown' ? value : undefined
 
+const contact = (name: string | undefined, phone: string | undefined): string | undefined =>
+  [name?.trim(), phone?.trim()].filter(Boolean).join(' ') || undefined
+
 /**
  * Where two forms contradict each other on what tells one person from another, or would be missed.
  * A merge keeps the survivor's answer and cannot be undone: whoever merges reads these first.
- * A question only one of the two answers is no contradiction, death excepted: nothing carries it over.
+ * A question only one of the two answers is no contradiction, the merge takes its answer; death
+ * excepted, which it carries from neither.
  */
 export function mergeDisagreements(survivor: Patient, duplicate: Patient): MergeDisagreement[] {
   const said = (p: Patient): [field: string, value: string | undefined][] => {
@@ -33,6 +38,9 @@ export function mergeDisagreements(survivor: Patient, duplicate: Patient): Merge
       [S.patient.bloodGroup, stated(p.bloodGroup)],
       [S.patient.rhesus, rhesus && rhesusLabel(rhesus)],
       [S.patient.phone, p.phone?.trim() || undefined],
+      [S.patient.emergencyContact, contact(p.emergencyContactName, p.emergencyContactPhone)],
+      [S.patient.trustedPerson, contact(p.trustedPersonName, p.trustedPersonPhone)],
+      [S.patient.coverage, p.coverage && describeCoverage(p.coverage)],
     ]
   }
   const others = said(duplicate)
