@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Card, Button, Field } from '@/ui/common/primitives'
+import { Card, Button, Field, NumberInput } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
 import type { WriteContext } from '@/repo/repository'
@@ -18,8 +18,8 @@ export function AddItemForm({
 }) {
   const [label, setLabel] = useState('')
   const [unit, setUnit] = useState(S.pharmacy.itemUnitDefault)
-  const [qty, setQty] = useState('0')
-  const [threshold, setThreshold] = useState('')
+  const [qty, setQty] = useState(0)
+  const [threshold, setThreshold] = useState(Number.NaN)
   const [expiry, setExpiry] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -36,8 +36,8 @@ export function AddItemForm({
           // The i18n default lives at the UI layer: if the user cleared the unit, fall
           // back to the localized default rather than storing an empty unit.
           unit: unit.trim() || S.pharmacy.itemUnitDefault,
-          quantityOnHand: Math.trunc(Number(qty)) || 0,
-          reorderThreshold: threshold.trim() ? Math.trunc(Number(threshold)) : undefined,
+          quantityOnHand: qty,
+          reorderThreshold: Number.isNaN(threshold) ? undefined : threshold,
           expiryDate: expiry.trim() || undefined,
         },
         ctx,
@@ -65,12 +65,17 @@ export function AddItemForm({
             onChange={setUnit}
             placeholder={S.pharmacy.itemUnitPlaceholder}
           />
-          <Field label={S.pharmacy.initialQty} inputMode="numeric" value={qty} onChange={setQty} />
+          <NumberInput
+            label={S.pharmacy.initialQty}
+            minValue={0}
+            value={qty}
+            onChange={(n) => setQty(Number.isNaN(n) ? 0 : n)}
+          />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <NumberInput
             label={S.pharmacy.reorderThreshold}
-            inputMode="numeric"
+            minValue={0}
             value={threshold}
             onChange={setThreshold}
             placeholder={S.pharmacy.reorderPlaceholder}

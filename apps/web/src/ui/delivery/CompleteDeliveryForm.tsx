@@ -206,7 +206,6 @@ export function CompleteDeliveryForm({
                 value={b.birthWeightGrams}
                 onChange={(n) => patchBirth(i, { birthWeightGrams: n })}
                 minValue={0}
-                formatOptions={{ useGrouping: false }}
               />
               <div className="grid grid-cols-3 gap-4">
                 <NumberInput
@@ -215,7 +214,6 @@ export function CompleteDeliveryForm({
                   onChange={(n) => patchBirth(i, { apgar1: n })}
                   minValue={0}
                   maxValue={10}
-                  formatOptions={{ useGrouping: false }}
                 />
                 <NumberInput
                   label={S.delivery.apgar5}
@@ -223,7 +221,6 @@ export function CompleteDeliveryForm({
                   onChange={(n) => patchBirth(i, { apgar5: n })}
                   minValue={0}
                   maxValue={10}
-                  formatOptions={{ useGrouping: false }}
                 />
                 <NumberInput
                   label={S.delivery.apgar10}
@@ -231,7 +228,6 @@ export function CompleteDeliveryForm({
                   onChange={(n) => patchBirth(i, { apgar10: n })}
                   minValue={0}
                   maxValue={10}
-                  formatOptions={{ useGrouping: false }}
                 />
               </div>
               <Field
@@ -290,7 +286,6 @@ export function CompleteDeliveryForm({
           value={bloodLoss}
           onChange={setBloodLoss}
           minValue={0}
-          formatOptions={{ useGrouping: false }}
         />
         <div className="flex flex-col gap-2">
           <label className={FIELD_LABEL_CLASS} htmlFor="delivery-complications">

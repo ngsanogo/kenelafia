@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Field } from '@/ui/common/primitives'
+import { Button, Field, NumberInput } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
 import type { WriteContext } from '@/repo/repository'
@@ -20,18 +20,21 @@ export function ReceiveForm({
   onCancel: () => void
   onReceived: () => void
 }) {
-  const [qty, setQty] = useState('')
+  const [qty, setQty] = useState(Number.NaN)
+  const [missing, setMissing] = useState(false)
   const [batch, setBatch] = useState('')
   const [expiry, setExpiry] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const n = Math.trunc(Number(qty))
-    if (!Number.isFinite(n) || n <= 0) return
+    if (Number.isNaN(qty)) {
+      setMissing(true)
+      return
+    }
     setBusy(true)
     try {
-      await receiveStock(rt.db, rt.repos, item.id, n, ctx, {
+      await receiveStock(rt.db, rt.repos, item.id, qty, ctx, {
         batchNumber: batch.trim() || undefined,
         expiryDate: expiry.trim() || undefined,
       })
@@ -47,7 +50,13 @@ export function ReceiveForm({
         {fmt(S.pharmacy.receiveInto, { name: item.label })}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={S.pharmacy.receiveQty} inputMode="numeric" value={qty} onChange={setQty} />
+        <NumberInput
+          label={S.pharmacy.receiveQty}
+          minValue={1}
+          value={qty}
+          onChange={setQty}
+          errorMessage={missing && Number.isNaN(qty) ? S.common.required : undefined}
+        />
         <Field
           label={S.pharmacy.batchNumber}
           value={batch}
@@ -57,7 +66,7 @@ export function ReceiveForm({
         <Field label={S.pharmacy.expiryDate} type="date" value={expiry} onChange={setExpiry} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" isDisabled={busy || !qty.trim()}>
+        <Button type="submit" isDisabled={busy}>
           {busy ? S.common.loading : S.pharmacy.receive}
         </Button>
         <Button variant="quiet" onPress={onCancel}>

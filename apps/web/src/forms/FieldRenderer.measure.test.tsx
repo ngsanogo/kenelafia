@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import type { FormItem } from '@kenelafia/domain/forms'
 import { S } from '@/i18n'
@@ -44,6 +44,25 @@ describe('FieldRenderer — a measure', () => {
     expect(screen.getByRole('textbox', { name: /Poids/ })).toHaveAccessibleDescription(
       S.encounter.levelCritical,
     )
+  })
+
+  it.each(['9,4', '9.4'])('takes %s typed on any keyboard as the same measure', (text) => {
+    const onChange = vi.fn()
+    render(<FieldRenderer item={weight} value={undefined} onChange={onChange} />)
+    const field = screen.getByRole('textbox', { name: /Poids/ })
+    fireEvent.change(field, { target: { value: text } })
+    fireEvent.blur(field)
+    expect(onChange.mock.calls).toEqual([[9.4]])
+  })
+
+  it('takes no measure from a text that can be read two ways', () => {
+    const onChange = vi.fn()
+    render(<FieldRenderer item={weight} value={9} onChange={onChange} />)
+    const field = screen.getByRole('textbox', { name: /Poids/ })
+    fireEvent.change(field, { target: { value: '9.400' } })
+    fireEvent.blur(field)
+    expect(onChange.mock.calls).toEqual([[undefined]])
+    expect(screen.getByText(S.common.numberUnread)).toBeInTheDocument()
   })
 
   it('shows no flag and no error when there is none', () => {

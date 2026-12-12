@@ -250,8 +250,7 @@ function AddTariffForm({
           value={priceXof}
           onChange={setPriceXof}
           minValue={0}
-          step={1}
-          formatOptions={{ maximumFractionDigits: 0 }}
+          grouping
         />
       </div>
       {duplicate ? <p className="text-sm text-alert">{S.billing.tariffDuplicate}</p> : null}
@@ -297,13 +296,12 @@ function TariffRow({
                 value={priceXof}
                 onChange={setPriceXof}
                 minValue={0}
-                step={1}
-                formatOptions={{ maximumFractionDigits: 0 }}
+                grouping
               />
             </div>
             <div className="flex gap-2">
               <Button
-                isDisabled={busy || label.trim() === ''}
+                isDisabled={busy || label.trim() === '' || Number.isNaN(priceXof)}
                 onPress={() => {
                   void onSave({ label, priceXof }).then(() => setEditing(false))
                 }}

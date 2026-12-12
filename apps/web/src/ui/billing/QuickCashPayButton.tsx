@@ -188,13 +188,11 @@ export function QuickCashPayButton({
             <NumberInput
               label={S.billing.amount}
               description={fmt(S.billing.quickPayBalanceHint, { balance: balanceLabel })}
-              // Exact francs: a step above 1 made the field snap a typed 700 to 500 and 2 325 to
-              // 2 500, and the till recorded the snapped amount.
               minValue={1}
               maxValue={balanceXof}
-              step={1}
+              grouping
               value={amount}
-              onChange={(v) => setAmount(Number.isFinite(v) ? Math.trunc(v) : 0)}
+              onChange={(v) => setAmount(Number.isNaN(v) ? 0 : v)}
             />
             {panel !== 'partial-cash' ? (
               <Field
