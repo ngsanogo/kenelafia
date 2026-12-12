@@ -80,7 +80,10 @@ export function ProfessionalsPage({ api }: { api: CommercialApi }) {
     if (refusals > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [refusals])
 
-  const set = (field: keyof DemoForm) => (value: string) => setForm((f) => ({ ...f, [field]: value }))
+  const set = (field: keyof DemoForm) => (value: string) => {
+    setForm((f) => ({ ...f, [field]: value }))
+    setInvalid((refused) => (refused === field ? null : refused))
+  }
 
   function choosePlan(planId: string) {
     set('planId')(planId)
@@ -371,7 +374,7 @@ export function ProfessionalsPage({ api }: { api: CommercialApi }) {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 flex-col gap-5">
+    <section id={id} aria-labelledby={`${id}-title`} className="flex flex-col gap-5">
       <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight text-ink">
         {title}
       </h2>

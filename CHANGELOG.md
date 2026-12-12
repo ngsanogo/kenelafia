@@ -183,6 +183,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
   shelf and the screen then reported a failure, so a second try could take it out twice.
 - On a desk-sized screen the band that names the patient sticks to the top of the page. It kept room
   for a bar that is only there on a tablet or a phone, and covered the title below it.
+- Booking online keeps in view what it moves to. The band at the top of the page covered the refused
+  field, the title of the next step and the confirmation code. A message under a field goes as soon as the
+  field is filled in.
 
 ## [0.1.0] - 2026-12-11
 

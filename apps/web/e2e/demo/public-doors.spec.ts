@@ -228,6 +228,20 @@ test('/professionnels is a patient page that leads a professional to sign in on 
   await expect(page.getByRole('button', { name: 'Patients', exact: true })).toHaveCount(0)
 })
 
+test('a refused field is brought into view below the band', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 })
+  await page.goto('/professionnels')
+  const send = page.getByRole('button', { name: patientFr.pro.submit })
+  // Pressed with the first fields above, out of view.
+  await send.evaluate((button) => button.scrollIntoView({ block: 'start' }))
+  await send.press('Enter')
+  const refused = page.locator('[aria-invalid="true"]')
+  await expect(refused).toBeFocused()
+  const band = await page.getByRole('banner').boundingBox()
+  const label = await page.locator(`label[for="${await refused.getAttribute('id')}"]`).boundingBox()
+  expect(label!.y).toBeGreaterThanOrEqual(band!.y + band!.height)
+})
+
 test('the manage page shares the public chrome', async ({ page }) => {
   // A well-formed token no appointment has: the page still paints the doors.
   await page.goto('/r/aaaaaaaaaaaaaaaaaaaaaa')

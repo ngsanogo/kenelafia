@@ -156,8 +156,10 @@ describe('the patient booking page', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: P.confirm }))
 
-    expect(await screen.findByRole('heading', { name: P.doneTitle })).toBeInTheDocument()
+    const done = await screen.findByRole('heading', { name: P.doneTitle })
+    expect(document.activeElement).toBe(done)
     expect(screen.getByText('ABCD2345')).toBeInTheDocument()
+    expect(screen.getAllByText('Derrière le marché')).toHaveLength(1)
     expect(booked).toEqual([
       {
         motiveId: MOTIVE,
@@ -186,9 +188,12 @@ describe('the patient booking page', () => {
     expect(api.book).not.toHaveBeenCalled()
 
     fireEvent.change(phone, { target: { value: '+223 00 00 00 01' } })
+    // Said of an empty field, the message goes once the field is filled; the others stay.
+    expect(phone).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText(P.invalid.phoneMissing)).toBeNull()
+    expect(screen.getByText(P.invalid.familyMissing)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(new RegExp(`^${P.family}`)), { target: { value: 'T4' } })
     fireEvent.click(screen.getByRole('button', { name: P.continue }))
-    expect(phone).not.toHaveAttribute('aria-invalid')
     const family = screen.getByLabelText(new RegExp(`^${P.family}`))
     expect(family).toHaveAccessibleDescription(P.invalid.family)
     expect(document.activeElement).toBe(family)
