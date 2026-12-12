@@ -23,16 +23,18 @@ vi.mock('@simplewebauthn/server', () => ({
   verifyAuthenticationResponse: vi.fn(),
 }))
 
+vi.mock('./service/audit.js', () => ({ auditMfa: vi.fn() }))
+
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server'
+import { auditMfa } from './service/audit.js'
 import {
   beginWebAuthnAuthentication,
   beginWebAuthnRegistration,
-  deleteWebAuthnCredential,
   finishWebAuthnAuthentication,
   finishWebAuthnRegistration,
   listWebAuthnCredentials,
@@ -134,6 +136,7 @@ describe('webauthn', () => {
         finishWebAuthnRegistration(pool, {
           siteId: 's',
           userId: 'u',
+          deviceId: 'd',
           challenge: 'x',
           response: {} as never,
         }),
@@ -145,6 +148,7 @@ describe('webauthn', () => {
         finishWebAuthnRegistration(pool, {
           siteId: 's',
           userId: 'u',
+          deviceId: 'd',
           challenge: '',
           response: {} as never,
         }),
@@ -159,6 +163,7 @@ describe('webauthn', () => {
         finishWebAuthnRegistration(pool, {
           siteId: 's',
           userId: 'u',
+          deviceId: 'd',
           challenge: 'missing',
           response: {} as never,
         }),
@@ -191,10 +196,17 @@ describe('webauthn', () => {
         finishWebAuthnRegistration(pool, {
           siteId: 's',
           userId: 'u',
+          deviceId: 'd',
           challenge: 'reg-challenge',
           response: { id: 'cred-1' } as never,
         }),
       ).resolves.toEqual({ ok: true, credentialId: 'cred-1' })
+      expect(auditMfa).toHaveBeenCalledWith(
+        expect.anything(),
+        { siteId: 's', actorUserId: 'u', deviceId: 'd' },
+        'mfa.passkey-add',
+        'u',
+      )
     })
 
     it('finish maps a thrown verifier to webauthn_failed', async () => {
@@ -206,6 +218,7 @@ describe('webauthn', () => {
         finishWebAuthnRegistration(pool, {
           siteId: 's',
           userId: 'u',
+          deviceId: 'd',
           challenge: 'reg-challenge',
           response: {} as never,
         }),
@@ -334,17 +347,6 @@ describe('webauthn', () => {
           lastUsedAt: null,
         },
       ])
-    })
-
-    it('delete reports whether a row was removed', async () => {
-      setQuery(async () => ({ rows: [], rowCount: 1 }))
-      await expect(
-        deleteWebAuthnCredential(pool, { siteId: 's', userId: 'u', credentialId: 'cred-1' }),
-      ).resolves.toBe(true)
-      setQuery(async () => ({ rows: [], rowCount: 0 }))
-      await expect(
-        deleteWebAuthnCredential(pool, { siteId: 's', userId: 'u', credentialId: 'missing' }),
-      ).resolves.toBe(false)
     })
 
     it('userHasWebAuthn is true only when a credential exists', async () => {

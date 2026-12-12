@@ -20,6 +20,9 @@ export {
   startOwnEnrollment,
   confirmOwnEnrollment,
   disableOwnMfa,
+  proveSecondFactor,
+  removeOwnPasskey,
+  type SecondFactorProof,
 } from './service/enrollment.js'
 export {
   listMfaUsers,

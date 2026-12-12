@@ -88,12 +88,23 @@ export interface FacilityMfaStatusResponse {
   serverTime: string
 }
 
+/** A passkey's answer to a challenge the server issued. */
+export interface PasskeyAnswer {
+  /** The string returned inside the begin options. */
+  challenge: string
+  /** The authenticator assertion JSON from the browser. */
+  response: Record<string, unknown>
+}
+
 /**
- * Start (or rotate) the person's own authenticator. When the person is already enrolled,
- * `currentCode` must be a valid code of the CURRENT secret: a session alone cannot replace it.
+ * The second factor a person already holds, shown again before it is replaced, removed, or joined by
+ * another one: a session alone changes none of them. One of the two when the person holds any;
+ * neither when they hold none. `webauthn` answers `/facility/mfa/webauthn/prove/begin`.
  */
-export interface FacilityMfaSetupRequest {
+export interface FacilityMfaProof {
+  /** A code of the authenticator app in use. */
   currentCode?: string
+  webauthn?: PasskeyAnswer
 }
 
 /** The candidate secret, shown once. It becomes active only on `/facility/mfa/confirm`. */
@@ -123,15 +134,8 @@ export interface FacilityMfaCompleteRequest {
   ticket: string
   /** Six-digit TOTP — mutually exclusive with `webauthn`. */
   code?: string
-  /**
-   * Passkey assertion — mutually exclusive with `code`.
-   * `challenge` is the string returned inside the begin options; `response` is the
-   * authenticator assertion JSON from the browser.
-   */
-  webauthn?: {
-    challenge: string
-    response: Record<string, unknown>
-  }
+  /** Passkey assertion — mutually exclusive with `code`. */
+  webauthn?: PasskeyAnswer
 }
 
 /**
