@@ -17,16 +17,17 @@ import { nationalPhone, normalizeName, onlyDigits } from '@/core/phonetics'
  * is not a reason to leave a real patient out. The in-app duplicate review decides.
  */
 
-interface PatientImportSkip {
+/** A line of the file and the record it became, or the one that was already there. */
+interface ImportedLine {
   line: number
-  existingReadableId: string
+  readableId: string
 }
 
 export interface PatientImportOutcome {
   created: number
-  skippedExactDuplicates: PatientImportSkip[]
-  /** Imported anyway; the duplicate-review screen is the arbiter. */
-  possibleDuplicateLines: number[]
+  skippedExactDuplicates: ImportedLine[]
+  /** Created, and resembling another record: the merge panel of the chart is the arbiter. */
+  possibleDuplicates: ImportedLine[]
   /**
    * Rows whose write threw. The loop continues so one bad row does not abandon the rest of the
    * batch, and the count is reported rather than swallowed.
@@ -72,7 +73,7 @@ export async function importPatients(
   const outcome: PatientImportOutcome = {
     created: 0,
     skippedExactDuplicates: [],
-    possibleDuplicateLines: [],
+    possibleDuplicates: [],
     failedLines: [],
   }
   let done = 0
@@ -89,14 +90,11 @@ export async function importPatients(
     if (known !== undefined) {
       outcome.skippedExactDuplicates.push({
         line: row.line,
-        existingReadableId: known.patient.readableId,
+        readableId: known.patient.readableId,
       })
       done += 1
       onProgress?.(done, rows.length)
       continue
-    }
-    if (candidates.length > 0) {
-      outcome.possibleDuplicateLines.push(row.line)
     }
 
     const fields = {
@@ -115,6 +113,9 @@ export async function importPatients(
       const saved = await deps.repos.patients.create(fields, ctx)
       deps.index.apply(saved)
       outcome.created += 1
+      if (candidates.length > 0) {
+        outcome.possibleDuplicates.push({ line: row.line, readableId: saved.readableId })
+      }
     } catch {
       outcome.failedLines.push(row.line)
     }

@@ -4329,13 +4329,25 @@ export const patientImport: Strings['patientImport'] = {
   fileMissingColumns: (cols: string) => `Required columns not found: ${cols}.`,
   fileTooManyRows: (max: number) =>
     `More than ${max} rows — split the file into parts. Nothing was imported.`,
+  columns: {
+    family: 'family',
+    given: 'given',
+    gender: 'gender',
+    birth_date: 'birth_date',
+  },
+  fileMonthFirst: (line: number, value: string) =>
+    `The dates of this file look written month/day/year (line ${line}: “${value}”). Write them day/month/year or YYYY-MM-DD, then choose the file again. Nothing was imported.`,
   readyCount: (n: number) => `${n} patient(s) ready to import.`,
+  previewTitle: 'First patients of the file',
+  previewHint: 'The first ones, as they will be recorded. Check the accents, the columns and the dates:',
   errorCount: (n: number) => `${n} unreadable line(s) — they will NOT be imported:`,
   ignoredColumns: (cols: string) => `Unrecognised columns (ignored): ${cols}`,
   errMissingFamily: (line: number) => `line ${line}: missing family name`,
   errMissingGiven: (line: number) => `line ${line}: missing given name`,
   errBadGender: (line: number, value: string) => `line ${line}: unreadable sex “${value}”`,
   errBadBirthDate: (line: number, value: string) => `line ${line}: unreadable birth date “${value}”`,
+  errBadPhone: (line: number, value: string) =>
+    `line ${line}: phone number rounded by the spreadsheet “${value}” — set the column to text and type it again`,
   errFieldTooLong: (line: number) => `line ${line}: abnormally long field`,
   moreErrors: (n: number) => `… and ${n} more.`,
   importButton: (n: number) => `Import ${n} patient(s)`,
@@ -4343,8 +4355,11 @@ export const patientImport: Strings['patientImport'] = {
   doneCreated: (n: number) => `${n} record(s) created.`,
   doneSkipped: (n: number) => `${n} exact duplicate(s) not re-imported (record already present):`,
   doneSkippedItem: (line: number, id: string) => `line ${line} → existing record ${id}`,
-  donePossible: (n: number) => `${n} possible homonym(s) imported — check them in duplicate detection.`,
+  donePossible: (n: number) =>
+    `${n} record(s) created that resemble another. Open them: the record offers the merge if it is the same person.`,
+  donePossibleItem: (line: number, id: string) => `line ${line} → new record ${id}`,
   doneFailed: (n: number) => `${n} line(s) failed to write — retry or report them.`,
+  doneFailedItem: (line: number) => `line ${line}`,
 }
 
 export const validation: Strings['validation'] = {

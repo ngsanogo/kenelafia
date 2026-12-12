@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { AlertTriangle, CircleCheck } from 'lucide-react'
-import { Alert, Button, Card, FileButton } from '@/ui/common/primitives'
+import {
+  Alert,
+  Button,
+  Card,
+  FileButton,
+  Table,
+  TD_CLASS,
+  TH_CLASS,
+  TR_CLASS,
+} from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -9,21 +18,30 @@ import {
   PATIENT_IMPORT_MAX_ROWS,
   type PatientImportFileError,
   type PatientImportParse,
+  type PatientImportRow,
   type PatientImportRowError,
 } from '@kenelafia/domain/patientImport'
 import { importPatients, type PatientImportOutcome } from '@/repo/patientImport'
+import { decodeSpreadsheetText } from '@kenelafia/domain/textFile'
+import { birthDateLabel, genderLabel } from '@/ui/patient/patientLabels'
 import { userFacingError } from '@/ui/common/errorMessage'
 
 const ERROR_PREVIEW_LIMIT = 10
+const PREVIEW_ROWS = 5
+const OPEN_LIST_LINES = 10
 
 function fileErrorMessage(error: PatientImportFileError): string {
   switch (error.code) {
     case 'empty':
       return S.patientImport.fileEmpty
     case 'missing-columns':
-      return S.patientImport.fileMissingColumns((error.missing ?? []).join(', '))
+      return S.patientImport.fileMissingColumns(
+        (error.missing ?? []).map((column) => S.patientImport.columns[column]).join(', '),
+      )
     case 'too-many-rows':
       return S.patientImport.fileTooManyRows(PATIENT_IMPORT_MAX_ROWS)
+    case 'month-first-dates':
+      return S.patientImport.fileMonthFirst(error.example?.line ?? 0, error.example?.value ?? '')
   }
 }
 
@@ -37,6 +55,8 @@ function rowErrorMessage(error: PatientImportRowError): string {
       return S.patientImport.errBadGender(error.line, error.detail ?? '')
     case 'bad-birth-date':
       return S.patientImport.errBadBirthDate(error.line, error.detail ?? '')
+    case 'bad-phone':
+      return S.patientImport.errBadPhone(error.line, error.detail ?? '')
     case 'field-too-long':
       return S.patientImport.errFieldTooLong(error.line)
   }
@@ -57,7 +77,7 @@ export function PatientImportPanel({ rt, session }: { rt: AppRuntime; session: S
   async function onFileChosen(file: File) {
     setOutcome(null)
     setImportError(null)
-    const result = parsePatientImportCsv(await file.text())
+    const result = parsePatientImportCsv(decodeSpreadsheetText(new Uint8Array(await file.arrayBuffer())))
     if (!result.ok) {
       setParse(null)
       setFileError(fileErrorMessage(result))
@@ -111,6 +131,7 @@ export function PatientImportPanel({ rt, session }: { rt: AppRuntime; session: S
       {parse !== null ? (
         <div className="mt-4 flex flex-col gap-3 text-sm">
           <p className="font-medium text-ink">{S.patientImport.readyCount(parse.rows.length)}</p>
+          {parse.rows.length > 0 ? <ImportPreview rows={parse.rows} /> : null}
           {parse.ignoredColumns.length > 0 ? (
             <p className="text-muted">
               {S.patientImport.ignoredColumns(parse.ignoredColumns.join(', '))}
@@ -152,28 +173,84 @@ export function PatientImportPanel({ rt, session }: { rt: AppRuntime; session: S
       {outcome !== null ? (
         <Alert tone="success" className="mt-4" icon={<CircleCheck size={16} aria-hidden />}>
           <p>{S.patientImport.doneCreated(outcome.created)}</p>
-          {outcome.skippedExactDuplicates.length > 0 ? (
-            <>
-              <p className="mt-1">
-                {S.patientImport.doneSkipped(outcome.skippedExactDuplicates.length)}
-              </p>
-              <ul className="mt-1 list-inside list-disc">
-                {outcome.skippedExactDuplicates.slice(0, ERROR_PREVIEW_LIMIT).map((skip) => (
-                  <li key={skip.line}>
-                    {S.patientImport.doneSkippedItem(skip.line, skip.existingReadableId)}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {outcome.possibleDuplicateLines.length > 0 ? (
-            <p className="mt-1">{S.patientImport.donePossible(outcome.possibleDuplicateLines.length)}</p>
-          ) : null}
-          {outcome.failedLines.length > 0 ? (
-            <p className="mt-1">{S.patientImport.doneFailed(outcome.failedLines.length)}</p>
-          ) : null}
+          <LineList
+            title={S.patientImport.doneSkipped(outcome.skippedExactDuplicates.length)}
+            lines={outcome.skippedExactDuplicates.map((l) =>
+              S.patientImport.doneSkippedItem(l.line, l.readableId),
+            )}
+          />
+          <LineList
+            title={S.patientImport.donePossible(outcome.possibleDuplicates.length)}
+            lines={outcome.possibleDuplicates.map((l) =>
+              S.patientImport.donePossibleItem(l.line, l.readableId),
+            )}
+          />
+          <LineList
+            title={S.patientImport.doneFailed(outcome.failedLines.length)}
+            lines={outcome.failedLines.map((line) => S.patientImport.doneFailedItem(line))}
+          />
         </Alert>
       ) : null}
     </Card>
+  )
+}
+
+/**
+ * Every line, however many: each one is a person to look at, and the report is shown only once. A long
+ * list starts folded, so that the next one stays in view.
+ */
+function LineList({ title, lines }: { title: string; lines: string[] }) {
+  if (lines.length === 0) return null
+  return (
+    <details className="mt-2" open={lines.length <= OPEN_LIST_LINES}>
+      <summary className="cursor-pointer">{title}</summary>
+      <ul className="mt-1 list-inside list-disc" aria-label={title}>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+/**
+ * The first people as they will be recorded: a column taken for another or an accent lost shows here,
+ * before thousands of records hold it.
+ */
+function ImportPreview({ rows }: { rows: readonly PatientImportRow[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p>{S.patientImport.previewHint}</p>
+      <Table caption={S.patientImport.previewTitle} captionHidden>
+        <thead>
+          <tr>
+            {[
+              S.patient.family,
+              S.patient.given,
+              S.patient.gender,
+              S.patient.birthDate,
+              S.patient.phone,
+              S.patient.village,
+            ].map((heading) => (
+              <th key={heading} scope="col" className={TH_CLASS}>
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, PREVIEW_ROWS).map((row) => (
+            <tr key={row.line} className={TR_CLASS}>
+              <td className={TD_CLASS}>{row.family}</td>
+              <td className={TD_CLASS}>{row.given.join(' ')}</td>
+              <td className={TD_CLASS}>{genderLabel(row.gender)}</td>
+              <td className={TD_CLASS}>{birthDateLabel(row.birth)}</td>
+              <td className={TD_CLASS}>{row.phone}</td>
+              <td className={TD_CLASS}>{row.village}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   )
 }

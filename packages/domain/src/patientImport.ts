@@ -19,7 +19,7 @@ export interface PatientImportRow {
 }
 
 export type PatientImportRowErrorCode =
-  'missing-family' | 'missing-given' | 'bad-gender' | 'bad-birth-date' | 'field-too-long'
+  'missing-family' | 'missing-given' | 'bad-gender' | 'bad-birth-date' | 'bad-phone' | 'field-too-long'
 
 export interface PatientImportRowError {
   line: number
@@ -28,13 +28,22 @@ export interface PatientImportRowError {
   detail?: string
 }
 
-export type PatientImportFileErrorCode = 'empty' | 'missing-columns' | 'too-many-rows'
+export type PatientImportFileErrorCode =
+  | 'empty'
+  | 'missing-columns'
+  | 'too-many-rows'
+  /** Dates written month first: read day first, half of them would be another day. */
+  | 'month-first-dates'
+
+type Delimiter = ';' | ',' | '\t'
+
+export type RequiredColumn = (typeof REQUIRED_COLUMNS)[number]
 
 export interface PatientImportParse {
   ok: true
   rows: PatientImportRow[]
   errors: PatientImportRowError[]
-  delimiter: ';' | ','
+  delimiter: Delimiter
   /** Header columns we did not recognise — shown, never silently dropped. */
   ignoredColumns: string[]
 }
@@ -43,7 +52,9 @@ export interface PatientImportFileError {
   ok: false
   code: PatientImportFileErrorCode
   /** For `missing-columns`: which required columns were not found. */
-  missing?: string[]
+  missing?: RequiredColumn[]
+  /** For `month-first-dates`: the first date that cannot be read otherwise. */
+  example?: { line: number; value: string }
 }
 
 /** Hard ceiling — row N+1 fails the whole parse (never a silent truncation). */
@@ -98,7 +109,7 @@ function canonicalColumn(header: string): string | null {
 }
 
 /** Split one CSV line; `""` escapes a quote. Embedded newlines are out of scope. */
-function splitCsvLine(line: string, delimiter: ';' | ','): string[] {
+function splitCsvLine(line: string, delimiter: Delimiter): string[] {
   const cells: string[] = []
   let current = ''
   let inQuotes = false
@@ -128,12 +139,35 @@ function splitCsvLine(line: string, delimiter: ';' | ','): string[] {
   return cells.map((c) => c.trim())
 }
 
-/** Excel-FR exports with `;`, anglophone tools with `,` — decided on the header line. */
-function detectDelimiter(headerLine: string): ';' | ',' {
-  const semicolons = (headerLine.match(/;/g) ?? []).length
-  const commas = (headerLine.match(/,/g) ?? []).length
-  return semicolons >= commas ? ';' : ','
+/**
+ * Excel-FR exports with `;`, anglophone tools with `,`, "Unicode text" with tabs — decided on the
+ * header line.
+ */
+function detectDelimiter(headerLine: string): Delimiter {
+  const count = (d: Delimiter) => headerLine.split(d).length
+  const [best] = ([';', ',', '\t'] as const).toSorted((a, b) => count(b) - count(a))
+  return best
 }
+
+/**
+ * The first date that only reads month first, when no other reads only day first: the spreadsheet
+ * wrote `5/14/1990`, and its `5/4/1990` is 4 May. One such date among day-first ones is a mistyped
+ * line, refused on its own.
+ */
+function monthFirstExample(cells: readonly { line: number; value: string }[]) {
+  let example: { line: number; value: string } | undefined
+  for (const { line, value } of cells) {
+    const parts = /^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(value.trim())
+    if (!parts) continue
+    const [first, second] = [Number(parts[1]), Number(parts[2])]
+    if (first > 12) return undefined
+    if (second > 12) example ??= { line, value }
+  }
+  return example
+}
+
+/** `2,23761E+10`: the spreadsheet rounded the number, its last digits are gone. */
+const ROUNDED_NUMBER = /^\d+([.,]\d+)?E\+?\d+$/i
 
 function isValidCalendarDay(year: number, month: number, day: number): boolean {
   const date = new Date(Date.UTC(year, month - 1, day))
@@ -199,17 +233,26 @@ export function parsePatientImportCsv(
   const nonEmpty = dataLines.filter(({ content }) => content.trim() !== '')
   if (nonEmpty.length > PATIENT_IMPORT_MAX_ROWS) return { ok: false, code: 'too-many-rows' }
 
+  const read = nonEmpty.map(({ content, line }) => {
+    const cells = splitCsvLine(content, delimiter)
+    return {
+      line,
+      value: (name: string): string => {
+        for (const [index, canonical] of columnOf) {
+          if (canonical === name) return cells[index]?.trim() ?? ''
+        }
+        return ''
+      },
+    }
+  })
+  const example = monthFirstExample(
+    read.map(({ line, value }) => ({ line, value: value('birth_date') })),
+  )
+  if (example) return { ok: false, code: 'month-first-dates', example }
+
   const rows: PatientImportRow[] = []
   const errors: PatientImportRowError[] = []
-  for (const { content, line } of nonEmpty) {
-    const cells = splitCsvLine(content, delimiter)
-    const value = (name: string): string => {
-      for (const [index, canonical] of columnOf) {
-        if (canonical === name) return cells[index]?.trim() ?? ''
-      }
-      return ''
-    }
-
+  for (const { line, value } of read) {
     const family = value('family')
     const givenRaw = value('given')
     const genderRaw = value('gender')
@@ -239,6 +282,11 @@ export function parsePatientImportCsv(
     const birth = parseBirthDateCell(birthRaw, today)
     if (birth === null) {
       errors.push({ line, code: 'bad-birth-date', detail: birthRaw })
+      continue
+    }
+
+    if (ROUNDED_NUMBER.test(phone)) {
+      errors.push({ line, code: 'bad-phone', detail: phone })
       continue
     }
 

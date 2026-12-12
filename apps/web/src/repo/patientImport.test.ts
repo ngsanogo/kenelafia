@@ -76,7 +76,7 @@ describe('importPatients', () => {
     expect(outcome).toMatchObject({
       created: 2,
       skippedExactDuplicates: [],
-      possibleDuplicateLines: [],
+      possibleDuplicates: [],
     })
     expect(progress).toEqual([
       [1, 2],
@@ -110,7 +110,7 @@ describe('importPatients', () => {
 
     expect(outcome.created).toBe(0)
     expect(outcome.skippedExactDuplicates).toHaveLength(1)
-    expect(outcome.skippedExactDuplicates[0].existingReadableId).toMatch(/^CSK-/)
+    expect(outcome.skippedExactDuplicates[0].readableId).toMatch(/^CSK-/)
     const count = await db.patients.where('del').equals(0).count()
     expect(count).toBe(1)
   })
@@ -135,7 +135,7 @@ describe('importPatients', () => {
 
     expect(outcome.created).toBe(1)
     expect(outcome.skippedExactDuplicates).toEqual([])
-    expect(outcome.possibleDuplicateLines).toEqual([2])
+    expect(outcome.possibleDuplicates.map((d) => d.line)).toEqual([2])
     const count = await db.patients.where('del').equals(0).count()
     expect(count).toBe(2)
   })
@@ -156,7 +156,7 @@ describe('importPatients', () => {
 
     expect(outcome).toMatchObject({ created: 4, skippedExactDuplicates: [] })
     // The twins share a phone number and a birthday: someone looks. The two women of 1990 do not.
-    expect(outcome.possibleDuplicateLines).toEqual([3])
+    expect(outcome.possibleDuplicates.map((d) => d.line)).toEqual([3])
   })
 
   it('creates both newborns who have a number for a name', async () => {
@@ -186,7 +186,8 @@ describe('importPatients', () => {
     )
 
     // The last line adds a phone number the record lacks: nothing in it speaks of somebody else.
-    expect(outcome).toMatchObject({ created: 2, possibleDuplicateLines: [2, 3] })
+    expect(outcome.created).toBe(2)
+    expect(outcome.possibleDuplicates.map((d) => d.line)).toEqual([2, 3])
     expect(outcome.skippedExactDuplicates.map((s) => s.line)).toEqual([4])
   })
 })

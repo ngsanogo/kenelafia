@@ -4452,7 +4452,18 @@ export const fr = {
     fileMissingColumns: (cols: string) => `Colonnes obligatoires introuvables : ${cols}.`,
     fileTooManyRows: (max: number) =>
       `Plus de ${max} lignes — découpez le fichier en plusieurs parties. Rien n’a été importé.`,
+    columns: {
+      family: 'nom',
+      given: 'prénoms',
+      gender: 'sexe',
+      birth_date: 'date_naissance',
+    },
+    fileMonthFirst: (line: number, value: string) =>
+      `Les dates de ce fichier semblent écrites mois/jour/année (ligne ${line} : « ${value} »). Écrivez-les jour/mois/année ou AAAA-MM-JJ, puis choisissez à nouveau le fichier. Rien n’a été importé.`,
     readyCount: (n: number) => `${n} patient(s) prêt(s) à importer.`,
+    previewTitle: 'Premiers patients du fichier',
+    previewHint:
+      'Les premiers, tels qu’ils seront enregistrés. Vérifiez les accents, les colonnes et les dates :',
     errorCount: (n: number) => `${n} ligne(s) illisible(s) — elles ne seront PAS importées :`,
     ignoredColumns: (cols: string) => `Colonnes non reconnues (ignorées) : ${cols}`,
     errMissingFamily: (line: number) => `ligne ${line} : nom manquant`,
@@ -4460,6 +4471,8 @@ export const fr = {
     errBadGender: (line: number, value: string) => `ligne ${line} : sexe illisible « ${value} »`,
     errBadBirthDate: (line: number, value: string) =>
       `ligne ${line} : date de naissance illisible « ${value} »`,
+    errBadPhone: (line: number, value: string) =>
+      `ligne ${line} : téléphone arrondi par le tableur « ${value} » — mettez la colonne au format texte et ressaisissez-le`,
     errFieldTooLong: (line: number) => `ligne ${line} : champ anormalement long`,
     moreErrors: (n: number) => `… et ${n} autre(s).`,
     importButton: (n: number) => `Importer ${n} patient(s)`,
@@ -4468,8 +4481,10 @@ export const fr = {
     doneSkipped: (n: number) => `${n} doublon(s) exact(s) non réimporté(s) (dossier déjà présent) :`,
     doneSkippedItem: (line: number, id: string) => `ligne ${line} → dossier existant ${id}`,
     donePossible: (n: number) =>
-      `${n} homonyme(s) possible(s) importé(s) — vérifiez-les dans la détection de doublons.`,
+      `${n} dossier(s) créé(s) qui ressemblent à un autre. Ouvrez-les : le dossier propose la fusion s’il s’agit de la même personne.`,
+    donePossibleItem: (line: number, id: string) => `ligne ${line} → nouveau dossier ${id}`,
     doneFailed: (n: number) => `${n} ligne(s) en échec d’écriture — réessayez ou signalez-les.`,
+    doneFailedItem: (line: number) => `ligne ${line}`,
   },
   validation: {
     familyRequired: 'Indiquez le nom du patient.',
