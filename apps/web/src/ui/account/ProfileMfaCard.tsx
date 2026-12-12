@@ -1,7 +1,11 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { AlertTriangle, CircleCheck, KeyRound, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react'
-import type { FacilityMfaSetupResponse, FacilityMfaStatusResponse } from '@kenelafia/api-contract'
-import { startRegistration } from '@simplewebauthn/browser'
+import type {
+  FacilityMfaProof,
+  FacilityMfaSetupResponse,
+  FacilityMfaStatusResponse,
+} from '@kenelafia/api-contract'
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { Alert, Button, Card, Field, Table, TD_CLASS, TR_CLASS } from '@/ui/common/primitives'
 import { MfaSecretReveal } from './MfaChallengePanel'
 import { useLoadEffect } from '../common/useLoadEffect'
@@ -11,6 +15,7 @@ import type { Session } from '@/auth/session'
 import { saveMfaTrust } from '@/auth/mfaTrust'
 import {
   FacilityHttpError,
+  beginOwnWebAuthnProof,
   beginOwnWebAuthnRegistration,
   confirmOwnMfa,
   deleteOwnWebAuthnCredential,
@@ -27,6 +32,9 @@ import { cleanMfaCode, isCompleteMfaCode, resetMfaStep, type MfaCardStep } from 
 /** What the card is doing: nothing, or one of the three self-service acts in progress. */
 type Step = MfaCardStep<FacilityMfaSetupResponse>
 
+/** A change to one's second factor. Whoever already holds one shows it first. */
+type Change = { kind: 'app' } | { kind: 'addPasskey' } | { kind: 'removePasskey'; credentialId: string }
+
 function errorMessage(err: unknown): string {
   const map = S.mfa.errors as Record<string, string>
   if (err instanceof FacilityHttpError) return map[err.code] ?? S.mfa.errors.request_failed
@@ -38,10 +46,11 @@ function errorMessage(err: unknown): string {
  *
  * Everything here happens on the server — the secret never touches the local database — so the
  * card needs a live server session; without one it says so instead of offering buttons that would
- * fail. A new authenticator is a CANDIDATE until a code from it is confirmed; replacing one takes
- * a code from the current one; turning it off takes a code and is not offered while the facility
- * or an administrator requires it. Passkeys register beside TOTP when the server has WebAuthn RP
- * env configured; sensitive passkey acts need a fresh password (step-up).
+ * fail. A new authenticator is a CANDIDATE until a code from it is confirmed; turning it off takes a
+ * code and is not offered while the facility or an administrator requires it. Passkeys register
+ * beside TOTP when the server has WebAuthn RP env configured; sensitive passkey acts need a fresh
+ * password (step-up). Whoever holds a second factor shows it before any of theirs changes: a code of
+ * the app, or the passkey.
  */
 export function ProfileMfaCard({ session }: { session: Session }) {
   const siteId = session.ctx.siteId
@@ -49,10 +58,15 @@ export function ProfileMfaCard({ session }: { session: Session }) {
   const [status, setStatus] = useState<FacilityMfaStatusResponse | null | 'offline'>(null)
   const [passkeys, setPasskeys] = useState<FacilityWebAuthnCredential[] | null>(null)
   const [step, setStep] = useState<Step>({ kind: 'idle' })
+  const [change, setChange] = useState<Change>({ kind: 'app' })
   const [code, setCode] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const ready = status !== null && status !== 'offline' ? status : null
+  const passkeyList = passkeys ?? []
+  const protectedAccount = ready !== null && (ready.enrolled || passkeyList.length > 0)
 
   function stepUpReq() {
     const username = session.user.username?.trim()
@@ -103,35 +117,53 @@ export function ProfileMfaCard({ session }: { session: Session }) {
     }
   }
 
-  async function startSetup() {
-    await run(async () => {
-      begin({ kind: 'confirm', setup: await setupOwnMfa(siteId) })
-    })
-  }
-
-  async function registerPasskey() {
-    await run(async () => {
-      await runWithStepUp(askStepUp, stepUpReq, async () => {
-        const began = await beginOwnWebAuthnRegistration(siteId)
-        const attestation = await startRegistration({ optionsJSON: began.options })
-        await finishOwnWebAuthnRegistration(siteId, {
-          challenge: began.options.challenge,
-          response: attestation as unknown as Record<string, unknown>,
-        })
+  async function apply(next: Change, proof: FacilityMfaProof): Promise<void> {
+    if (next.kind === 'app') {
+      begin({ kind: 'confirm', setup: await setupOwnMfa(siteId, proof) })
+      return
+    }
+    if (next.kind === 'addPasskey') {
+      const began = await beginOwnWebAuthnRegistration(siteId, proof)
+      const attestation = await startRegistration({ optionsJSON: began.options })
+      await finishOwnWebAuthnRegistration(siteId, {
+        challenge: began.options.challenge,
+        response: attestation as unknown as Record<string, unknown>,
       })
-      begin({ kind: 'idle' })
-      setNotice(S.mfa.passkeyAdded)
-      await reload()
-    })
+    } else {
+      await deleteOwnWebAuthnCredential(siteId, next.credentialId, proof)
+    }
+    begin({ kind: 'idle' })
+    setNotice(next.kind === 'addPasskey' ? S.mfa.passkeyAdded : S.mfa.passkeyRemoved)
+    await reload()
   }
 
-  async function removePasskey(credentialId: string) {
-    await run(async () => {
-      await runWithStepUp(askStepUp, stepUpReq, () => deleteOwnWebAuthnCredential(siteId, credentialId))
-      begin({ kind: 'idle' })
-      setNotice(S.mfa.passkeyRemoved)
-      await reload()
-    })
+  async function passkeyProof(): Promise<FacilityMfaProof> {
+    const { options } = await beginOwnWebAuthnProof(siteId)
+    const answer = await startAuthentication({ optionsJSON: options })
+    return {
+      webauthn: {
+        challenge: options.challenge,
+        response: answer as unknown as Record<string, unknown>,
+      },
+    }
+  }
+
+  function applyWith(next: Change, prove: () => Promise<FacilityMfaProof>): Promise<void> {
+    return run(() =>
+      runWithStepUp(askStepUp, stepUpReq, async () => {
+        await apply(next, await prove())
+      }),
+    )
+  }
+
+  /** Asks for the app's code when there is an app, for the passkey otherwise, for nothing at first. */
+  function start(next: Change): void {
+    if (ready?.enrolled) {
+      setChange(next)
+      begin({ kind: 'proveCurrent' })
+    } else {
+      void applyWith(next, passkeyList.length > 0 ? passkeyProof : async () => ({}))
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -141,9 +173,7 @@ export function ProfileMfaCard({ session }: { session: Session }) {
       return
     }
     if (step.kind === 'proveCurrent') {
-      await run(async () => {
-        begin({ kind: 'confirm', setup: await setupOwnMfa(siteId, code) })
-      })
+      await applyWith(change, async () => ({ currentCode: code }))
     } else if (step.kind === 'confirm') {
       await run(async () => {
         const confirmed = await confirmOwnMfa(siteId, code)
@@ -163,9 +193,6 @@ export function ProfileMfaCard({ session }: { session: Session }) {
     }
   }
 
-  const ready = status !== null && status !== 'offline' ? status : null
-  const passkeyList = passkeys ?? []
-
   return (
     <Card title={S.mfa.profileTitle} description={S.mfa.profileHint}>
       {status === 'offline' ? <p className="text-sm text-muted">{S.mfa.offline}</p> : null}
@@ -173,12 +200,12 @@ export function ProfileMfaCard({ session }: { session: Session }) {
       {ready ? (
         <div className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-base text-ink" role="status">
-            {ready.enrolled ? (
+            {protectedAccount ? (
               <ShieldCheck size={18} aria-hidden className="shrink-0" />
             ) : (
               <ShieldOff size={18} aria-hidden className="shrink-0 text-muted" />
             )}
-            {ready.enrolled ? S.mfa.statusActive : S.mfa.statusInactive}
+            {protectedAccount ? S.mfa.statusActive : S.mfa.statusInactive}
           </p>
           {ready.requiredBy === 'site' ? (
             <p className="text-sm text-muted">{S.mfa.requiredBySite}</p>
@@ -194,15 +221,9 @@ export function ProfileMfaCard({ session }: { session: Session }) {
 
           {step.kind === 'idle' ? (
             <div className="flex flex-wrap gap-2">
-              {ready.enrolled ? (
-                <Button isDisabled={busy} onPress={() => begin({ kind: 'proveCurrent' })}>
-                  {S.mfa.replace}
-                </Button>
-              ) : (
-                <Button isDisabled={busy} onPress={() => void startSetup()}>
-                  {S.security.mfaEnrollSelf}
-                </Button>
-              )}
+              <Button isDisabled={busy} onPress={() => start({ kind: 'app' })}>
+                {ready.enrolled ? S.mfa.replace : S.security.mfaEnrollSelf}
+              </Button>
               {ready.enrolled && ready.requiredBy === null ? (
                 <Button variant="quiet" isDisabled={busy} onPress={() => begin({ kind: 'disable' })}>
                   {S.security.mfaDisableSelf}
@@ -239,6 +260,14 @@ export function ProfileMfaCard({ session }: { session: Session }) {
                 <Alert tone="warn" icon={<AlertTriangle size={16} aria-hidden />}>
                   {error}
                 </Alert>
+              ) : null}
+              {step.kind === 'proveCurrent' && passkeyList.length > 0 ? (
+                <div>
+                  <Button isDisabled={busy} onPress={() => void applyWith(change, passkeyProof)}>
+                    <KeyRound size={16} aria-hidden />
+                    {S.login.mfaPasskey}
+                  </Button>
+                </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -283,7 +312,9 @@ export function ProfileMfaCard({ session }: { session: Session }) {
                           <Button
                             variant="quiet"
                             isDisabled={busy}
-                            onPress={() => void removePasskey(cred.credentialId)}
+                            onPress={() =>
+                              start({ kind: 'removePasskey', credentialId: cred.credentialId })
+                            }
                           >
                             <Trash2 size={16} aria-hidden />
                             {S.mfa.passkeyRemove}
@@ -297,7 +328,7 @@ export function ProfileMfaCard({ session }: { session: Session }) {
                 <p className="text-sm text-muted">{S.mfa.passkeyEmpty}</p>
               )}
               <div className="mt-1">
-                <Button isDisabled={busy} onPress={() => void registerPasskey()}>
+                <Button isDisabled={busy} onPress={() => start({ kind: 'addPasskey' })}>
                   <KeyRound size={16} aria-hidden />
                   {S.mfa.passkeyAdd}
                 </Button>

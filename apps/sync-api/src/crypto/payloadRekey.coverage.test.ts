@@ -459,7 +459,7 @@ async function pushFromUnknownAuthor(facility: Facility): Promise<void> {
 
 /** A facility account confirms its authenticator: the candidate is promoted to the active secret. */
 async function confirmFacilityAuthenticator(facility: Facility, userId: string): Promise<void> {
-  const started = await startOwnEnrollment(pool, { siteId: facility.siteId, userId })
+  const started = await startOwnEnrollment(pool, { siteId: facility.siteId, userId, proof: {} })
   expect(started.ok).toBe(true)
   const { totpSecret } = started as Extract<typeof started, { ok: true }>
   const confirmed = await confirmOwnEnrollment(pool, {
@@ -473,7 +473,7 @@ async function confirmFacilityAuthenticator(facility: Facility, userId: string):
 
 /** A facility account starts setting up an authenticator: the candidate stays pending. */
 async function startFacilityAuthenticator(facility: Facility, userId: string): Promise<void> {
-  const started = await startOwnEnrollment(pool, { siteId: facility.siteId, userId })
+  const started = await startOwnEnrollment(pool, { siteId: facility.siteId, userId, proof: {} })
   expect(started.ok).toBe(true)
 }
 

@@ -114,6 +114,8 @@ last password proof, held in memory only) is required on every `/sync` and `/fac
 the reasoned list in `personSessionScope.ts`; a sweep over the real route table fails on any other.
 Password change, logout and deactivation bump `session_epoch`, which kills every outstanding token.
 Sensitive facility routes demand a password proof less than 15 minutes old.
+Whoever holds a second factor shows it before any of theirs is added, replaced or removed, and the
+last one stays while the facility requires it.
 
 The patient account (`/ecosystem/*`) has its own 8-hour session (`X-Ecosystem-Session`) that facility
 routes refuse. Entering an establishment from the account re-proves the password and runs the same

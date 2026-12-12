@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import type { FacilityMfaStatusResponse } from '@kenelafia/api-contract'
+import type { FacilityMfaProof, FacilityMfaStatusResponse } from '@kenelafia/api-contract'
 import type { Session } from '@/auth/session'
 import { S } from '@/i18n'
 import { FacilityHttpError } from '@/api/facility'
@@ -15,9 +15,17 @@ import { ProfileMfaCard } from './ProfileMfaCard'
  */
 const mocks = vi.hoisted(() => ({
   getOwnMfaStatus: vi.fn<(siteId: string) => Promise<unknown>>(),
-  setupOwnMfa: vi.fn<(siteId: string, currentCode?: string) => Promise<unknown>>(),
+  setupOwnMfa: vi.fn<(siteId: string, proof: FacilityMfaProof) => Promise<unknown>>(),
   confirmOwnMfa: vi.fn<(siteId: string, code: string) => Promise<unknown>>(),
   disableOwnMfa: vi.fn<(siteId: string, code: string) => Promise<void>>(),
+  listOwnWebAuthnCredentials: vi.fn<(siteId: string) => Promise<unknown>>(),
+  beginOwnWebAuthnProof: vi.fn<(siteId: string) => Promise<unknown>>(),
+  beginOwnWebAuthnRegistration: vi.fn<(siteId: string, proof: FacilityMfaProof) => Promise<unknown>>(),
+  finishOwnWebAuthnRegistration: vi.fn<(siteId: string, input: unknown) => Promise<unknown>>(),
+  deleteOwnWebAuthnCredential:
+    vi.fn<(siteId: string, credentialId: string, proof: FacilityMfaProof) => Promise<void>>(),
+  startAuthentication: vi.fn<(input: unknown) => Promise<unknown>>(),
+  startRegistration: vi.fn<(input: unknown) => Promise<unknown>>(),
   saveMfaTrust: vi.fn<(siteId: string, userId: string, token: string) => void>(),
   online: { value: true },
 }))
@@ -28,6 +36,15 @@ vi.mock('@/api/facility', async (importOriginal) => ({
   setupOwnMfa: mocks.setupOwnMfa,
   confirmOwnMfa: mocks.confirmOwnMfa,
   disableOwnMfa: mocks.disableOwnMfa,
+  listOwnWebAuthnCredentials: mocks.listOwnWebAuthnCredentials,
+  beginOwnWebAuthnProof: mocks.beginOwnWebAuthnProof,
+  beginOwnWebAuthnRegistration: mocks.beginOwnWebAuthnRegistration,
+  finishOwnWebAuthnRegistration: mocks.finishOwnWebAuthnRegistration,
+  deleteOwnWebAuthnCredential: mocks.deleteOwnWebAuthnCredential,
+}))
+vi.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: mocks.startAuthentication,
+  startRegistration: mocks.startRegistration,
 }))
 vi.mock('@/auth/mfaTrust', () => ({ saveMfaTrust: mocks.saveMfaTrust }))
 vi.mock('@/sync/config', async (importOriginal) => ({
@@ -50,6 +67,27 @@ function status(over: Partial<FacilityMfaStatusResponse>): FacilityMfaStatusResp
   }
 }
 
+/** The passkeys the server lists for the person. */
+function holds(credentialIds: string[]): void {
+  mocks.listOwnWebAuthnCredentials.mockResolvedValue({
+    credentials: credentialIds.map((credentialId) => ({
+      credentialId,
+      backedUp: false,
+      createdAt: '2026-12-01T09:00:00.000Z',
+      lastUsedAt: null,
+    })),
+    serverTime: '',
+  })
+}
+
+/** The browser unlocks a passkey when the card asks for one; returns the proof it must then send. */
+function unlocksPasskey(): FacilityMfaProof {
+  const response = { id: 'passkey-1' }
+  mocks.beginOwnWebAuthnProof.mockResolvedValue({ options: { challenge: 'prove-1' }, serverTime: '' })
+  mocks.startAuthentication.mockResolvedValue(response)
+  return { webauthn: { challenge: 'prove-1', response } }
+}
+
 function typeAndSubmit(code: string, button: string): void {
   fireEvent.change(screen.getByLabelText(S.mfa.codeLabel), { target: { value: code } })
   fireEvent.click(screen.getByRole('button', { name: button }))
@@ -57,15 +95,9 @@ function typeAndSubmit(code: string, button: string): void {
 
 beforeEach(() => {
   mocks.online.value = true
-  for (const fn of [
-    mocks.getOwnMfaStatus,
-    mocks.setupOwnMfa,
-    mocks.confirmOwnMfa,
-    mocks.disableOwnMfa,
-    mocks.saveMfaTrust,
-  ]) {
-    fn.mockReset()
-  }
+  const { online: _online, ...fns } = mocks
+  for (const fn of Object.values(fns)) fn.mockReset()
+  holds([])
 })
 afterEach(() => cleanup())
 
@@ -95,7 +127,7 @@ describe('ProfileMfaCard', () => {
     expect(await screen.findByRole('img', { name: S.mfa.qrLabel })).toBeInTheDocument()
     expect(screen.getByTestId('mfa-secret')).toHaveTextContent('JBSW Y3DP EHPK 3PXP')
     expect(screen.getByText(S.security.mfaSecretOnce)).toBeInTheDocument()
-    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1')
+    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1', {})
 
     mocks.confirmOwnMfa.mockRejectedValueOnce(new FacilityHttpError(401, 'auth.mfa_invalid'))
     typeAndSubmit('000000', S.security.mfaConfirm)
@@ -122,7 +154,55 @@ describe('ProfileMfaCard', () => {
     expect(screen.getByText(S.mfa.currentCodeHint)).toBeInTheDocument()
     typeAndSubmit('654321', S.mfa.continue)
     expect(await screen.findByRole('img', { name: S.mfa.qrLabel })).toBeInTheDocument()
-    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1', '654321')
+    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1', { currentCode: '654321' })
+  })
+
+  it('takes a code from the current authenticator before adding a passkey', async () => {
+    mocks.getOwnMfaStatus.mockResolvedValue(status({ enrolled: true }))
+    mocks.beginOwnWebAuthnRegistration.mockResolvedValue({ options: { challenge: 'reg-1' } })
+    mocks.startRegistration.mockResolvedValue({ id: 'new-passkey' })
+    render(<ProfileMfaCard session={session} />)
+    fireEvent.click(await screen.findByRole('button', { name: S.mfa.passkeyAdd }))
+    expect(screen.getByText(S.mfa.currentCodeHint)).toBeInTheDocument()
+    expect(mocks.beginOwnWebAuthnRegistration).not.toHaveBeenCalled()
+
+    typeAndSubmit('654321', S.mfa.continue)
+    expect(await screen.findByText(S.mfa.passkeyAdded)).toBeInTheDocument()
+    expect(mocks.beginOwnWebAuthnRegistration).toHaveBeenCalledWith('site-1', { currentCode: '654321' })
+    expect(mocks.finishOwnWebAuthnRegistration).toHaveBeenCalledWith('site-1', {
+      challenge: 'reg-1',
+      response: { id: 'new-passkey' },
+    })
+  })
+
+  it('asks for the passkey before it sets up an app or removes a passkey, when there is no app', async () => {
+    mocks.getOwnMfaStatus.mockResolvedValue(status({}))
+    holds(['passkey-1'])
+    const proof = unlocksPasskey()
+    mocks.setupOwnMfa.mockResolvedValue({ totpSecret: SECRET, otpauthUrl: '', expiresAt: '' })
+    render(<ProfileMfaCard session={session} />)
+    // A passkey is a second factor: the account does not read as unprotected.
+    expect(await screen.findByText(S.mfa.statusActive)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: S.mfa.passkeyRemove }))
+    expect(await screen.findByText(S.mfa.passkeyRemoved)).toBeInTheDocument()
+    expect(mocks.deleteOwnWebAuthnCredential).toHaveBeenCalledWith('site-1', 'passkey-1', proof)
+
+    fireEvent.click(screen.getByRole('button', { name: S.security.mfaEnrollSelf }))
+    expect(await screen.findByTestId('mfa-secret')).toBeInTheDocument()
+    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1', proof)
+  })
+
+  it('lets the passkey stand in for the app, for who no longer has the phone', async () => {
+    mocks.getOwnMfaStatus.mockResolvedValue(status({ enrolled: true }))
+    holds(['passkey-1'])
+    const proof = unlocksPasskey()
+    mocks.setupOwnMfa.mockResolvedValue({ totpSecret: SECRET, otpauthUrl: '', expiresAt: '' })
+    render(<ProfileMfaCard session={session} />)
+    fireEvent.click(await screen.findByRole('button', { name: S.mfa.replace }))
+    fireEvent.click(await screen.findByRole('button', { name: S.login.mfaPasskey }))
+    expect(await screen.findByTestId('mfa-secret')).toBeInTheDocument()
+    expect(mocks.setupOwnMfa).toHaveBeenCalledWith('site-1', proof)
   })
 
   it('explains why it cannot be turned off when the facility or an administrator requires it', async () => {

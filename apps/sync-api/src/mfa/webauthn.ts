@@ -16,8 +16,28 @@ import {
 } from '@simplewebauthn/server'
 import { withTenant } from '../db/db.js'
 import { hashToken } from '../auth/auth.js'
+import { isPlainObject } from '../runtime/body.js'
+import { auditMfa } from './service/audit.js'
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000
+
+/** A passkey's answer to a challenge of ours, as it came from the browser: not yet verified. */
+export interface PasskeyAnswer {
+  challenge: string
+  response: AuthenticationResponseJSON
+}
+
+/** The answer in a request body, or undefined when the field does not hold one. */
+export function passkeyAnswerField(value: unknown): PasskeyAnswer | undefined {
+  if (!isPlainObject(value) || typeof value.challenge !== 'string' || !isPlainObject(value.response)) {
+    return undefined
+  }
+  // The library checks every field of the response; here it is only known to be an object.
+  return {
+    challenge: value.challenge,
+    response: value.response as unknown as AuthenticationResponseJSON,
+  }
+}
 
 export type WebAuthnRp = { rpID: string; rpName: string; origin: string }
 
@@ -131,6 +151,7 @@ export async function finishWebAuthnRegistration(
   input: {
     siteId: string
     userId: string
+    deviceId: string
     response: RegistrationResponseJSON
     challenge: string
   },
@@ -185,6 +206,12 @@ export async function finishWebAuthnRegistration(
         credential.transports ?? [],
         credentialBackedUp,
       ],
+    )
+    await auditMfa(
+      client,
+      { siteId: input.siteId, actorUserId: input.userId, deviceId: input.deviceId },
+      'mfa.passkey-add',
+      input.userId,
     )
   })
   return { ok: true, credentialId: credential.id }
@@ -321,20 +348,6 @@ export async function listWebAuthnCredentials(
       createdAt: r.created_at.toISOString(),
       lastUsedAt: r.last_used_at?.toISOString() ?? null,
     }))
-  })
-}
-
-export async function deleteWebAuthnCredential(
-  pool: pg.Pool,
-  input: { siteId: string; userId: string; credentialId: string },
-): Promise<boolean> {
-  return withTenant(pool, input.siteId, async (client) => {
-    const { rowCount } = await client.query(
-      `DELETE FROM facility_webauthn_credentials
-       WHERE site_id = $1 AND user_id = $2 AND credential_id = $3`,
-      [input.siteId, input.userId, input.credentialId],
-    )
-    return (rowCount ?? 0) > 0
   })
 }
 

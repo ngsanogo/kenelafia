@@ -11,7 +11,7 @@ import type {
   FacilityMfaCodeRequest,
   FacilityMfaCompleteRequest,
   FacilityMfaModePatch,
-  FacilityMfaSetupRequest,
+  FacilityMfaProof,
   FacilityMfaUsersResponse,
   MfaMode,
   PasswordHash,
@@ -395,16 +395,16 @@ export async function getOwnMfaStatus(siteId: string): Promise<FacilityMfaStatus
 
 /**
  * Start (or replace) one's own authenticator. The answer is a CANDIDATE: nothing changes until
- * `confirmOwnMfa` shows a code from it. Replacing an active one takes `currentCode`.
+ * `confirmOwnMfa` shows a code from it. Whoever already holds a second factor shows it in `proof`.
  */
 export async function setupOwnMfa(
   siteId: string,
-  currentCode?: string,
+  proof: FacilityMfaProof,
 ): Promise<FacilityMfaSetupResponse> {
   return facilityFetch('/api/v1/facility/mfa/setup', {
     method: 'POST',
     siteId,
-    body: JSON.stringify((currentCode ? { currentCode } : {}) satisfies FacilityMfaSetupRequest),
+    body: JSON.stringify(proof),
   })
 }
 
@@ -439,15 +439,30 @@ export async function listOwnWebAuthnCredentials(
   return facilityFetch('/api/v1/facility/mfa/webauthn/credentials', { siteId })
 }
 
-/** Begin passkey registration (needs a fresh person session — step-up). */
-export async function beginOwnWebAuthnRegistration(siteId: string): Promise<{
+/** Ask for one of the person's own passkeys, to prove a change to their second factor (step-up). */
+export async function beginOwnWebAuthnProof(siteId: string): Promise<{
+  options: import('@simplewebauthn/browser').PublicKeyCredentialRequestOptionsJSON
+  serverTime: string
+}> {
+  return facilityFetch('/api/v1/facility/mfa/webauthn/prove/begin', {
+    method: 'POST',
+    siteId,
+    body: '{}',
+  })
+}
+
+/** Begin passkey registration (step-up, and the second factor already held). */
+export async function beginOwnWebAuthnRegistration(
+  siteId: string,
+  proof: FacilityMfaProof,
+): Promise<{
   options: import('@simplewebauthn/browser').PublicKeyCredentialCreationOptionsJSON
   serverTime: string
 }> {
   return facilityFetch('/api/v1/facility/mfa/webauthn/register/begin', {
     method: 'POST',
     siteId,
-    body: '{}',
+    body: JSON.stringify(proof),
   })
 }
 
@@ -463,11 +478,16 @@ export async function finishOwnWebAuthnRegistration(
   })
 }
 
-/** Remove one of the person's own passkeys (step-up required). */
-export async function deleteOwnWebAuthnCredential(siteId: string, credentialId: string): Promise<void> {
+/** Remove one of the person's own passkeys (step-up, and the second factor already held). */
+export async function deleteOwnWebAuthnCredential(
+  siteId: string,
+  credentialId: string,
+  proof: FacilityMfaProof,
+): Promise<void> {
   await facilityFetch(`/api/v1/facility/mfa/webauthn/credentials/${encodeURIComponent(credentialId)}`, {
     method: 'DELETE',
     siteId,
+    body: JSON.stringify(proof),
   })
 }
 

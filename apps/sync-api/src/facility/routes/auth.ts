@@ -5,7 +5,7 @@ import { facilityJoin, facilityLogin, completeFacilityMfa } from '../service.js'
 import { problem, validationProblem } from '../../runtime/problem.js'
 import { clientIpFromRequest, loginRateLimiter, joinRateLimiter } from '../../runtime/rateLimit.js'
 import { MAX_MFA_TOKEN_LENGTH, findOpenChallenge } from '../../mfa/service.js'
-import { beginWebAuthnAuthentication } from '../../mfa/webauthn.js'
+import { beginWebAuthnAuthentication, passkeyAnswerField } from '../../mfa/webauthn.js'
 import { BODY_REQUIRED, codeField, isPlainObject, requiredFields } from '../../runtime/body.js'
 
 export function createFacilityAuthRoutes(pool: pg.Pool): Hono {
@@ -95,16 +95,9 @@ export function createFacilityAuthRoutes(pool: pg.Pool): Hono {
     if (!isPlainObject(raw)) return validationProblem(c, [BODY_REQUIRED])
     const ticket = typeof raw.ticket === 'string' ? raw.ticket : ''
     const code = codeField(raw, 'code')
-    const webauthnRaw = isPlainObject(raw.webauthn) ? raw.webauthn : null
-    const webauthn =
-      webauthnRaw && typeof webauthnRaw.challenge === 'string' && isPlainObject(webauthnRaw.response)
-        ? {
-            challenge: webauthnRaw.challenge,
-            response: webauthnRaw.response as never,
-          }
-        : null
+    const webauthn = passkeyAnswerField(raw.webauthn)
     const hasCode = code != null && code.length > 0
-    const hasWebauthn = webauthn != null
+    const hasWebauthn = webauthn !== undefined
     if (!ticket) return validationProblem(c, [{ field: 'ticket', code: 'validation.required' }])
     if (hasCode === hasWebauthn) {
       return validationProblem(c, [

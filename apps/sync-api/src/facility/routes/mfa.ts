@@ -16,18 +16,28 @@ import {
   confirmOwnEnrollment,
   disableOwnMfa,
   listMfaUsers,
+  proveSecondFactor,
   readOwnMfaStatus,
+  removeOwnPasskey,
   resetUserMfa,
   setUserMfaMode,
   startOwnEnrollment,
+  type SecondFactorProof,
 } from '../../mfa/service.js'
 import {
+  beginWebAuthnAuthentication,
   beginWebAuthnRegistration,
-  deleteWebAuthnCredential,
   finishWebAuthnRegistration,
   listWebAuthnCredentials,
+  passkeyAnswerField,
 } from '../../mfa/webauthn.js'
 import { BODY_REQUIRED, codeField, isPlainObject } from '../../runtime/body.js'
+
+/** The second factor shown again in a request body (`FacilityMfaProof`); empty when there is none. */
+function proofIn(raw: unknown): SecondFactorProof {
+  if (!isPlainObject(raw)) return {}
+  return { currentCode: codeField(raw, 'currentCode'), webauthn: passkeyAnswerField(raw.webauthn) }
+}
 
 export function createFacilityMfaRoutes(pool: pg.Pool): Hono {
   const authed = new Hono()
@@ -121,18 +131,16 @@ export function createFacilityMfaRoutes(pool: pg.Pool): Hono {
   })
 
   /**
-   * Start (or rotate) one's own authenticator. The candidate stays pending until `/mfa/confirm`;
-   * rotating an enrolled one takes `currentCode` from the current authenticator.
+   * Start (or rotate) one's own authenticator. The candidate stays pending until `/mfa/confirm`.
+   * Whoever already holds a second factor shows it (`FacilityMfaProof`), here and on passkeys.
    */
   authed.post('/mfa/setup', async (c) => {
     const auth = getAuth(c)
     if (auth.userId === null) return problem(c, 'auth.role_required')
-    const raw: unknown = await c.req.json().catch(() => ({}))
-    const currentCode = isPlainObject(raw) ? codeField(raw, 'currentCode') : undefined
     const result = await startOwnEnrollment(pool, {
       siteId: auth.siteId,
       userId: auth.userId,
-      currentCode,
+      proof: proofIn(await c.req.json().catch(() => undefined)),
     })
     if (!result.ok) return problem(c, result.code)
     const body: FacilityMfaSetupResponse = {
@@ -198,11 +206,32 @@ export function createFacilityMfaRoutes(pool: pg.Pool): Hono {
     return c.json({ credentials, serverTime: new Date().toISOString() })
   })
 
+  /** Asks for one of the person's own passkeys, to prove a change to their second factor. */
+  authed.post('/mfa/webauthn/prove/begin', async (c) => {
+    const auth = getAuth(c)
+    if (auth.userId === null) return problem(c, 'auth.role_required')
+    const stepUp = requireFreshAuth(c, getPersonSession(c))
+    if (stepUp) return stepUp
+    const started = await beginWebAuthnAuthentication(pool, {
+      siteId: auth.siteId,
+      userId: auth.userId,
+    })
+    if (!started.ok) return problem(c, started.code)
+    return c.json({ options: started.options, serverTime: new Date().toISOString() })
+  })
+
   authed.post('/mfa/webauthn/register/begin', async (c) => {
     const auth = getAuth(c)
     if (auth.userId === null) return problem(c, 'auth.role_required')
     const stepUp = requireFreshAuth(c, getPersonSession(c))
     if (stepUp) return stepUp
+    // Proven here alone: `finish` answers the challenge this issues, and nothing else.
+    const proven = await proveSecondFactor(pool, {
+      siteId: auth.siteId,
+      userId: auth.userId,
+      proof: proofIn(await c.req.json().catch(() => undefined)),
+    })
+    if (!proven.ok) return problem(c, proven.code)
     const started = await beginWebAuthnRegistration(pool, {
       siteId: auth.siteId,
       userId: auth.userId,
@@ -223,6 +252,7 @@ export function createFacilityMfaRoutes(pool: pg.Pool): Hono {
     const finished = await finishWebAuthnRegistration(pool, {
       siteId: auth.siteId,
       userId: auth.userId,
+      deviceId: auth.deviceId,
       response: raw.response as never,
       challenge: raw.challenge,
     })
@@ -242,12 +272,19 @@ export function createFacilityMfaRoutes(pool: pg.Pool): Hono {
     if (!credentialId) {
       return validationProblem(c, [{ field: 'credentialId', code: 'validation.required' }])
     }
-    const deleted = await deleteWebAuthnCredential(pool, {
+    const proof = proofIn(await c.req.json().catch(() => undefined))
+    const security = await readSiteSecurity(pool, auth.siteId)
+    if (!security.ok) return problem(c, security.code)
+    const removed = await removeOwnPasskey(pool, {
       siteId: auth.siteId,
       userId: auth.userId,
+      deviceId: auth.deviceId,
       credentialId,
+      siteEnabled: security.security.mfaNewDeviceEnabled,
+      mandatory: security.security.mfaMandatory,
+      proof,
     })
-    if (!deleted) return problem(c, 'auth.webauthn_failed')
+    if (!removed.ok) return problem(c, removed.code)
     return c.json({ ok: true, serverTime: new Date().toISOString() })
   })
 
