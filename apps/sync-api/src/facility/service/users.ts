@@ -203,7 +203,7 @@ export async function insertBootstrapNote(
   await client.query(
     `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
      VALUES ($1, $2, $3, $4)`,
-    [siteId, admin.userId, admin.username, admin.name],
+    [siteId, admin.userId, admin.name, admin.username],
   )
 }
 
