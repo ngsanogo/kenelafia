@@ -62,6 +62,11 @@ function setup(
 afterEach(cleanup)
 
 describe('RescheduleAppointmentModal', () => {
+  it('is named for a screen reader', () => {
+    setup(single)
+    expect(screen.getByRole('dialog', { name: S.appointment.rescheduleTitle })).toBeInTheDocument()
+  })
+
   it('pre-fills the current slot and submits it unchanged', async () => {
     const { onSubmit } = setup(single)
     await waitFor(() => expect(screen.getByLabelText(S.appointment.duration)).toBeInTheDocument())

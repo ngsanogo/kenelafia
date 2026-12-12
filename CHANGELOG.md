@@ -107,6 +107,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
   took one at random among all the woman ever had, earlier pregnancies and entries marked as errors
   included. It also lists her visits in their order, and gives the pregnancy they followed and its term
   at the last of them, where a register printed later showed the pregnancy and the term of that day.
+- The windows where an appointment is booked and moved have their background back, scroll on a low screen
+  and are named for a screen reader.
+- The number of appointments of a series is taken as typed and refused outside 1 to 60. Typing 12 over an
+  emptied field booked 60.
 - The activity report counts the screenings, anaemias and referrals of the period, where it counted
   those of any year for the women seen this month.
 - The activity report counts a person once, whichever of their merged records a visit was noted on, and

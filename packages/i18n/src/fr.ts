@@ -1148,7 +1148,6 @@ export const fr = {
     frequencyWeekly: 'Chaque semaine',
     frequencyMonthly: 'Chaque mois',
     recurrenceCount: 'Nombre de rendez-vous',
-    recurrenceSummary: (n: number) => `${n} rendez-vous seront créés dans la série.`,
     recurringBadge: 'Série',
     // Annulation motivée + annulation en bloc (#39).
     cancelReasonPrompt: 'Motif de l’annulation (optionnel) :',

@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarPlus } from 'lucide-react'
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
-import { Alert, Button, Card, DateField, Field, IconButton, NativeSelect } from '@/ui/common/primitives'
+import {
+  Alert,
+  Button,
+  DateField,
+  Field,
+  ModalShell,
+  NativeSelect,
+  NumberInput,
+} from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { todayLocalIso } from '@/core/clock'
 import type { ProgramDef } from '@kenelafia/domain/programs'
@@ -23,7 +29,6 @@ import {
   type RecurrenceRule,
 } from '@kenelafia/domain/appointmentRecurrence'
 import { roleLabel } from '@/auth/roleLabel'
-import { X } from 'lucide-react'
 
 /** An existing appointment overlapping the target slot, ready to display. */
 export interface SlotConflictView {
@@ -196,242 +201,214 @@ export function BookAppointmentModal({
   }, [onFindConflicts, date, time, practitionerId, durationMinutes, resourceId])
 
   return (
-    <ModalOverlay
-      isOpen
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-      isDismissable
-      className="fixed inset-0 z-overlay flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
+    <ModalShell
+      onClose={onClose}
+      title={S.appointment.new}
+      description={program?.frLabel ?? motive?.label}
     >
-      <Modal className="w-full max-w-md outline-none">
-        <Dialog className="outline-none">
-          <Card className="shadow-overlay">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-md bg-fill text-ink">
-                  <CalendarPlus size={20} aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-base font-semibold text-ink">{S.appointment.new}</h3>
-                  <p className="text-sm text-muted">{program?.frLabel ?? motive?.label}</p>
-                </div>
-              </div>
-              <IconButton label={S.common.close} onPress={onClose}>
-                <X size={18} aria-hidden />
-              </IconButton>
-            </div>
-
-            <form
-              className="mt-5 flex flex-col gap-4"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!practitionerId) {
-                  setError(S.appointment.practitionerRequired)
-                  return
-                }
-                setBusy(true)
-                setError(null)
-                const safeCount = Math.min(Math.max(Math.round(count), 1), MAX_RECURRENCE_COUNT)
-                void onSubmit({
-                  date,
-                  time,
-                  programId: program?.id ?? motiveProgramId(motive),
-                  reason: reason.trim() || undefined,
-                  practitionerId,
-                  durationMinutes,
-                  appointmentType: motive?.legacyTypeId ?? appointmentType,
-                  ...(motive ? { motiveId: motive.id } : {}),
-                  resourceId: resourceId.trim() || undefined,
-                  recurrence: repeat ? { frequency, interval: 1, count: safeCount } : undefined,
-                })
-                  .then(onClose)
-                  .catch((err) => setError(userFacingError(err)))
-                  .finally(() => setBusy(false))
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!practitionerId) {
+            setError(S.appointment.practitionerRequired)
+            return
+          }
+          setBusy(true)
+          setError(null)
+          void onSubmit({
+            date,
+            time,
+            programId: program?.id ?? motiveProgramId(motive),
+            reason: reason.trim() || undefined,
+            practitionerId,
+            durationMinutes,
+            appointmentType: motive?.legacyTypeId ?? appointmentType,
+            ...(motive ? { motiveId: motive.id } : {}),
+            resourceId: resourceId.trim() || undefined,
+            recurrence: repeat ? { frequency, interval: 1, count } : undefined,
+          })
+            .then(onClose)
+            .catch((err) => setError(userFacingError(err)))
+            .finally(() => setBusy(false))
+        }}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <DateField label={S.appointment.date} value={date} onChange={setDate} isRequired />
+          <Field label={S.appointment.time} value={time} onChange={setTime} type="time" isRequired />
+        </div>
+        {motive && onFindNextFree && practitionerId ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="secondary" onPress={() => void fillNextFree()}>
+              {S.appointment.nextFree}
+            </Button>
+            {nextFreeNote ? (
+              <p role="status" className="text-sm text-muted">
+                {nextFreeNote}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="grid grid-cols-2 gap-3">
+          {motive ? (
+            <NativeSelect
+              label={S.appointment.motive}
+              value={motive.id}
+              onChange={(e) => {
+                const next = bookable.find((m) => m.id === e.target.value)
+                if (!next) return
+                setMotiveId(next.id)
+                setDurationMinutes(next.durationMinutes)
               }}
             >
+              {bookable.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </NativeSelect>
+          ) : (
+            <NativeSelect
+              label={S.appointment.motive}
+              value={appointmentType}
+              onChange={(e) => {
+                const next = e.target.value
+                setAppointmentType(next)
+                // Picking a type pre-fills its default duration; the operator can still override
+                // it below. Only when the default is known (a catalog id) — an unknown id leaves
+                // the current duration untouched.
+                const mins = appointmentTypeDefaultMinutes(next)
+                if (mins != null) setDurationMinutes(mins)
+              }}
+            >
+              {APPOINTMENT_TYPES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {appointmentTypeLabel(t.id)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          <NativeSelect
+            label={S.appointment.duration}
+            value={String(durationMinutes)}
+            onChange={(e) => setDurationMinutes(Number(e.target.value))}
+          >
+            {durationChoices.map((m) => (
+              <option key={m} value={m}>
+                {S.appointment.durationMinutes(m)}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        {practitioners.length === 0 ? (
+          <Alert tone="warn" role="status">
+            {S.appointment.noPractitioner}
+          </Alert>
+        ) : showPractitionerPicker ? (
+          <NativeSelect
+            label={S.appointment.practitioner}
+            value={practitionerId}
+            onChange={(e) => setPractitionerId(e.target.value)}
+            isRequired
+          >
+            {practitionerId === '' ? (
+              <option value="" disabled>
+                {S.appointment.practitionerChoose}
+              </option>
+            ) : null}
+            {practitioners.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({roleLabel(p.role)})
+              </option>
+            ))}
+          </NativeSelect>
+        ) : null}
+        <Field
+          label={S.appointment.reason}
+          value={reason}
+          onChange={setReason}
+          placeholder={S.appointment.reasonPlaceholder}
+        />
+        <Field
+          label={S.appointment.room}
+          value={resourceId}
+          onChange={setResourceId}
+          placeholder={S.appointment.roomPlaceholder}
+        />
+        <div className="flex flex-col gap-3 rounded-md border border-line bg-fill p-3">
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={repeat}
+              onChange={(e) => setRepeat(e.target.checked)}
+              className="h-4 w-4 accent-ink"
+            />
+            {S.appointment.repeat}
+          </label>
+          {repeat ? (
+            <>
               <div className="grid grid-cols-2 gap-3">
-                <DateField label={S.appointment.date} value={date} onChange={setDate} isRequired />
-                <Field
-                  label={S.appointment.time}
-                  value={time}
-                  onChange={setTime}
-                  type="time"
+                <NativeSelect
+                  label={S.appointment.recurrenceFrequency}
+                  value={frequency}
+                  onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
+                >
+                  <option value="daily">{S.appointment.frequencyDaily}</option>
+                  <option value="weekly">{S.appointment.frequencyWeekly}</option>
+                  <option value="monthly">{S.appointment.frequencyMonthly}</option>
+                </NativeSelect>
+                <NumberInput
+                  label={S.appointment.recurrenceCount}
                   isRequired
+                  value={count}
+                  onChange={setCount}
+                  minValue={1}
+                  maxValue={MAX_RECURRENCE_COUNT}
                 />
               </div>
-              {motive && onFindNextFree && practitionerId ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button type="button" variant="secondary" onPress={() => void fillNextFree()}>
-                    {S.appointment.nextFree}
-                  </Button>
-                  {nextFreeNote ? (
-                    <p role="status" className="text-sm text-muted">
-                      {nextFreeNote}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-              <div className="grid grid-cols-2 gap-3">
-                {motive ? (
-                  <NativeSelect
-                    label={S.appointment.motive}
-                    value={motive.id}
-                    onChange={(e) => {
-                      const next = bookable.find((m) => m.id === e.target.value)
-                      if (!next) return
-                      setMotiveId(next.id)
-                      setDurationMinutes(next.durationMinutes)
-                    }}
-                  >
-                    {bookable.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                ) : (
-                  <NativeSelect
-                    label={S.appointment.motive}
-                    value={appointmentType}
-                    onChange={(e) => {
-                      const next = e.target.value
-                      setAppointmentType(next)
-                      // Picking a type pre-fills its default duration; the operator can still override
-                      // it below. Only when the default is known (a catalog id) — an unknown id leaves
-                      // the current duration untouched.
-                      const mins = appointmentTypeDefaultMinutes(next)
-                      if (mins != null) setDurationMinutes(mins)
-                    }}
-                  >
-                    {APPOINTMENT_TYPES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {appointmentTypeLabel(t.id)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                )}
-                <NativeSelect
-                  label={S.appointment.duration}
-                  value={String(durationMinutes)}
-                  onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                >
-                  {durationChoices.map((m) => (
-                    <option key={m} value={m}>
-                      {S.appointment.durationMinutes(m)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-              {practitioners.length === 0 ? (
-                <Alert tone="warn" role="status">
-                  {S.appointment.noPractitioner}
-                </Alert>
-              ) : showPractitionerPicker ? (
-                <NativeSelect
-                  label={S.appointment.practitioner}
-                  value={practitionerId}
-                  onChange={(e) => setPractitionerId(e.target.value)}
-                  isRequired
-                >
-                  {practitionerId === '' ? (
-                    <option value="" disabled>
-                      {S.appointment.practitionerChoose}
-                    </option>
-                  ) : null}
-                  {practitioners.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({roleLabel(p.role)})
-                    </option>
-                  ))}
-                </NativeSelect>
-              ) : null}
-              <Field
-                label={S.appointment.reason}
-                value={reason}
-                onChange={setReason}
-                placeholder={S.appointment.reasonPlaceholder}
-              />
-              <Field
-                label={S.appointment.room}
-                value={resourceId}
-                onChange={setResourceId}
-                placeholder={S.appointment.roomPlaceholder}
-              />
-              <div className="flex flex-col gap-3 rounded-md border border-line bg-fill p-3">
-                <label className="flex items-center gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={repeat}
-                    onChange={(e) => setRepeat(e.target.checked)}
-                    className="h-4 w-4 accent-ink"
-                  />
-                  {S.appointment.repeat}
-                </label>
-                {repeat ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <NativeSelect
-                        label={S.appointment.recurrenceFrequency}
-                        value={frequency}
-                        onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
-                      >
-                        <option value="daily">{S.appointment.frequencyDaily}</option>
-                        <option value="weekly">{S.appointment.frequencyWeekly}</option>
-                        <option value="monthly">{S.appointment.frequencyMonthly}</option>
-                      </NativeSelect>
-                      <Field
-                        label={S.appointment.recurrenceCount}
-                        value={String(count)}
-                        onChange={(v) => setCount(Number(v) || 1)}
-                        inputMode="numeric"
-                      />
-                    </div>
-                    <p className="text-sm text-muted">
-                      {S.appointment.recurrenceSummary(
-                        Math.min(Math.max(Math.round(count), 1), MAX_RECURRENCE_COUNT),
-                      )}
-                    </p>
-                  </>
-                ) : null}
-              </div>
-              {conflictCheckFailed ? (
-                <Alert tone="warn" role="status">
-                  {S.appointment.conflictCheckFailed}
-                </Alert>
-              ) : null}
-              {conflicts.length > 0 ? (
-                // A warning, never a block: over-booking is legitimate practice. We inform; the
-                // clinician decides (same rule as patient deduplication).
-                <Alert tone="warn" role="status">
-                  <p className="font-medium">{S.appointment.conflictTitle(conflicts.length)}</p>
-                  <ul className="mt-1 list-disc pl-4">
-                    {conflicts.map((c, i) => (
-                      <li key={`${c.time}-${i}`}>
-                        <span className="tabular-nums">{c.time}</span> — {c.label}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-1 text-sm">{S.appointment.conflictHint}</p>
-                </Alert>
-              ) : null}
-              {error ? (
-                <Alert tone="error" role="alert">
-                  {error}
-                </Alert>
-              ) : null}
-              <div className="flex gap-2 border-t border-line pt-4">
-                <Button type="submit" isDisabled={busy || practitioners.length === 0} className="flex-1">
-                  {busy ? S.common.loading : S.appointment.book}
-                </Button>
-                <Button type="button" variant="secondary" onPress={onClose}>
-                  {S.common.cancel}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+            </>
+          ) : null}
+        </div>
+        {conflictCheckFailed ? (
+          <Alert tone="warn" role="status">
+            {S.appointment.conflictCheckFailed}
+          </Alert>
+        ) : null}
+        {conflicts.length > 0 ? (
+          // A warning, never a block: over-booking is legitimate practice. We inform; the
+          // clinician decides (same rule as patient deduplication).
+          <Alert tone="warn" role="status">
+            <p className="font-medium">{S.appointment.conflictTitle(conflicts.length)}</p>
+            <ul className="mt-1 list-disc pl-4">
+              {conflicts.map((c, i) => (
+                <li key={`${c.time}-${i}`}>
+                  <span className="tabular-nums">{c.time}</span> — {c.label}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-sm">{S.appointment.conflictHint}</p>
+          </Alert>
+        ) : null}
+        {error ? (
+          <Alert tone="error" role="alert">
+            {error}
+          </Alert>
+        ) : null}
+        <div className="flex gap-2">
+          <Button
+            type="submit"
+            variant="primary"
+            isPending={busy}
+            isDisabled={practitioners.length === 0}
+            className="flex-1"
+          >
+            {S.appointment.book}
+          </Button>
+          <Button type="button" variant="secondary" onPress={onClose}>
+            {S.common.cancel}
+          </Button>
+        </div>
+      </form>
+    </ModalShell>
   )
 }
