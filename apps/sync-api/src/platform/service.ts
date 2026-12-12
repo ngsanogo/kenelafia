@@ -28,7 +28,7 @@ import {
 import type { ProblemCode } from '@kenelafia/api-contract'
 import { hashToken, newToken } from '../auth/auth.js'
 import { asTenant, isUniqueViolation, withTenant, withTransaction } from '../db/db.js'
-import { insertFacilityUserFromBootstrap } from '../facility/service.js'
+import { insertBootstrapNote, insertFacilityUserFromBootstrap } from '../facility/service.js'
 import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from '../auth/loginLockout.js'
 import { countReadyVerificationDocuments } from '../verification/service.js'
 import {
@@ -311,11 +311,11 @@ export async function createSite(
       )
       // Who the platform provisioned is the platform's own note, written as the owner; the account
       // that person signs in with, password and role, is a tenant row, under RLS.
-      await client.query(
-        `INSERT INTO site_bootstrap_admins (site_id, admin_user_id, name, username)
-         VALUES ($1, $2, $3, $4)`,
-        [siteId, adminUserId, adminName, adminUsername],
-      )
+      await insertBootstrapNote(client, siteId, {
+        userId: adminUserId,
+        username: adminUsername,
+        name: adminName,
+      })
       await asTenant(client, siteId, (tenant) =>
         insertFacilityUserFromBootstrap(tenant, siteId, {
           userId: adminUserId,

@@ -109,20 +109,12 @@ export const POOL_LEVEL_RLS_ACCESS: readonly PoolLevelRlsAccess[] = [
       'activated and its sign-in identifier, which the welcome sheet hands the facility',
   },
   {
-    file: 'platform/service.ts',
-    fn: 'createSite',
+    file: 'facility/service/users.ts',
+    fn: 'insertBootstrapNote',
     tables: ['site_bootstrap_admins'],
     reason:
-      'the platform notes whom it provisioned; the tenant role holds nothing on that table, and ' +
-      'the facility account that person signs in with is written under asTenant',
-  },
-  {
-    file: 'demo/demoFacility.ts',
-    fn: 'ensureDemoFacility',
-    tables: ['site_bootstrap_admins'],
-    reason:
-      'the local demo server provisions its own facility at boot the way the platform does ' +
-      ', and only while demoSecretsAccepted; the facility account is written under asTenant',
+      'the platform and the local demo record the person they provisioned, in one place; the tenant ' +
+      'role holds nothing on that table, and the account is written under asTenant',
   },
   {
     file: 'platform/service.ts',
