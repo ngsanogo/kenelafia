@@ -15,7 +15,7 @@ import { createReportDraft } from '@/repo/reports'
 import { createInvoice, closeCashDay, prepareCashClosing, listPatientInvoices } from '@/repo/billing'
 import { listActivePrescriptions, prescribe, revisePrescription } from '@/repo/prescriptions'
 import { cancelUnavailability, declareUnavailability } from '@/repo/practitionerUnavailability'
-import { listActiveEnrollmentsByProgram, sweepInactivePathways } from '@/repo/programs'
+import { listActiveEnrollmentsByProgram, recordTransition } from '@/repo/programs'
 import {
   appointmentsToConfirm,
   lostToFollowUpPatients,
@@ -368,13 +368,26 @@ async function seedLostToFollowUp(
   const at = nowIso()
   const already = await lostToFollowUpPatients(db, repos, new Set(), at)
   if (already.length > 0) return 0
-  const enrollments = await listActiveEnrollmentsByProgram(db, repos, 'cpn')
-  const far = `${addCalendarDays(todayLocalIso(), 400)}T09:00:00.000Z`
-  for (const e of enrollments.slice(0, 5)) {
-    await sweepInactivePathways(db, repos, e.patientId, far, ctx)
+  // Every woman of the demo was seen too recently for the inactivity rule: a clinician says it of
+  // two of them today. Not of one in labour here, who is anything but lost.
+  const inLabour = new Set((await listActiveLabors(db, repos)).map((delivery) => delivery.patientId))
+  const absent = (await listActiveEnrollmentsByProgram(db, repos, 'cpn'))
+    .filter((enrollment) => !inLabour.has(enrollment.patientId))
+    .slice(0, 2)
+  for (const enrollment of absent) {
+    await recordTransition(
+      db,
+      repos,
+      {
+        enrollmentId: enrollment.id,
+        workflowCode: 'suivi',
+        stateCode: 'perdue-de-vue',
+        effectiveAt: at,
+      },
+      ctx,
+    )
   }
-  const after = await lostToFollowUpPatients(db, repos, new Set(), far)
-  return after.length
+  return absent.length
 }
 
 /** Past still-booked slots — exhaustive only books the future, so overdue Accueil stays empty without these. */

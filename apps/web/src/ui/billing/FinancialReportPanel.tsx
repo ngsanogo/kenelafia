@@ -16,7 +16,7 @@ import {
 } from '@/reports/financial'
 import { paymentMethodLabel, tariffCategoryLabel } from './billingLabels'
 import { ReportPeriod } from './ReportPeriod'
-import { staffName } from '@/auth/practitioners'
+import { staffNames } from '@/auth/practitioners'
 import type { PaymentMethod, TariffCategory } from '@kenelafia/domain/entities'
 import { useCurrency, useMoney } from '@/ui/common/money'
 
@@ -85,12 +85,10 @@ export function FinancialReportPanel({
         outstanding,
       })
       // The report credits takings to an account id; the reader needs the person's name.
-      const clinicianNames = new Map<string, string>()
-      for (const { key } of built.byClinician) {
-        if (key === UNASSIGNED) continue
-        const name = await staffName(rt, key)
-        if (name) clinicianNames.set(key, name)
-      }
+      const clinicianNames = await staffNames(
+        rt,
+        built.byClinician.map((r) => r.key).filter((key) => key !== UNASSIGNED),
+      )
       setResult({ report: built, clinicianNames })
     } catch {
       setResult(null)

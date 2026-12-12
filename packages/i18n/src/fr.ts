@@ -969,7 +969,7 @@ export const fr = {
   pregnancy: {
     carePlanTitle: 'Plan de suivi',
     // On-screen longitudinal follow-up (LongitudinalView + the `longitudinal` form group).
-    flowsheetTitle: 'Flowsheet — suivi de grossesse',
+    flowsheetTitle: 'Tableau de suivi de la grossesse',
     flowsheetPreviousVisits: 'Visites précédentes',
     flowsheetColMeasure: 'Mesure',
     chartsTitle: 'Courbes',
@@ -1408,6 +1408,7 @@ export const fr = {
     subtitle: 'Rédigez, signez et retrouvez les comptes-rendus de consultation.',
     panelTitle: 'Compte-rendu de consultation',
     none: 'Aucun compte-rendu pour cette consultation.',
+    nonePatient: 'Aucun compte-rendu pour ce patient.',
     newDraft: 'Rédiger le compte-rendu',
     narrativeLabel: 'Conclusion du praticien',
     narrativePlaceholder: 'Motif, examen clinique, conclusion, conduite à tenir…',
@@ -2733,9 +2734,9 @@ export const fr = {
     otherRolledUp: 'Autres (regroupés)',
     suppressedNote:
       'Les effectifs inférieurs à {floor} sont regroupés ou masqués pour qu’aucune personne ne puisse être identifiée.',
-    noShows: 'Absences patients (no-show)',
+    noShows: 'Patients absents au rendez-vous',
     noShowRate: 'soit {percent} % des rendez-vous attendus',
-    staffAbsences: 'Absences soignants (fenêtres)',
+    staffAbsences: 'Périodes d’absence des soignants',
     byDay: 'Visites par jour',
     byClinician: 'Visites par soignant',
     byType: 'Visites par type',
@@ -2745,6 +2746,7 @@ export const fr = {
     originAccount: 'Pris depuis le compte patient',
     staffByReason: 'Absences soignants par motif',
     unassigned: 'Non attribué',
+    unknownClinician: 'Compte inconnu sur ce poste',
     untyped: 'Type non renseigné',
     empty: 'Aucune activité sur cette période.',
     loadError: 'Impossible de calculer le rapport. Réessayez.',

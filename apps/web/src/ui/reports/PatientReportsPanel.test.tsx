@@ -84,7 +84,7 @@ describe('PatientReportsPanel', () => {
         onOpenEncounter={vi.fn()}
       />,
     )
-    expect(await screen.findByText(S.reports.none)).toBeInTheDocument()
+    expect(await screen.findByText(S.reports.nonePatient)).toBeInTheDocument()
   })
 
   it('renders a signed report, a superseded original, and a pending draft with distinct states', async () => {

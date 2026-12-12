@@ -376,7 +376,9 @@ describe('Demo data — complete care journey (every feature has an example)', (
       WORKLIST_CONFIRM_HORIZON_DAYS,
     } = await import('@/repo/worklist')
     const now = nowIso()
-    expect((await lostToFollowUpPatients(db, repos, new Set(), now)).length).toBeGreaterThan(0)
+    const lost = await lostToFollowUpPatients(db, repos, new Set(), now)
+    expect(lost.length).toBeGreaterThan(0)
+    expect(lost.filter((row) => row.since > now)).toEqual([])
     expect((await overdueAppointments(db, now, new Set())).length).toBeGreaterThanOrEqual(3)
     const horizon = new Date(now)
     horizon.setDate(horizon.getDate() + WORKLIST_CONFIRM_HORIZON_DAYS)

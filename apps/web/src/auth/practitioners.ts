@@ -100,6 +100,19 @@ export async function staffName(rt: AppRuntime, userId: string): Promise<string 
   return (await staffAccount(rt, userId))?.name
 }
 
+/** The names of the accounts a report credits, by id; one unknown on this workstation is left out. */
+export async function staffNames(
+  rt: AppRuntime,
+  userIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const names = new Map<string, string>()
+  for (const id of userIds) {
+    const name = await staffName(rt, id)
+    if (name) names.set(id, name)
+  }
+  return names
+}
+
 /** The number printed under the name of whoever wrote or signed, when the facility recorded one. */
 export async function professionalNumber(
   rt: AppRuntime,

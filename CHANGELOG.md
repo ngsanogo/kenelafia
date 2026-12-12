@@ -56,6 +56,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
   It used to stay at the last measure recorded: with the screen left open, the next one was filed at that
   time, and the table showed it in place of the first. Measures taken at the same time are now all shown,
   those already recorded included.
+- The statistics name each clinician and write the days out. They showed the account's identifier and the
+  raw date.
+- The chart's timeline says an imaging request in words ("Radiography — chest"); it showed an internal
+  code, after the body site.
 - The partogram refuses a dilation outside 0 to 10 cm, a descent outside 0 to 5, and a negative number,
   and asks for confirmation of a fetal heart rate outside 50 to 240, as a visit does.
 - A record opened to a clinician of another facility, and the patient's own account, name every medicine of
