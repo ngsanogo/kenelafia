@@ -23,8 +23,8 @@ are done.
 | Workstation FHIR bundle | `data:export` | Identified FHIR R4 bundle (see the conformance profile) |
 
 `research:export`, `warehouse:read` and `fhir:read` come from the base role only
-(`ROLE_PERMISSIONS` and `OVERRIDE_UNGRANTABLE` in `packages/api-contract/src/rbac.ts`); a per-user
-override cannot grant them. `research:export` is break-glass eligible.
+(`ROLE_PERMISSIONS` in `packages/api-contract/src/rbac.ts`); a person's exception cannot grant them,
+since `GRANTABLE_PERMISSIONS` does not list them. `research:export` is break-glass eligible.
 
 Both ZIPs hold nine CSV tables (`cdm_source`, `person`, `observation_period`, `visit_occurrence`,
 `condition_occurrence`, `measurement`, `observation`, `drug_exposure`, `procedure_occurrence`) and a
