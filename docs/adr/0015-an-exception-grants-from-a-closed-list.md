@@ -30,7 +30,7 @@ do, on the workstation and on the server.
   | Granted                              | Builds on        |
   | ------------------------------------ | ---------------- |
   | the till (`billing:manage`)          | `billing:read`   |
-  | merging records (`patient:merge`)    | `patient:write`  |
+  | merging records (`patient:merge`)    | `clinical:write` |
   | exporting a record (`data:export`)   | `clinical:write` |
   | the research counts (`research:read`) | `clinical:write` |
 
@@ -52,6 +52,9 @@ do, on the workstation and on the server.
   be grantable until someone thought of refusing it. A closed list fails the other way.
 - **The research counts for an account that reads no record.** Its workstation receives only what its
   role may read, so its counts would be short without saying so.
+- **Merging for the front desk.** A merge carries the allergies, the history and the blood group that
+  only the duplicate's form held. The workstation of someone who may not read the record never
+  receives them: the merge would leave them behind without saying so.
 - **Prescribing and the pharmacy on the list.** Every clinical role holds both, and the others may not
   read what they act on.
 

@@ -805,7 +805,7 @@ export const patient: Strings['patient'] = {
   mergeTitle: 'Merge records',
   mergeInto: 'Keep this record as the primary one',
   mergeExplain:
-    'The secondary record will not be deleted: it will be linked to the primary record and kept. The merge cannot be undone from the application.',
+    'The secondary record will not be deleted: it will be linked to the primary record and kept. The allergies, history and directives written on its form are added to those of the primary record: read them again afterwards. The merge cannot be undone from the application.',
   mergedBadge: 'Merged',
   mergeErrorSelf: 'Cannot merge a record with itself.',
   mergeErrorPrimaryMissing: 'The primary record is missing or already archived.',

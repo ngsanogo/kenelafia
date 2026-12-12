@@ -458,7 +458,7 @@ describe('what an exception may grant', () => {
       Physician: ['data:export', 'patient:merge', 'research:read'],
       Nurse: ['billing:manage', 'data:export', 'patient:merge', 'research:read'],
       Midwife: ['billing:manage', 'data:export', 'patient:merge', 'research:read'],
-      MedicalSecretary: ['patient:merge'],
+      MedicalSecretary: [],
       Cashier: [],
       DataEngineer: [],
       TechnicalSupport: [],
@@ -491,7 +491,7 @@ describe('what an exception may grant', () => {
     expect(
       canWithOverrides(
         'Cashier',
-        { grant: ['patient:write', 'patient:merge'], revoke: [] },
+        { grant: ['clinical:write', 'patient:merge'], revoke: [] },
         'patient:merge',
       ),
     ).toBe(false)

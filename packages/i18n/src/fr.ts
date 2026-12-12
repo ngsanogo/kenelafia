@@ -879,7 +879,7 @@ export const fr = {
     mergeTitle: 'Fusionner les dossiers',
     mergeInto: 'Conserver ce dossier comme principal',
     mergeExplain:
-      'Le dossier secondaire ne sera pas supprimé : il sera relié au dossier principal et conservé. La fusion n’est pas annulable depuis l’application.',
+      'Le dossier secondaire ne sera pas supprimé : il sera relié au dossier principal et conservé. Les allergies, antécédents et directives écrits sur sa fiche s’ajoutent à ceux du dossier principal : relisez-les ensuite. La fusion n’est pas annulable depuis l’application.',
     mergedBadge: 'Fusionné',
     mergeErrorSelf: 'Impossible de fusionner un dossier avec lui-même.',
     mergeErrorPrimaryMissing: 'Le dossier principal est introuvable ou déjà archivé.',
