@@ -60,6 +60,7 @@ export const common: Strings['common'] = {
   required: 'Required field',
   retry: 'Try again',
   yes: 'Yes',
+  no: 'No',
   add: 'Add',
   edit: 'Edit',
   clear: 'Clear',
@@ -806,6 +807,13 @@ export const patient: Strings['patient'] = {
   mergeInto: 'Keep this record as the primary one',
   mergeExplain:
     'The secondary record will not be deleted: it will be linked to the primary record and kept. The allergies, history and directives written on its form are added to those of the primary record: read them again afterwards. The merge cannot be undone from the application.',
+  mergeConfirmTitle: 'Merge these two records?',
+  mergeConfirmMessage:
+    '{duplicate} will be linked to {survivor}, which stays the primary record. The merge cannot be undone from the application.',
+  mergeConfirmAction: 'Merge',
+  mergeDisagreement:
+    'The two forms contradict each other. Check that this is the same person. The primary record keeps what it says:',
+  mergeDisagreementLine: '{field}: {kept}. The other form says: {other}.',
   mergedBadge: 'Merged',
   mergeErrorSelf: 'Cannot merge a record with itself.',
   mergeErrorPrimaryMissing: 'The primary record is missing or already archived.',

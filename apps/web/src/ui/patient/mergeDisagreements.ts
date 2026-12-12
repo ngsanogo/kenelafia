@@ -1,0 +1,46 @@
+import { S, fmt } from '@/i18n'
+import type { Patient } from '@kenelafia/domain/entities'
+import { birthDateLabel, genderLabel, rhesusLabel } from './patientLabels'
+
+/** « 76 00 11 22 » and « 76001122 » are one number. */
+const bare = (value: string): string => value.replace(/[\s.-]/g, '')
+
+export interface MergeDisagreement {
+  field: string
+  /** What the surviving form says, and keeps. */
+  kept: string
+  /** What the duplicate's form says, and no screen will show after the merge. */
+  other: string
+}
+
+/** A value the form states; `unknown` is the sentinel for a question left open. */
+const stated = <T extends string>(value: T | undefined): T | undefined =>
+  value && value !== 'unknown' ? value : undefined
+
+/**
+ * Where two forms contradict each other on what tells one person from another, or would be missed.
+ * A merge keeps the survivor's answer and cannot be undone: whoever merges reads these first.
+ * A question only one of the two answers is no contradiction, death excepted: nothing carries it over.
+ */
+export function mergeDisagreements(survivor: Patient, duplicate: Patient): MergeDisagreement[] {
+  const said = (p: Patient): [field: string, value: string | undefined][] => {
+    const gender = stated(p.gender)
+    const rhesus = stated(p.rhesus)
+    return [
+      [S.patient.gender, gender && genderLabel(gender)],
+      [S.patient.birthDate, birthDateLabel(p)],
+      [S.patient.deceased, p.deceasedBoolean ? S.common.yes : S.common.no],
+      [S.patient.bloodGroup, stated(p.bloodGroup)],
+      [S.patient.rhesus, rhesus && rhesusLabel(rhesus)],
+      [S.patient.phone, p.phone?.trim() || undefined],
+    ]
+  }
+  const others = said(duplicate)
+  return said(survivor).flatMap(([field, kept], i) => {
+    const other = others[i][1]
+    return kept && other && bare(kept) !== bare(other) ? [{ field, kept, other }] : []
+  })
+}
+
+export const disagreementText = (d: MergeDisagreement): string =>
+  fmt(S.patient.mergeDisagreementLine, { ...d })

@@ -107,6 +107,7 @@ export const fr = {
     required: 'Champ obligatoire',
     retry: 'Réessayer',
     yes: 'Oui',
+    no: 'Non',
     add: 'Ajouter',
     edit: 'Modifier',
     clear: 'Effacer',
@@ -880,6 +881,15 @@ export const fr = {
     mergeInto: 'Conserver ce dossier comme principal',
     mergeExplain:
       'Le dossier secondaire ne sera pas supprimé : il sera relié au dossier principal et conservé. Les allergies, antécédents et directives écrits sur sa fiche s’ajoutent à ceux du dossier principal : relisez-les ensuite. La fusion n’est pas annulable depuis l’application.',
+    mergeConfirmTitle: 'Fusionner ces deux dossiers ?',
+    // {duplicate}, {survivor}: name and record number
+    mergeConfirmMessage:
+      '{duplicate} sera relié à {survivor}, qui reste le dossier principal. La fusion n’est pas annulable depuis l’application.',
+    mergeConfirmAction: 'Fusionner',
+    mergeDisagreement:
+      'Les deux fiches se contredisent. Vérifiez qu’il s’agit bien de la même personne. Le dossier principal garde ce qu’il dit :',
+    // {field}: a field of the identity form; {kept}, {other}: what each form says of it
+    mergeDisagreementLine: '{field} : {kept}. L’autre fiche dit : {other}.',
     mergedBadge: 'Fusionné',
     mergeErrorSelf: 'Impossible de fusionner un dossier avec lui-même.',
     mergeErrorPrimaryMissing: 'Le dossier principal est introuvable ou déjà archivé.',

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { GitMerge } from 'lucide-react'
 import { Button, Card } from '@/ui/common/primitives'
+import { useConfirm } from '@/ui/common/ConfirmDialog'
 import { formatPatientName } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
@@ -11,6 +12,7 @@ import type { Patient } from '@kenelafia/domain/entities'
 import { mergePatients } from '@/repo/patients'
 import { PatientMergeError } from '@kenelafia/domain/errors'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { disagreementText, mergeDisagreements } from './mergeDisagreements'
 
 function mergeErrorMessage(e: unknown): string {
   if (e instanceof PatientMergeError) {
@@ -34,7 +36,35 @@ function mergeErrorMessage(e: unknown): string {
   return userFacingError(e, S.patient.mergeErrorGeneric)
 }
 
-/** Non-destructive record merge. */
+const nameAndNumber = (p: Patient): string =>
+  `${formatPatientName(p)} (${formatDisplayReadableId(p.readableId, p.provisionalIdentity)})`
+
+/** What the merge does, to whom, and where the two forms contradict each other. */
+function MergeQuestion({ survivor, duplicate }: { survivor: Patient; duplicate: Patient }) {
+  const disagreements = mergeDisagreements(survivor, duplicate)
+  return (
+    <div className="flex flex-col gap-4">
+      <p>
+        {fmt(S.patient.mergeConfirmMessage, {
+          duplicate: nameAndNumber(duplicate),
+          survivor: nameAndNumber(survivor),
+        })}
+      </p>
+      {disagreements.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="font-semibold text-alert">{S.patient.mergeDisagreement}</p>
+          <ul className="flex list-disc flex-col gap-1 pl-4">
+            {disagreements.map((d) => (
+              <li key={d.field}>{disagreementText(d)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** Merges a likely duplicate into the record on screen. Nothing undoes it: the person is asked first. */
 export function MergePatientPanel({
   rt,
   session,
@@ -48,6 +78,7 @@ export function MergePatientPanel({
   onMerged: () => void
   className?: string
 }) {
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,6 +104,21 @@ export function MergePatientPanel({
     setBusy(true)
     setError(null)
     try {
+      // Read again, whole: the question must say what the two forms hold now.
+      const [kept, absorbed] = await Promise.all([
+        rt.repos.patients.get(survivorId),
+        rt.repos.patients.get(duplicateId),
+      ])
+      if (kept && absorbed) {
+        const agreed = await confirm({
+          title: S.patient.mergeConfirmTitle,
+          message: <MergeQuestion survivor={kept} duplicate={absorbed} />,
+          confirmLabel: S.patient.mergeConfirmAction,
+          danger: true,
+        })
+        if (!agreed) return
+      }
+      // A record gone meanwhile is refused below, under its own name.
       const merged = await mergePatients(rt.db, rt.repos, survivorId, duplicateId, session.ctx, {
         actor: {
           siteId: session.ctx.siteId,
@@ -91,6 +137,8 @@ export function MergePatientPanel({
       onMerged()
     } catch (e) {
       setError(mergeErrorMessage(e))
+    } finally {
+      // Also after a merge: the same chart may have a second duplicate to absorb.
       setBusy(false)
     }
   }
