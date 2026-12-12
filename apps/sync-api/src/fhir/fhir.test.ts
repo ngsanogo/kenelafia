@@ -305,6 +305,46 @@ async function revisedPrescription(f: Facility) {
   return { patientId, original, revision }
 }
 
+/** What a merge leaves: the duplicate deleted and pointing at its survivor, its rows where they were. */
+async function mergeInto(siteId: string, duplicateId: string, survivorId: string): Promise<void> {
+  const stored = encryptPayload(KEYRING, siteId, {
+    id: duplicateId,
+    kind: 'Patient',
+    siteId,
+    version: 2,
+    updatedAt: UPDATED_AT,
+    updatedAtHlc: '0000000400:0000:dev',
+    deletedAt: UPDATED_AT,
+    mergedInto: survivorId,
+  })
+  await pool.query(
+    `UPDATE entities SET payload = $3, version = 2, deleted_at = $4
+      WHERE site_id = $1 AND id = $2::uuid AND entity_type = 'Patient'`,
+    [siteId, duplicateId, JSON.stringify(stored), UPDATED_AT],
+  )
+}
+
+/** A record that absorbed two duplicates, one through the other, each with an allergy of its own. */
+async function mergedChart() {
+  const f = await facility()
+  const [survivor, middle, first, stranger] = [
+    await patient(f.siteId, 'Survivor'),
+    await patient(f.siteId, 'Middle'),
+    await patient(f.siteId, 'First'),
+    await patient(f.siteId, 'Stranger'),
+  ]
+  const allergies = {
+    survivor: await allergy(f, survivor, 'Latex'),
+    middle: await allergy(f, middle, 'Aspirin'),
+    first: await allergy(f, first, 'Penicillin'),
+    stranger: await allergy(f, stranger, 'Iodine'),
+  }
+  await mergeInto(f.siteId, first, middle)
+  await mergeInto(f.siteId, middle, survivor)
+  const whole = [allergies.survivor, allergies.middle, allergies.first].sort()
+  return { ...f, survivor, middle, first, stranger, allergies, whole }
+}
+
 const headers = (f: Facility, extra: Record<string, string> = {}) =>
   syncAuthHeaders(f.reader.token, f.reader.personSession, extra)
 
@@ -870,6 +910,87 @@ describe('FHIR R4 read API', () => {
   })
 
   // Projection must mark the superseded order stopped, or a receiver holds two running orders.
+  describe('a record that absorbed a duplicate', () => {
+    it("searches with the duplicates' rows, under the surviving patient", async () => {
+      const chart = await mergedChart()
+
+      const { res, rows } = await journalOf(chart, () =>
+        postSearch(chart, 'AllergyIntolerance', `patient=Patient/${chart.survivor}`),
+      )
+
+      const bundle = (await res.json()) as Bundle
+      expect(res.status).toBe(200)
+      expect(bundle.total).toBe(3)
+      expect(entryIds(bundle).sort()).toEqual(chart.whole)
+      expect(bundle.entry.map((e) => e.resource.patient)).toEqual(
+        Array(3).fill(expect.objectContaining({ reference: `Patient/${chart.survivor}` })),
+      )
+      expect(rows.map((r) => r.target_id)).toEqual([chart.survivor])
+    })
+
+    it('reads a row noted on the duplicate under the surviving patient, and journals that patient', async () => {
+      const chart = await mergedChart()
+
+      const { res, rows } = await journalOf(chart, () =>
+        read(chart, `/AllergyIntolerance/${chart.allergies.first}`),
+      )
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ patient: { reference: `Patient/${chart.survivor}` } })
+      expect(rows.map((r) => r.target_id)).toEqual([chart.survivor])
+    })
+
+    it('answers 404 to a search that names the duplicate', async () => {
+      const chart = await mergedChart()
+      const res = await postSearch(chart, 'AllergyIntolerance', `patient=Patient/${chart.first}`)
+      expect(res.status).toBe(404)
+    })
+
+    it("exports the patient with the duplicates' rows, and not another patient's", async () => {
+      const chart = await mergedChart()
+
+      const { res, rows } = await journalOf(chart, () =>
+        postExport(chart, '/Patient/$export', [patientParameter(chart.survivor)]),
+      )
+
+      const exported = ndjson(await res.text())
+      expect(exported.map((r) => r.id).sort()).toEqual([chart.survivor, ...chart.whole].sort())
+      expect(rows.map((r) => r.target_id)).toEqual([chart.survivor])
+    })
+
+    it('exports the whole site with no row left under a patient the file does not carry', async () => {
+      const chart = await mergedChart()
+
+      const { res, rows } = await journalOf(chart, () => read(chart, '/$export'))
+
+      const exported = ndjson(await res.text())
+      const patients = exported.filter((r) => r.resourceType === 'Patient').map((r) => r.id)
+      const named = exported
+        .filter((r) => r.resourceType === 'AllergyIntolerance')
+        .map((r) => (r.patient as { reference: string }).reference.replace('Patient/', ''))
+      expect(patients.sort()).toEqual([chart.survivor, chart.stranger].sort())
+      expect(named).toHaveLength(4)
+      expect([...new Set(named)].sort()).toEqual(patients)
+      expect(rows.map((r) => r.target_id).sort()).toEqual(patients)
+    })
+
+    it('refuses the search when a deleted record no longer decrypts, instead of answering short', async () => {
+      const chart = await mergedChart()
+      await pool.query(
+        `UPDATE entities SET payload = jsonb_build_object('enc', 'unreadable')
+          WHERE site_id = $1 AND id = $2::uuid`,
+        [chart.siteId, chart.first],
+      )
+
+      const { res, rows } = await journalOf(chart, () =>
+        postSearch(chart, 'AllergyIntolerance', `patient=Patient/${chart.survivor}`),
+      )
+
+      expect(res.status).toBe(500)
+      expect(rows).toEqual([])
+    })
+  })
+
   describe('a prescription a revision replaced', () => {
     it('reads as stopped', async () => {
       const f = await facility()

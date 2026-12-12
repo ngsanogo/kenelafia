@@ -12,6 +12,7 @@ import {
   projectEntityToFhir,
   type FhirProjectionContext,
 } from './projectors.js'
+import { mergeRootOf, readMergeParents } from '../rights/record.js'
 import { subjectIdOf } from '../sites/entityPurge.js'
 import { loadSensitiveEncounterIds, withholdsSensitiveContent } from '../sync/sensitiveAccess.js'
 import {
@@ -120,13 +121,49 @@ function requireKeyrings(): Keyrings {
   return { payload: requirePayloadKeyring(), identity: requireIdentityKeyring() }
 }
 
+/** What one response reads with: the keys, and which records the facility has merged. */
+interface Reader extends Keyrings {
+  /** The record a patient id stands for: itself, or the one that absorbed it. */
+  survivorOf: (patientId: string) => string
+  /** Every id the rows of these patients may carry: their own and those of absorbed duplicates. */
+  withDuplicates: (patientIds: readonly string[]) => string[]
+}
+
+/**
+ * A merge deletes the duplicate and moves none of its rows. Read by one id only, a search on the
+ * survivor would answer half a history, and half a list of allergies, with nothing to show it.
+ *
+ * A merge that cannot be read stops the response: it would be short without saying so.
+ */
+async function openReader(client: pg.PoolClient, keyrings: Keyrings, siteId: string): Promise<Reader> {
+  const { parentOf, unreadable } = await readMergeParents(client, keyrings.payload, siteId, {
+    tombstonesOnly: true,
+  })
+  if (unreadable > 0) {
+    throw new Error(`FHIR read refused: ${unreadable} deleted Patient row(s) do not decrypt`)
+  }
+  const survivorOf = mergeRootOf(parentOf)
+  return {
+    ...keyrings,
+    survivorOf,
+    withDuplicates: (patientIds) => {
+      const asked = new Set(patientIds)
+      return [
+        ...asked,
+        ...[...parentOf.keys()].filter((id) => !asked.has(id) && asked.has(survivorOf(id))),
+      ]
+    },
+  }
+}
+
 /**
  * Decrypt rows and rejoin Patient identity from the vault in the caller's tenant transaction,
- * so no resource is projected from a stub that lost its name. Every FHIR decrypt goes through here.
+ * so no resource is projected from a stub that lost its name, and name the surviving record on the
+ * rows of a merged duplicate. Every FHIR decrypt goes through here.
  */
 async function readRows(
   client: pg.PoolClient,
-  keyrings: Keyrings,
+  reader: Reader,
   siteId: string,
   raws: readonly RawRow[],
 ): Promise<StoredRow[]> {
@@ -137,11 +174,17 @@ async function readRows(
       id: row.id,
       kind: row.entity_type,
       hlc: row.updated_at_hlc,
-      payload: decryptPayload(keyrings.payload, siteId, row.payload),
+      payload: decryptPayload(reader.payload, siteId, row.payload),
     })),
-    keyrings.identity,
+    reader.identity,
   )
-  return rows.map((row) => ({ ...row, payload: stripEnc(row.payload) }))
+  return rows.map((row) => {
+    const payload = stripEnc(row.payload)
+    const { patientId } = payload
+    return typeof patientId === 'string'
+      ? { ...row, payload: { ...payload, patientId: reader.survivorOf(patientId) } }
+      : { ...row, payload }
+  })
 }
 
 function supersededIn(rows: readonly StoredRow[]): Set<string> {
@@ -157,7 +200,7 @@ function supersededIn(rows: readonly StoredRow[]): Set<string> {
 /** Site-wide superseded prescription ids (whole-site export must know them before keyset order). */
 async function siteSupersededPrescriptions(
   client: pg.PoolClient,
-  keyrings: Keyrings,
+  reader: Reader,
   siteId: string,
 ): Promise<Set<string>> {
   const out = new Set<string>()
@@ -174,7 +217,7 @@ async function siteSupersededPrescriptions(
       )
     ).rows
     if (page.length === 0) return out
-    for (const id of supersededIn(await readRows(client, keyrings, siteId, page))) out.add(id)
+    for (const id of supersededIn(await readRows(client, reader, siteId, page))) out.add(id)
     const last = page[page.length - 1]
     after = { hlc: last.updated_at_hlc, id: last.id }
   }
@@ -182,21 +225,22 @@ async function siteSupersededPrescriptions(
 
 async function projectionContextFor(
   client: pg.PoolClient,
-  keyrings: Keyrings,
+  reader: Reader,
   siteId: string,
   patientIds: readonly string[],
 ): Promise<FhirProjectionContext> {
-  const rows = await patientRows(client, keyrings, siteId, patientIds, ['Prescription'])
+  const rows = await patientRows(client, reader, siteId, patientIds, ['Prescription'])
   return { supersededPrescriptionIds: supersededIn(rows) }
 }
 
 /**
- * Live rows of `kinds` for `patientIds`, decrypted, in export order (kind, HLC, id).
+ * Live rows of `kinds` for `patientIds`, merged duplicates included, decrypted, in export order
+ * (kind, HLC, id).
  * Patients by PK; compartment via `subject_id` (set on every write from `patientId`, `sync/apply.ts`).
  */
 async function patientRows(
   client: pg.PoolClient,
-  keyrings: Keyrings,
+  reader: Reader,
   siteId: string,
   patientIds: readonly string[],
   kinds: readonly EntityKind[],
@@ -209,7 +253,7 @@ async function patientRows(
           AND deleted_at IS NULL AND purged_at IS NULL`,
       [siteId, patientIds],
     )
-    out.push(...(await readRows(client, keyrings, siteId, rows)))
+    out.push(...(await readRows(client, reader, siteId, rows)))
   }
   const compartment = kinds.filter((kind) => kind !== 'Patient')
   if (compartment.length > 0) {
@@ -217,9 +261,9 @@ async function patientRows(
       `SELECT id, entity_type, updated_at_hlc, payload FROM entities
         WHERE site_id = $1 AND entity_type = ANY($2::text[]) AND subject_id = ANY($3::text[])
           AND deleted_at IS NULL AND purged_at IS NULL`,
-      [siteId, compartment, patientIds],
+      [siteId, compartment, reader.withDuplicates(patientIds)],
     )
-    out.push(...(await readRows(client, keyrings, siteId, rows)))
+    out.push(...(await readRows(client, reader, siteId, rows)))
   }
   // Byte order matching PostgreSQL on these columns — not locale collation.
   const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -276,6 +320,7 @@ export async function readFhirResourceAudited(
   if (!source) return null
   const keyrings = requireKeyrings()
   return withTenant(pool, auth.siteId, async (client) => {
+    const reader = await openReader(client, keyrings, auth.siteId)
     const gate = await sensitiveEncounterGate(client, auth)
     for (const kind of source.kinds) {
       const { rows } = await client.query<RawRow>(
@@ -285,13 +330,13 @@ export async function readFhirResourceAudited(
         [auth.siteId, kind, source.entityId],
       )
       if (!rows[0]) continue
-      const [row] = await readRows(client, keyrings, auth.siteId, rows)
+      const [row] = await readRows(client, reader, auth.siteId, rows)
       if (hiddenAsSensitive(row, gate)) continue
       // No patient subject → cannot journal → does not leave.
       const patientId = subjectIdOf(kind, row.id, row.payload)
       const ctx =
         kind === 'Prescription' && patientId
-          ? await projectionContextFor(client, keyrings, auth.siteId, [patientId])
+          ? await projectionContextFor(client, reader, auth.siteId, [patientId])
           : {}
       const found = projectEntityToFhir(kind, row.payload, ctx).find(
         (r) => r.resourceType === resourceType && r.id === resourceId,
@@ -321,11 +366,12 @@ export async function searchFhirByPatientAudited(
 ): Promise<FhirSearchResult> {
   const keyrings = requireKeyrings()
   return withTenant(pool, auth.siteId, async (client) => {
+    const reader = await openReader(client, keyrings, auth.siteId)
     if (resourceType !== 'Patient' && !(await livePatientsExist(client, auth.siteId, [patientId]))) {
       return { status: 'patient-not-found' }
     }
     const loaded = isUuidV4(patientId)
-      ? await patientRows(client, keyrings, auth.siteId, [patientId], FHIR_SOURCE_KINDS[resourceType])
+      ? await patientRows(client, reader, auth.siteId, [patientId], FHIR_SOURCE_KINDS[resourceType])
       : []
     const gate = await sensitiveEncounterGate(client, auth)
     const rows = loaded.filter((row) => !hiddenAsSensitive(row, gate))
@@ -421,6 +467,7 @@ export async function bulkExportFhirAudited(
   const wantedTypes = opts.types?.length ? new Set<string>(opts.types) : null
   const patientIds = opts.patientIds?.length ? [...new Set(opts.patientIds)] : null
   return withTenant(pool, auth.siteId, async (client) => {
+    const reader = await openReader(client, keyrings, auth.siteId)
     if (patientIds && !(await livePatientsExist(client, auth.siteId, patientIds))) {
       return { status: 'patient-not-found' }
     }
@@ -456,7 +503,7 @@ export async function bulkExportFhirAudited(
     }
 
     if (patientIds) {
-      const rows = await patientRows(client, keyrings, auth.siteId, patientIds, kinds)
+      const rows = await patientRows(client, reader, auth.siteId, patientIds, kinds)
       ctx = { supersededPrescriptionIds: supersededIn(rows) }
       const order = (kind: EntityKind) => kinds.indexOf(kind)
       const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -471,7 +518,7 @@ export async function bulkExportFhirAudited(
       // Revisions may sort after the order they replace — load every supersedes link first.
       if (kinds.includes('Prescription')) {
         ctx = {
-          supersededPrescriptionIds: await siteSupersededPrescriptions(client, keyrings, auth.siteId),
+          supersededPrescriptionIds: await siteSupersededPrescriptions(client, reader, auth.siteId),
         }
       }
       // Keyset by kind. A LIMIT sized on the page would stop early when rows project to nothing.
@@ -490,7 +537,7 @@ export async function bulkExportFhirAudited(
             )
           ).rows
           if (page.length === 0) break
-          for (const row of await readRows(client, keyrings, auth.siteId, page)) {
+          for (const row of await readRows(client, reader, auth.siteId, page)) {
             if (!take(row)) break walk
           }
           const tail = page[page.length - 1]
