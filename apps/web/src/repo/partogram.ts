@@ -150,6 +150,27 @@ export async function recordPartogramEntry(
   return { delivery, observations }
 }
 
+/**
+ * Takes a recording out of the partogram, every measure of it: it was entered by mistake. The rows
+ * stay under a deletion mark, with who withdrew them. Refuses a completed delivery, like a new one.
+ */
+export async function withdrawPartogramEntry(
+  db: KenelafiaDB,
+  repos: Repositories,
+  input: { deliveryId: string; observationIds: readonly string[] },
+  ctx: WriteContext,
+): Promise<void> {
+  assertPermissionForContext(ctx, 'clinical:write')
+  const delivery = await repos.deliveries.get(input.deliveryId)
+  if (!delivery) throw new EntityNotFoundError('Delivery', input.deliveryId)
+  if (delivery.status === 'completed') throw new PartogramOnClosedDeliveryError(input.deliveryId)
+  // Only what this labour still shows: a measure withdrawn meanwhile elsewhere is already gone.
+  const shown = new Set((await listPartogramObservations(db, repos, delivery)).map((o) => o.id))
+  for (const id of input.observationIds) {
+    if (shown.has(id)) await repos.observations.softDelete(id, 'Entered in error', ctx)
+  }
+}
+
 /** Active partogram observations for a labour, oldest first. Empty when no encounter yet. */
 export async function listPartogramObservations(
   db: KenelafiaDB,

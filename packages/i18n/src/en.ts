@@ -3804,6 +3804,11 @@ export const delivery: Strings['delivery'] = {
   partogramColElapsed: 'Since onset',
   partogramLaborElapsed: 'Labour duration: {duration}',
   partogramReadOnly: 'Labour is closed — view only.',
+  partogramWithdraw: 'Remove',
+  partogramWithdrawFor: 'Remove the measurement at {time}',
+  partogramWithdrawConfirm:
+    'Was this measurement entered by mistake? It leaves the partogram: {time}, {values}.',
+  partogramWithdrawn: 'Measurement removed.',
 }
 
 export const history: Strings['history'] = {

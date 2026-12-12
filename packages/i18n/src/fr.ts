@@ -3828,6 +3828,11 @@ export const fr = {
     partogramColElapsed: 'Depuis le début',
     partogramLaborElapsed: 'Durée du travail : {duration}',
     partogramReadOnly: 'Le travail est clos — consultation seule.',
+    partogramWithdraw: 'Retirer',
+    partogramWithdrawFor: 'Retirer la mesure de {time}',
+    partogramWithdrawConfirm:
+      'Cette mesure a été saisie par erreur ? Elle quitte le partogramme : {time}, {values}.',
+    partogramWithdrawn: 'Mesure retirée.',
   },
 
   growth: {

@@ -15,9 +15,10 @@ import {
   groupPartogramEntries,
   listPartogramObservations,
   recordPartogramEntry,
+  withdrawPartogramEntry,
 } from './partogram'
 import { LABOR_ENCOUNTER_TYPE } from './clinical'
-import { saveObservation } from './clinical'
+import { recordObservation, saveObservation } from './clinical'
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -125,6 +126,53 @@ describe('partogram repository', () => {
     const opened = (await repos.deliveries.get(labor.id))!
     const rows = groupPartogramEntries(await listPartogramObservations(db, repos, opened))
     expect(rows.map((r) => r.byCode['dilatation-cervicale'].value).sort()).toEqual([4, 6])
+  })
+
+  it('withdraws one recording, whole, and keeps its rows under a deletion mark', async () => {
+    const labor = await openLabor(db, repos, { patientId }, ctx)
+    const at = (effectiveDateTime: string, dilation: number) =>
+      recordPartogramEntry(
+        db,
+        repos,
+        {
+          deliveryId: labor.id,
+          effectiveDateTime,
+          values: [
+            { conceptCode: 'dilatation-cervicale', value: dilation },
+            { conceptCode: 'rythme-cardiaque-foetal', value: 140 },
+          ],
+        },
+        ctx,
+      )
+    const { delivery } = await at('2026-07-04T10:00:00', 4)
+    const wrong = (await at('2026-07-04T11:00:00', 9)).observations.map((o) => o.id)
+    const elsewhere = await recordObservation(
+      db,
+      repos,
+      {
+        encounterId: delivery.encounterId!,
+        patientId,
+        conceptCode: 'poids',
+        value: 70,
+        effectiveDateTime: '2026-07-04T11:00:00',
+      },
+      ctx,
+    )
+
+    const input = { deliveryId: labor.id, observationIds: [...wrong, elsewhere.id] }
+    await withdrawPartogramEntry(db, repos, input, ctx)
+    await withdrawPartogramEntry(db, repos, input, ctx)
+
+    expect((await listPartogramObservations(db, repos, delivery)).map((o) => o.value)).toEqual([4, 140])
+    for (const id of wrong)
+      expect((await repos.observations.getIncludingDeleted(id))?.deletedAt).toBeTruthy()
+    // Only what the partogram shows is withdrawn from it.
+    expect(await repos.observations.get(elsewhere.id)).toBeTruthy()
+
+    await completeDelivery(db, repos, labor.id, { births: [{ order: 1, outcome: 'live-birth' }] }, ctx)
+    await expect(withdrawPartogramEntry(db, repos, input, ctx)).rejects.toBeInstanceOf(
+      PartogramOnClosedDeliveryError,
+    )
   })
 
   it('refuses an empty entry and a non-partogram concept', async () => {
