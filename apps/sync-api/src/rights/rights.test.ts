@@ -497,6 +497,42 @@ describe('data-subject requests', () => {
       expect(honoured?.closedAt).not.toBeNull()
     })
 
+    it('asks for the whole file when the establishment keeps the person under two records', async () => {
+      const person = await register('Two Records')
+      const first = await patient('CSK-R00081')
+      const second = await patient('CSK-R00082')
+      const duplicate = await patient('CSK-R00083')
+      for (const patientId of [first, second, duplicate]) {
+        expect((await linkPatient(pool, siteId, { login: person.login, patientId }, STAFF)).ok).toBe(
+          true,
+        )
+      }
+      // Merged into the second since it was linked: one person, one request.
+      const merged = { id: duplicate, version: 2, readableId: 'CSK-R00083', mergedInto: second }
+      await pool.query(
+        `UPDATE entities SET payload = $3, deleted_at = now() WHERE site_id = $1 AND id = $2`,
+        [siteId, duplicate, JSON.stringify(encryptPayload(KEYRING, siteId, merged))],
+      )
+      const file = () =>
+        app().request('/api/v1/ecosystem/requests', {
+          method: 'POST',
+          headers: personHeaders(person.session),
+          body: JSON.stringify({ kind: 'erasure', siteId }),
+        })
+      const filed = async () =>
+        (
+          await pool.query<{ patient_id: string }>(
+            `SELECT patient_id::text AS patient_id FROM subject_requests WHERE ecosystem_account_id = $1`,
+            [person.id],
+          )
+        ).rows.map((row) => row.patient_id)
+
+      expect((await file()).status).toBe(201)
+      expect((await filed()).sort()).toEqual([first, second].sort())
+      expect((await file()).status).toBe(200)
+      expect(await filed()).toHaveLength(2)
+    })
+
     it('cannot file with an establishment that does not know them', async () => {
       const person = await register('Stranger')
       for (const [kind, site] of [
