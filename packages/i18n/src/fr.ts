@@ -4390,6 +4390,9 @@ export const fr = {
     identifierIllegalCharacter: 'Ce numéro contient un caractère interdit.',
     // Names the expected shape: an operator who is refused has to know what to correct.
     identifierNinaShape: 'Un NINA compte 14 chiffres suivis d’une lettre.',
+    dateRequired: 'Indiquez la date.',
+    dateIncomplete: 'Complétez la date : le jour, le mois et l’année.',
+    dateTooLate: 'Cette date ne peut pas dépasser le {date}.',
   },
   privacy: {
     title: 'Informations sur vos données',

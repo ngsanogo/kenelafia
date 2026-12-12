@@ -10,13 +10,12 @@ import {
   SELLABLE_MODULE_IDS,
   usernameProblem,
 } from '@kenelafia/api-contract'
-import { Alert, Button, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
+import { DateField, Alert, Button, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
 import { TimeZoneSelect, deviceTimeZone } from '@/ui/common/TimeZoneSelect'
 import { S, fmt } from '@/i18n'
 import { PlatformHttpError, createPlatformSite } from '@/api/platform'
 import { passwordProblem } from '@/auth/passwordPolicy'
 import { addCalendarDays, todayLocalIso } from '@/core/clock'
-import { DateInput } from '@/ui/settings/DateInput'
 import { ConsolePage } from './ConsolePage'
 import { EntitlementChecks } from './siteEntitlements'
 import { CurrencySelect } from './CurrencySelect'
@@ -202,12 +201,12 @@ export function CreateSiteForm({
             ))}
           </NativeSelect>
           <div className="grid gap-4 sm:grid-cols-2">
-            <DateInput
+            <DateField
               label={S.platform.create.trialEndsOn}
               value={trialEndsOn}
               onChange={setTrialEndsOn}
             />
-            <DateInput label={S.platform.create.paidUntil} value={paidUntil} onChange={setPaidUntil} />
+            <DateField label={S.platform.create.paidUntil} value={paidUntil} onChange={setPaidUntil} />
           </div>
           <Field
             label={S.platform.create.smsCredit}

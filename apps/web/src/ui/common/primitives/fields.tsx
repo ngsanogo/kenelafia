@@ -6,7 +6,8 @@ import {
   type SelectHTMLAttributes,
 } from 'react'
 import { AlertTriangle, ChevronDown, Eye, EyeOff } from 'lucide-react'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
+import { formatRecordedDate, typedDayInWords } from '@/ui/agenda/agendaFormat'
 import { useTypedNumber, type TypedNumberOptions } from '../useTypedNumber'
 import {
   Button as RACButton,
@@ -21,6 +22,7 @@ import {
   TextField as RACTextField,
   type TextFieldProps as RACTextFieldProps,
   Text,
+  type ValidationResult,
 } from 'react-aria-components'
 
 /** Visible required-field marker (decorative `*` + text read by screen readers). */
@@ -53,9 +55,6 @@ export const FIELD_CLASS =
  */
 export const FIELD_CLASS_COMPACT =
   'min-h-10 w-full rounded-t-md border-0 border-b border-edge bg-fill px-3 py-2 text-sm text-ink transition-colors placeholder:text-muted hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-50 user-invalid:border-alert data-[invalid]:border-alert aria-[invalid=true]:border-alert'
-
-/** Native date inputs: same well as `FIELD_CLASS`, tabular figures for YYYY-MM-DD. */
-export const FIELD_DATE_CLASS = `${FIELD_CLASS} tabular-nums`
 
 /** A control inside a field group (a password with its toggle, a measure with its unit). */
 export const FIELD_INNER_CLASS =
@@ -167,14 +166,89 @@ export function NativeSelect({
 }
 
 /** The line under a field when its value is refused: an icon and a sentence that says what to do. */
-function FieldErrorLine({ children }: { children?: ReactNode }) {
+function FieldErrorLine({
+  children,
+  refusal,
+}: {
+  children?: ReactNode
+  /** Our words for what the browser refuses; without them it speaks, in its own language. */
+  refusal?: (details: ValidationResult['validationDetails']) => string | undefined
+}) {
   return (
     <FieldError className="flex items-start gap-1 text-sm text-alert">
-      <span className="flex h-5 shrink-0 items-center">
-        <AlertTriangle size={16} aria-hidden />
-      </span>
-      <span>{children}</span>
+      {({ validationDetails, validationErrors }) => (
+        <>
+          <span className="flex h-5 shrink-0 items-center">
+            <AlertTriangle size={16} aria-hidden />
+          </span>
+          <span>{children ?? refusal?.(validationDetails) ?? validationErrors.join(' ')}</span>
+        </>
+      )}
     </FieldError>
+  )
+}
+
+/**
+ * Labelled day (or day and time). The browser's own field, so a tablet shows its picker, with two
+ * things it does not give: the day in words under it, because the browser reads `04/12` in the order
+ * of its own language, and a refusal in the language of the product.
+ */
+export function DateField({
+  label,
+  value,
+  onChange,
+  withTime = false,
+  max,
+  description,
+  errorMessage,
+  ...props
+}: Omit<RACTextFieldProps, 'value' | 'defaultValue' | 'onChange' | 'type' | 'children' | 'className'> & {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  withTime?: boolean
+  /** Last day allowed, `YYYY-MM-DD`. */
+  max?: string
+  description?: string
+  errorMessage?: string
+}) {
+  const inWords = typedDayInWords(value)
+  // Our own id: React Aria ties a description to the field only if it was there from the start.
+  const hintId = useId()
+  const hasHint = Boolean(inWords || description)
+  return (
+    <RACTextField
+      {...props}
+      aria-describedby={hasHint ? hintId : undefined}
+      type={withTime ? 'datetime-local' : 'date'}
+      value={value}
+      onChange={onChange}
+      isInvalid={props.isInvalid ?? (errorMessage ? true : undefined)}
+      className="flex flex-col gap-1"
+    >
+      <Label className={FIELD_LABEL_CLASS}>
+        {label}
+        {props.isRequired ? <RequiredMark /> : null}
+      </Label>
+      <Input max={max} className={`${FIELD_CLASS} tabular-nums`} />
+      {hasHint ? (
+        <div id={hintId} className="flex flex-col text-sm text-muted">
+          {inWords ? <span>{inWords}</span> : null}
+          {description ? <span>{description}</span> : null}
+        </div>
+      ) : null}
+      <FieldErrorLine
+        refusal={(details) => {
+          if (details.badInput) return S.validation.dateIncomplete
+          if (details.valueMissing) return S.validation.dateRequired
+          if (details.rangeOverflow && max)
+            return fmt(S.validation.dateTooLate, { date: formatRecordedDate(max) })
+          return undefined
+        }}
+      >
+        {errorMessage}
+      </FieldErrorLine>
+    </RACTextField>
   )
 }
 
@@ -195,7 +269,6 @@ export function Field({
   inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal'
   autoComplete?: string
   placeholder?: string
-  max?: string
 }) {
   const [passwordVisible, setPasswordVisible] = useState(false)
   const isPassword = type === 'password'

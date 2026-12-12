@@ -1,6 +1,14 @@
 import { useCallback, useState } from 'react'
 import { ClipboardList, Search } from 'lucide-react'
-import { Button, Card, EmptyState, Field, ModalShell, NativeSelect } from '@/ui/common/primitives'
+import {
+  Button,
+  Card,
+  EmptyState,
+  DateField,
+  Field,
+  ModalShell,
+  NativeSelect,
+} from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { useLoadEffect } from '@/ui/common/useLoadEffect'
 import { useLoadable } from '@/ui/common/useLoadable'
@@ -432,12 +440,7 @@ function AddToWaitlistModal({
               </option>
             ))}
           </NativeSelect>
-          <Field
-            label={S.waitlist.desiredFrom}
-            value={desiredFrom}
-            onChange={setDesiredFrom}
-            type="date"
-          />
+          <DateField label={S.waitlist.desiredFrom} value={desiredFrom} onChange={setDesiredFrom} />
           <Field label={S.waitlist.note} value={note} onChange={setNote} />
           {error ? (
             <p className="text-sm text-alert" role="alert">

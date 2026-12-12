@@ -4266,6 +4266,9 @@ export const validation: Strings['validation'] = {
   identifierIllegalCharacter: 'That number contains a forbidden character.',
   // Names the expected shape: an operator who is refused has to know what to correct.
   identifierNinaShape: 'A NINA is 14 digits followed by one letter.',
+  dateRequired: 'Enter the date.',
+  dateIncomplete: 'Complete the date: day, month and year.',
+  dateTooLate: 'This date cannot be after {date}.',
 }
 
 export const agendaSetup: Strings['agendaSetup'] = {

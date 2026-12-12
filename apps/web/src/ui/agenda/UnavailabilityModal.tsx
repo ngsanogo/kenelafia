@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { addMinutes, type StaffBooking } from '@kenelafia/api-contract'
-import { Alert, Button, Field, ModalShell, NativeSelect } from '@/ui/common/primitives'
+import { Alert, Button, DateField, Field, ModalShell, NativeSelect } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -255,11 +255,10 @@ export function UnavailabilityModal({
         >
           <p className="text-sm font-medium text-ink">{S.unavailability.declare}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field
+            <DateField
               label={S.unavailability.startDate}
               value={startDate}
               onChange={setStartDate}
-              type="date"
               isRequired
             />
             <Field
@@ -269,11 +268,10 @@ export function UnavailabilityModal({
               type="time"
               isRequired
             />
-            <Field
+            <DateField
               label={S.unavailability.endDate}
               value={endDate}
               onChange={setEndDate}
-              type="date"
               isRequired
             />
             <Field

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Field, NumberInput } from '@/ui/common/primitives'
+import { Button, DateField, Field, NumberInput } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
 import type { WriteContext } from '@/repo/repository'
@@ -63,7 +63,7 @@ export function ReceiveForm({
           onChange={setBatch}
           placeholder={S.pharmacy.batchPlaceholder}
         />
-        <Field label={S.pharmacy.expiryDate} type="date" value={expiry} onChange={setExpiry} />
+        <DateField label={S.pharmacy.expiryDate} value={expiry} onChange={setExpiry} />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" isDisabled={busy}>

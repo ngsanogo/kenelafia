@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
-import { Alert, Button, Field } from '@/ui/common/primitives'
+import { Alert, Button, DateField } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -120,13 +120,13 @@ export function StartVisit({
           {formDef.title}
         </h2>
         {isCpn ? <RankChoice schedule={schedule} selected={typeCode} onSelect={setTypeCode} /> : null}
-        <Field
+        <DateField
           label={S.encounter.visitDate}
           value={date}
           onChange={setDate}
-          type="date"
           description={ga ? `${S.pregnancy.ga} : ${gestationalAgeLabel(ga.totalDays)}` : undefined}
           max={todayLocalIso()}
+          isRequired
           autoFocus
         />
         {windowWarn ? (

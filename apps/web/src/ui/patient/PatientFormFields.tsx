@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { AreaField, Card, Field, SelectField } from '@/ui/common/primitives'
+import { AreaField, Card, DateField, Field, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
+import { todayLocalIso } from '@/core/clock'
 import type {
   AboGroup,
   AdministrativeGender,
@@ -92,6 +93,7 @@ export function PatientFormAdminFields({
   setDeceased,
   deceasedDate,
   setDeceasedDate,
+  deceasedDateError,
   inactive,
   setInactive,
   identifiersError,
@@ -138,6 +140,7 @@ export function PatientFormAdminFields({
   setDeceased: (v: boolean) => void
   deceasedDate: string
   setDeceasedDate: (v: string) => void
+  deceasedDateError?: string
   inactive: boolean
   setInactive: (v: boolean) => void
   identifiersError?: string
@@ -241,11 +244,13 @@ export function PatientFormAdminFields({
         <Field label={S.patient.adminNotes} value={adminNotes} onChange={setAdminNotes} />
         <CheckField checked={deceased} onChange={setDeceased} label={S.patient.deceased} />
         {deceased ? (
-          <Field
+          <DateField
             label={S.patient.deceasedDate}
             value={deceasedDate}
             onChange={setDeceasedDate}
-            type="date"
+            max={todayLocalIso()}
+            validationBehavior="aria"
+            errorMessage={deceasedDateError}
             autoComplete="off"
           />
         ) : null}

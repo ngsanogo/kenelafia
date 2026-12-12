@@ -13,7 +13,7 @@ import { AlertTriangle } from 'lucide-react'
 import { S, fmt } from '@/i18n'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { useConfirm } from '@/ui/common/ConfirmDialog'
-import { Alert, Button, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
+import { Alert, Button, DateField, Field, NativeSelect, SectionHeading } from '@/ui/common/primitives'
 import { useLoadable } from '@/ui/common/useLoadable'
 import { messageFor } from './accountMessages'
 import { EcosystemRequestError, type EcosystemClient } from './ecosystemClient'
@@ -122,9 +122,8 @@ function ProfileForm({
         onChange={set('given')}
         errorMessage={errorOf('given')}
       />
-      <Field
+      <DateField
         label={S.ecosystem.profileBirthDate}
-        type="date"
         isRequired={!self}
         autoComplete={self ? 'bday' : 'off'}
         value={draft.birthDate}

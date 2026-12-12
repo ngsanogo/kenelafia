@@ -1,6 +1,4 @@
-import { useId } from 'react'
-import { AlertTriangle } from 'lucide-react'
-import { FIELD_DATE_CLASS, NumberInput, SelectField } from '@/ui/common/primitives'
+import { DateField, NumberInput, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import { todayLocalIso } from '@/core/clock'
 import type { BirthDatePrecision } from '@kenelafia/domain/entities'
@@ -75,8 +73,6 @@ export function BirthDateField({
   errorMessage?: string
 }) {
   const set = (patch: Partial<BirthDateDraft>) => onChange({ ...value, ...patch })
-  const dateId = useId()
-  const dateErrorId = useId()
 
   return (
     <div className="flex flex-col gap-4">
@@ -87,29 +83,14 @@ export function BirthDateField({
         onChange={(k) => set({ precision: k as BirthDatePrecision })}
       />
       {value.precision === 'day' && (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={dateId} className="text-sm font-medium text-ink">
-            {S.patient.precisionDay}
-          </label>
-          <input
-            id={dateId}
-            type="date"
-            value={value.date}
-            max={todayLocalIso()}
-            onChange={(e) => set({ date: e.target.value })}
-            aria-invalid={errorMessage ? true : undefined}
-            aria-describedby={errorMessage ? dateErrorId : undefined}
-            className={`${FIELD_DATE_CLASS} ${errorMessage ? 'border-alert' : ''}`}
-          />
-          {errorMessage ? (
-            <p id={dateErrorId} className="flex items-start gap-1 text-sm text-alert">
-              <span className="flex h-5 shrink-0 items-center">
-                <AlertTriangle size={16} aria-hidden />
-              </span>
-              {errorMessage}
-            </p>
-          ) : null}
-        </div>
+        <DateField
+          label={S.patient.precisionDay}
+          value={value.date}
+          max={todayLocalIso()}
+          onChange={(date) => set({ date })}
+          validationBehavior="aria"
+          errorMessage={errorMessage}
+        />
       )}
       {value.precision === 'month' && (
         <div className="flex flex-col gap-4">

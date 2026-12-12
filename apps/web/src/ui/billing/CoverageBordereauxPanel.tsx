@@ -124,13 +124,13 @@ export function CoverageBordereauxPanel({
         </div>
       </header>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <ReportPeriod start={start} end={end} onStart={setStart} onEnd={setEnd} />
-        <Button variant="primary" onPress={() => void compute()} isPending={busy}>
+        <Button className="mt-6" variant="primary" onPress={() => void compute()} isPending={busy}>
           {busy ? S.billing.financialComputing : S.billing.financialCompute}
         </Button>
         {report && report.settlementCount > 0 ? (
-          <Button onPress={exportCsv}>
+          <Button className="mt-6" onPress={exportCsv}>
             <Download size={16} aria-hidden /> {S.billing.bordereauxExportCsv}
           </Button>
         ) : null}

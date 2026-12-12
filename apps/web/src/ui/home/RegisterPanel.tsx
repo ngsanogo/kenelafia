@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, FIELD_DATE_CLASS } from '@/ui/common/primitives'
+import { Button, Card, DateField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -71,26 +71,10 @@ export function RegisterPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleto
   return (
     <>
       <Card title={S.register.title} description={S.register.intro}>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-ink">{S.register.from}</span>
-            <input
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              className={FIELD_DATE_CLASS}
-            />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-ink">{S.register.to}</span>
-            <input
-              type="date"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              className={FIELD_DATE_CLASS}
-            />
-          </label>
-          <Button onPress={() => void generate()} isPending={busy}>
+        <div className="flex flex-wrap items-start gap-3">
+          <DateField label={S.register.from} value={start} onChange={setStart} />
+          <DateField label={S.register.to} value={end} onChange={setEnd} />
+          <Button className="mt-6" onPress={() => void generate()} isPending={busy}>
             {busy ? S.common.loading : S.register.generate}
           </Button>
         </div>

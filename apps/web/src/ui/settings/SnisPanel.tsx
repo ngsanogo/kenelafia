@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, Download } from 'lucide-react'
-import { Button, Card, Table, TD_CLASS, TH_CLASS, TR_CLASS } from '@/ui/common/primitives'
-import { DateInput } from './DateInput'
+import { DateField, Button, Card, Table, TD_CLASS, TH_CLASS, TR_CLASS } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -140,10 +139,10 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
 
   return (
     <Card title={S.snis.title} description={S.snis.hint}>
-      <div className="flex flex-wrap items-end gap-4">
-        <DateInput label={S.snis.from} value={start} onChange={setStart} />
-        <DateInput label={S.snis.to} value={end} onChange={setEnd} />
-        <Button onPress={() => void generate()} isDisabled={busy}>
+      <div className="flex flex-wrap items-start gap-4">
+        <DateField label={S.snis.from} value={start} onChange={setStart} />
+        <DateField label={S.snis.to} value={end} onChange={setEnd} />
+        <Button className="mt-6" onPress={() => void generate()} isDisabled={busy}>
           {busy ? S.snis.computing : S.snis.compute}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Card, Button, Field, NumberInput } from '@/ui/common/primitives'
+import { Card, Button, DateField, Field, NumberInput } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { ModuleScreenProps } from '@/ui/modules/contract'
 import type { WriteContext } from '@/repo/repository'
@@ -80,7 +80,7 @@ export function AddItemForm({
             onChange={setThreshold}
             placeholder={S.pharmacy.reorderPlaceholder}
           />
-          <Field label={S.pharmacy.expiryDate} type="date" value={expiry} onChange={setExpiry} />
+          <DateField label={S.pharmacy.expiryDate} value={expiry} onChange={setExpiry} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" isDisabled={busy || !label.trim()}>

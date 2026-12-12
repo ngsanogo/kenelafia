@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Field } from '@/ui/common/primitives'
+import { DateField, Field } from '@/ui/common/primitives'
 import type { FormItem, WidgetHint } from '@kenelafia/domain/forms'
 import { getConcept } from '@/clinical/registry'
 import type { ConceptDef } from '@/clinical/types'
@@ -144,8 +144,7 @@ function renderControl(
       return <BooleanField label={label} value={value === true} onChange={onChange} error={error} />
     case 'date':
       return (
-        <Field
-          type="date"
+        <DateField
           label={label}
           value={typeof value === 'string' ? value : ''}
           onChange={(v) => onChange(v || undefined)}
