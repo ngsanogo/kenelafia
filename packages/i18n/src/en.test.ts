@@ -64,6 +64,7 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'register.colHb', // Hb — haemoglobin
   'carnet.sectionIdentity', // Identification
   'attachments.title', // Documents
+  'patientSummaryDocument.dose', // dose {n} — a vaccine dose, the same word in both
   'appointment.date', // Date
   'dashboard.colPatient', // Patient — the home register's column header
   'dashboard.colAction', // Action — the home register's (screen-reader) column header

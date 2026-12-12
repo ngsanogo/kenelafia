@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Button } from '@/ui/common/primitives'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import { sessionActor, sessionCan, type Session } from '@/auth/session'
-import { exportPatientFhir } from '@/repo/fhirExport'
+import { exportPatientFhir, type FhirExportContext } from '@/repo/fhirExport'
+import { exportPatientSummary } from '@/repo/patientSummaryExport'
 import { downloadTextFile } from '@/ui/common/download'
 import { nowIso } from '@/core/clock'
 import { logFailure } from '@/telemetry/consoleSafe'
@@ -15,7 +16,8 @@ import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
 
 /**
  * FHIR export (`data:export`): hide without permission; real control stays service-side. Opens the
- * shared export gate, then writes an offline `.fhir.json`.
+ * shared export gate, where the person chooses between the whole record and the International Patient
+ * Summary, then writes an offline `.fhir.json`.
  */
 export function PatientExportButton({
   rt,
@@ -33,13 +35,30 @@ export function PatientExportButton({
   if (!sessionCan(session, 'data:export')) return null
 
   async function doExport() {
-    const facts = [S.exportGate.factRecord.replace('{id}', patient.readableId)]
-    if (!mayDiscloseDiagnosisCodes()) facts.push(S.exportGate.factDxWithheld)
-
     const gate = await confirmExport({
       sensitivity: 'identifying',
       title: S.exportGate.titleIdentifying,
-      facts,
+      facts: [],
+      options: [
+        {
+          id: 'record',
+          label: S.exportGate.whatRecord,
+          hint: S.exportGate.whatRecordHint,
+          facts: [
+            fmt(S.exportGate.factRecord, { id: patient.readableId }),
+            ...(mayDiscloseDiagnosisCodes() ? [] : [S.exportGate.factDxWithheld]),
+          ],
+        },
+        {
+          id: 'summary',
+          label: S.exportGate.whatSummary,
+          hint: S.exportGate.whatSummaryHint,
+          facts: [
+            fmt(S.exportGate.factSummary, { id: patient.readableId }),
+            S.exportGate.factSummarySensitive,
+          ],
+        },
+      ],
       mode: 'identifying',
     })
     if (!gate.ok) return
@@ -47,26 +66,12 @@ export function PatientExportButton({
     setBusy(true)
     setMsg(null)
     try {
-      const result = await exportPatientFhir(rt.db, rt.repos, patient.id, {
+      const ctx = {
         role: session.user.role,
         actor: sessionActor(session),
         reason: gate.reason,
-      })
-      downloadTextFile(
-        JSON.stringify(result.bundle, null, 2),
-        `patient-record-${patient.readableId}-${nowIso().slice(0, 10)}.fhir.json`,
-        'application/fhir+json',
-      )
-      const parts = [S.patient.exportFhirDone.replace('{n}', String(result.observationCount))]
-      if (result.reportCount > 0 || result.documentCount > 0) {
-        parts.push(
-          S.patient.exportFhirDocuments
-            .replace('{r}', String(result.reportCount))
-            .replace('{d}', String(result.documentCount)),
-        )
       }
-      if (result.diagnosisCodesWithheld > 0) parts.push(S.patient.exportFhirDxWithheld)
-      setMsg(parts.join(' '))
+      setMsg(gate.option === 'summary' ? await exportSummary(ctx) : await exportRecord(ctx))
     } catch (e) {
       logFailure('patient.exportFhir', e)
       setMsg(
@@ -75,6 +80,35 @@ export function PatientExportButton({
     } finally {
       setBusy(false)
     }
+  }
+
+  function download(prefix: string, content: unknown) {
+    downloadTextFile(
+      JSON.stringify(content, null, 2),
+      `${prefix}-${patient.readableId}-${nowIso().slice(0, 10)}.fhir.json`,
+      'application/fhir+json',
+    )
+  }
+
+  async function exportSummary(ctx: FhirExportContext): Promise<string> {
+    const { document } = await exportPatientSummary(rt.db, rt.repos, patient.id, ctx)
+    download('patient-summary', document)
+    return S.patient.exportSummaryDone
+  }
+
+  async function exportRecord(ctx: FhirExportContext): Promise<string> {
+    const result = await exportPatientFhir(rt.db, rt.repos, patient.id, ctx)
+    download('patient-record', result.bundle)
+    const parts = [S.patient.exportFhirDone.replace('{n}', String(result.observationCount))]
+    if (result.reportCount > 0 || result.documentCount > 0) {
+      parts.push(
+        S.patient.exportFhirDocuments
+          .replace('{r}', String(result.reportCount))
+          .replace('{d}', String(result.documentCount)),
+      )
+    }
+    if (result.diagnosisCodesWithheld > 0) parts.push(S.patient.exportFhirDxWithheld)
+    return parts.join(' ')
   }
 
   return (

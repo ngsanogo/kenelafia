@@ -149,8 +149,19 @@ export const EXTERNAL_SYSTEM = {
   ichi: 'http://id.who.int/ichi',
 } as const
 
+/**
+ * What the International Patient Summary needs of HL7's own names. Identifiers, compared as strings
+ * and never fetched: the scheme is part of the name, and `https` would name something else.
+ */
+export const HL7_NAME = {
+  /** Root of the IPS profiles; the profile's name follows. */
+  ipsProfile: 'http://hl7.org/fhir/uv/ips/StructureDefinition',
+  /** Why a required value is missing. */
+  dataAbsentReason: 'http://hl7.org/fhir/StructureDefinition/data-absent-reason',
+} as const
+
 /** Kéné Lafia bundle Implementation Guide (IG) version — bumped on any shape change. */
-export const IG_VERSION = '0.1.6' as const
+export const IG_VERSION = '0.1.7' as const
 
 /**
  * IG bundle profile NAMES — the `<name>` segment of a transaction Bundle's `meta.profile` canonical.
@@ -165,6 +176,8 @@ export const IG_PROFILE_NAME = {
   patientRecord: 'patient-record-bundle',
   /** `buildEncounterBundle` — "1 ANC visit = 1 bundle" (Encounter + its Observations). */
   cpnEncounter: 'cpn-encounter-bundle',
+  /** `buildPatientSummary` — an International Patient Summary, as a FHIR document. */
+  patientSummary: 'patient-summary-document',
 } as const
 export type IgProfileName = (typeof IG_PROFILE_NAME)[keyof typeof IG_PROFILE_NAME]
 

@@ -31,6 +31,19 @@ export function localCalendarDate(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/**
+ * Calendar day of a stored stamp, as `YYYY-MM-DD`.
+ * A zone suffix (`Z` or `+01:00`) is an instant: the workstation's day.
+ * A bare date or a wall-clock without a zone is already that day — do not shift it.
+ */
+export function recordedCalendarDay(iso: string): string {
+  const trimmed = iso.trim()
+  if (!trimmed) return ''
+  const zoned = /(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)
+  const day = zoned ? localCalendarDate(trimmed) : trimmed.slice(0, 10)
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : trimmed
+}
+
 /** Move a 'YYYY-MM-DD' calendar day by `days`, staying on the local calendar (noon, so DST cannot skip). */
 export function addCalendarDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate.slice(0, 10)}T12:00:00`)

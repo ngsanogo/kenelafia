@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { fr } from '@kenelafia/i18n/fr'
 import { test, expect } from '../fixtures'
@@ -37,19 +38,48 @@ async function createPatient(page: Page): Promise<void> {
   await expect(page.getByText(`${PATIENT_FAMILY} ${PATIENT_GIVEN}`).first()).toBeVisible()
 }
 
+async function openExport(page: Page): Promise<void> {
+  await page.getByText(`${PATIENT_FAMILY} ${PATIENT_GIVEN}`).first().click()
+  await page.getByRole('button', { name: fr.patient.exportFhir }).click()
+  await expect(page.getByLabel(fr.exportGate.reasonLabel)).toBeVisible()
+}
+
 test('administrator FHIR export requires a reason and reports success', async ({ page }) => {
   await enrollPractice(page)
   await createPatient(page)
 
-  await page.getByText(`${PATIENT_FAMILY} ${PATIENT_GIVEN}`).first().click()
-  const exportBtn = page.getByRole('button', { name: fr.patient.exportFhir })
-  await expect(exportBtn).toBeVisible()
-  await exportBtn.click()
-
-  await expect(page.getByLabel(fr.exportGate.reasonLabel)).toBeVisible()
+  await openExport(page)
   await page.getByLabel(fr.exportGate.reasonLabel).fill(EXPORT_REASON)
   await page.getByRole('button', { name: fr.exportGate.confirm }).click()
 
   await expect(page.getByText(exportDonePrefix)).toBeVisible()
   await page.screenshot({ path: 'e2e/screenshots/fhir-journal.png', fullPage: true })
+})
+
+test('the patient summary leaves as a document of its own, once the person was told what stays out', async ({
+  page,
+}) => {
+  await enrollPractice(page)
+  await createPatient(page)
+  await openExport(page)
+
+  await page.getByRole('radio', { name: new RegExp(fr.exportGate.whatSummary.split(' (')[0]) }).check()
+  await expect(page.getByText(fr.exportGate.factSummarySensitive)).toBeVisible()
+  await page.getByLabel(fr.exportGate.reasonLabel).fill(EXPORT_REASON)
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: fr.exportGate.confirm }).click()
+
+  const download = await downloading
+  expect(download.suggestedFilename()).toMatch(/^patient-summary-FHR-.+\.fhir\.json$/)
+  const document = JSON.parse(await readFile(await download.path(), 'utf8')) as {
+    type: string
+    entry: { resource: { resourceType: string } }[]
+  }
+  expect(document.type).toBe('document')
+  expect(document.entry.map((e) => e.resource.resourceType)).toEqual([
+    'Composition',
+    'Patient',
+    'Organization',
+  ])
+  await expect(page.getByText(fr.patient.exportSummaryDone)).toBeVisible()
 })

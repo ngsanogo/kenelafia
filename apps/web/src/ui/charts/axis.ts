@@ -1,5 +1,6 @@
 import { getIntlLocaleTag } from '@/i18n/locale'
-import { formatDayMedium, recordedCalendarDay } from '@/ui/agenda/agendaFormat'
+import { recordedCalendarDay } from '@/core/clock'
+import { formatDayMedium } from '@/ui/agenda/agendaFormat'
 
 /**
  * The x axis of the trend charts: which points get a label, and what the label says.

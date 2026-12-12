@@ -7,6 +7,14 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Whoever may export a record can export an International Patient Summary instead: problems, allergies,
+  current treatments, the ongoing pregnancy and immunisations, as a FHIR document another health
+  software can read. An empty list says that nothing is recorded, never that there is nothing. What was
+  noted during a sensitive visit stays out, and the dialog says so
+  ([profile](docs/fhir/conformance-profile.md#international-patient-summary)).
+
 ### Changed
 
 - An exception grants a person one of four rights (the till, merging records, exporting a record, the

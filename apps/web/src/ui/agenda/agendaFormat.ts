@@ -1,6 +1,6 @@
 /** French date/time formatting for the agenda (SSOT display layer). Uses active UI locale. */
 
-import { localCalendarDate } from '@/core/clock'
+import { localCalendarDate, recordedCalendarDay } from '@/core/clock'
 import { getIntlLocaleTag } from '@/i18n/locale'
 
 function fmtDate(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
@@ -34,19 +34,6 @@ export function formatWeekdayShort(isoDate: string): string {
 /** "14 juil." / "Jul 14" — a date beside a time, without repeating the year. */
 export function formatDayMedium(isoDate: string): string {
   return fmtDate({ day: 'numeric', month: 'short' }).format(noon(isoDate))
-}
-
-/**
- * Calendar day of a stored stamp, as `YYYY-MM-DD`.
- * A zone suffix (`Z` or `+01:00`) is an instant: the workstation's day.
- * A bare date or a wall-clock without a zone is already that day — do not shift it.
- */
-export function recordedCalendarDay(iso: string): string {
-  const trimmed = iso.trim()
-  if (!trimmed) return ''
-  const zoned = /(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)
-  const day = zoned ? localCalendarDate(trimmed) : trimmed.slice(0, 10)
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : trimmed
 }
 
 /** A stored day as the clinician should read it ("14 juil." / "Jul 14"). */
