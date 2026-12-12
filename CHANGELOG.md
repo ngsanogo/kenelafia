@@ -9,6 +9,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- A treatment the pharmacy has handed over in full stays a current treatment until its course ends:
+  the interaction check, the chart summary, the reconciliation and referral letters no longer drop it.
 - A facility that runs the record without the agenda can finish a visit that carries a next date,
   and its charts no longer offer appointments.
 

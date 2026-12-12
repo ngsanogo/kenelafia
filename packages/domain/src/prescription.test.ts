@@ -7,6 +7,7 @@ import {
   isLineFullyDispensed,
   isPrescribableLine,
   isPrescriptionExpired,
+  isTreatmentOngoing,
   prescriptionEndDate,
   prescriptionHasPendingLines,
   remainingQuantity,
@@ -123,6 +124,13 @@ describe('prescriptionEndDate', () => {
     expect(
       prescriptionEndDate({ prescribedAt: 'not-a-date', lines: [line({ durationDays: 5 })] }),
     ).toBeUndefined()
+    // A duration past the last representable date reads as no bound, not as a crash.
+    expect(
+      prescriptionEndDate({
+        prescribedAt: '2026-01-10T00:00:00.000Z',
+        lines: [line({ durationDays: 1e12 })],
+      }),
+    ).toBeUndefined()
   })
 })
 
@@ -141,6 +149,61 @@ describe('isPrescriptionExpired', () => {
       lines: [line({ durationDays: undefined })],
     }
     expect(isPrescriptionExpired(chronic, '2030-01-01T00:00:00.000Z')).toBe(false)
+  })
+})
+
+describe('isTreatmentOngoing', () => {
+  const prescribedAt = '2026-01-10T00:00:00.000Z'
+  const ongoing = (
+    status: 'active' | 'completed' | 'cancelled',
+    lines: ReturnType<typeof line>[],
+    now: string,
+  ): boolean => isTreatmentOngoing({ status, prescribedAt, lines }, now)
+
+  it('runs to the end of the course, dispensed in full or not', () => {
+    const course = [line({ durationDays: 30, quantity: 60 })]
+    for (const status of ['active', 'completed'] as const) {
+      expect(ongoing(status, course, '2026-01-11T00:00:00.000Z')).toBe(true)
+      expect(ongoing(status, course, '2026-02-09T00:00:00.000Z')).toBe(true) // the end instant
+      expect(ongoing(status, course, '2026-02-09T00:00:00.001Z')).toBe(false)
+    }
+  })
+
+  it('is over once cancelled, whatever the course', () => {
+    expect(ongoing('cancelled', [line({ durationDays: 30 })], '2026-01-11T00:00:00.000Z')).toBe(false)
+  })
+
+  it('counts what was handed over at the entered dose when no duration was entered', () => {
+    const handedOver = [
+      line({ quantity: 45, dose: { amount: 2, unit: 'unit', timesPerDay: 1 } }), // 22.5 → 23 days
+    ]
+    expect(ongoing('completed', handedOver, '2026-02-02T00:00:00.000Z')).toBe(true)
+    expect(ongoing('completed', handedOver, '2026-02-03T00:00:00.000Z')).toBe(false)
+  })
+
+  it('does not guess a course nothing measures once dispensed in full', () => {
+    const now = '2026-01-11T00:00:00.000Z'
+    const perDay = { amount: 1, timesPerDay: 1 }
+    expect(ongoing('completed', [line({ quantity: 30 })], now)).toBe(false)
+    // Milligrams are not counted in the units handed over, and an as-needed dose is only a ceiling.
+    expect(ongoing('completed', [line({ quantity: 30, dose: { ...perDay, unit: 'mg' } })], now)).toBe(
+      false,
+    )
+    expect(
+      ongoing(
+        'completed',
+        [line({ quantity: 30, asNeeded: true, dose: { ...perDay, unit: 'unit' } })],
+        now,
+      ),
+    ).toBe(false)
+    // Not yet dispensed, the same line stays until someone stops it.
+    expect(ongoing('active', [line({ quantity: 30 })], '2030-01-01T00:00:00.000Z')).toBe(true)
+  })
+
+  it('runs as long as its longest measured line', () => {
+    const lines = [line({ quantity: 10 }), line({ durationDays: 5 }), line({ durationDays: 20 })]
+    expect(ongoing('completed', lines, '2026-01-25T00:00:00.000Z')).toBe(true)
+    expect(ongoing('completed', lines, '2026-01-31T00:00:00.000Z')).toBe(false)
   })
 })
 

@@ -34,7 +34,7 @@ import {
   updateReportDraft,
 } from '@/repo/reports'
 import { listActivePatientAllergies } from '@/repo/allergies'
-import { listPatientActivePrescriptions } from '@/repo/prescriptions'
+import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
 import { listActivePatientMedicationStatements } from '@/repo/medicationStatements'
 import { externalTreatmentLabel } from '@/ui/pharmacy/medicationText'
 import { listActiveProblems } from '@/repo/patientProblems'
@@ -169,7 +169,7 @@ export function ReportsPanel({
     if (!letters || !active?.purpose) return { ...base, narrative }
     const [allergies, prescriptions, external, problems] = await Promise.all([
       listActivePatientAllergies(rt.db, rt.repos, patient.id),
-      listPatientActivePrescriptions(rt.db, rt.repos, patient.id),
+      listPatientCurrentPrescriptions(rt.db, rt.repos, patient.id),
       listActivePatientMedicationStatements(rt.db, rt.repos, patient.id),
       listActiveProblems(rt.db, rt.repos, patient.id),
     ])

@@ -14,7 +14,7 @@ export interface ReportLetterInput {
   recipient: string
   /** Active allergies (`listActivePatientAllergies`). */
   allergies: readonly AllergyIntolerance[]
-  /** Current treatments (`listPatientActivePrescriptions`). */
+  /** Current treatments (`listPatientCurrentPrescriptions`). */
   prescriptions: readonly Prescription[]
   /**
    * Treatments taken outside our prescriptions, each already worded with its source

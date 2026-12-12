@@ -13,7 +13,7 @@ import {
   type MedReconciliationResult,
   type UsualLineRef,
 } from '@kenelafia/domain/medicationReconciliation'
-import { listPatientActivePrescriptions } from '@/repo/prescriptions'
+import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
 import { listActivePatientMedicationStatements } from '@/repo/medicationStatements'
 import { externalTreatmentLabel } from '@/ui/pharmacy/medicationText'
 import { useLoadable } from '@/ui/common/useLoadable'
@@ -44,7 +44,7 @@ export function MedReconciliationPanel({
 }) {
   const load = useCallback(async () => {
     const [prescriptions, external] = await Promise.all([
-      listPatientActivePrescriptions(rt.db, rt.repos, patientId),
+      listPatientCurrentPrescriptions(rt.db, rt.repos, patientId),
       listActivePatientMedicationStatements(rt.db, rt.repos, patientId),
     ])
     return { prescriptions, external }
