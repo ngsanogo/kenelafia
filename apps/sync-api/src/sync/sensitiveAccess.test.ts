@@ -5,10 +5,12 @@ const SENSITIVE = '00000000-0000-4000-8000-0000000000aa'
 
 describe('mayReadSensitiveClinical', () => {
   it('follows the role, then subtracts a revoke', () => {
-    expect(mayReadSensitiveClinical('Physician', [])).toBe(true)
-    expect(mayReadSensitiveClinical('TechnicalSupport', [])).toBe(false)
-    expect(mayReadSensitiveClinical('Physician', ['clinical:read:sensitive'])).toBe(false)
-    expect(mayReadSensitiveClinical(null, [])).toBe(false)
+    expect(mayReadSensitiveClinical('Physician', null)).toBe(true)
+    expect(mayReadSensitiveClinical('TechnicalSupport', null)).toBe(false)
+    expect(
+      mayReadSensitiveClinical('Physician', { grant: [], revoke: ['clinical:read:sensitive'] }),
+    ).toBe(false)
+    expect(mayReadSensitiveClinical(null, null)).toBe(false)
   })
 })
 

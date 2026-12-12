@@ -31,7 +31,7 @@ export interface UserPolicy extends SyncMeta {
   kind: 'UserPolicy'
   /** Policy target user (redundant with id, for clarity). */
   userId: string
-  /** Permissions explicitly added (grant). */
+  /** Permissions explicitly added. Only a closed list has an effect (`GRANTABLE_PERMISSIONS`, ADR 0015). */
   grant: string[]
   /** Permissions explicitly removed (revoke). */
   revoke: string[]

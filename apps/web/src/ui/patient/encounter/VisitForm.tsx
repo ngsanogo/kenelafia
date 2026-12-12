@@ -488,7 +488,10 @@ export function VisitForm({
     setBillingBusy(true)
     setBillingError(null)
     try {
-      await seedDefaultTariffs(rt.db, rt.repos, session.ctx)
+      // The default prices are for whoever sets prices; the till alone bills on those that exist.
+      if (sessionCan(session, 'billing:tariffs')) {
+        await seedDefaultTariffs(rt.db, rt.repos, session.ctx)
+      }
       const inv = await billEncounterConsultation(
         rt.db,
         rt.repos,

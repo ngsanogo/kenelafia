@@ -27,7 +27,7 @@ import {
   SYNC_LIMITS,
 } from '@kenelafia/api-contract'
 import {
-  canReadEntityWithRevokes,
+  canReadEntity,
   hasPermission,
   isSyncableEntityKind,
   mergedRecordForPull,
@@ -41,7 +41,7 @@ import {
   validateTelemetryPushRequest,
 } from '@kenelafia/api-contract'
 import { requirePayloadKeyring } from '../config.js'
-import { loadUserRevokes } from './apply/authz.js'
+import { loadUserOverrides } from './apply/authz.js'
 import {
   loadSensitiveEncounterIds,
   mayReadSensitiveClinical,
@@ -264,16 +264,16 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
     // sync badge) — those are served on the device bearer alone. The facility-wide counters are an
     // inventory of the establishment's records, so they are served only to `admin:sync` (the band
     // of /review) with a VERIFIED person session (the rule for facility data), and only
-    // for the kinds that role may read after revokes (the filter /summary applies).
+    // for the kinds that person may read (the filter /summary applies).
     const counted = hasPermission(auth.role, 'admin:sync') && (await optionalPersonSession(c)) !== null
-    const revoke = counted
+    const overrides = counted
       ? await withTenant(pool, auth.siteId, (client) =>
-          loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+          loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
         )
-      : []
+      : undefined
     const body = await getSyncStatus(pool, auth.siteId, auth.deviceId, {
       countsForRole: counted ? auth.role : undefined,
-      revoke,
+      overrides,
     })
     return c.json(body)
   })
@@ -284,16 +284,16 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
    *
    * Device bearer only (an exemption in `personSessionScope.ts`, unlike `/entities`): it reads no
    * clinical entity state and mutates nothing. RBAC is enforced INSIDE `getSyncSummary`
-   * via the same `canReadEntityWithRevokes` gate as `/entities/:entityType` — a role never sees a
+   * via the same `canReadEntity` gate as `/entities/:entityType` — a role never sees a
    * kind it may not read, so `role = null` fails closed exactly as the pull route does. No admin
    * gate: this is strictly less than what `/entities/:type` already serves the same role.
    */
   authed.get('/summary', async (c) => {
     const auth = getAuth(c)
-    const revoke = await withTenant(pool, auth.siteId, (client) =>
-      loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+    const overrides = await withTenant(pool, auth.siteId, (client) =>
+      loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
     )
-    const body = await getSyncSummary(pool, auth.siteId, auth.role, revoke)
+    const body = await getSyncSummary(pool, auth.siteId, auth.role, overrides)
     return c.json(body)
   })
 
@@ -375,7 +375,7 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
      * role without `clinical:read` (a cashier, a researcher) must not be able to pull identifying
      * patient/clinical data in clear — that would break "least privilege" and "a researcher never
      * sees identifying data". The role is resolved fresh per request (auth.role) and enforced here,
-     * AFTER subtracting the caller's live UserPolicy revokes (same discipline as the write path).
+     * with the caller's live UserPolicy exceptions applied (same discipline as the write path).
      *
      * FAIL-CLOSED: `auth.role === null` reads NO PHI, only the function-critical non-PHI kinds. This
      * route requires a person session, so a device with no signed-in user never reaches it; a null
@@ -383,10 +383,10 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
      *
      * 403, which the client treats as "skip this entity type", never as a re-enrolment trigger.
      */
-    const revoke = await withTenant(pool, auth.siteId, (client) =>
-      loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+    const overrides = await withTenant(pool, auth.siteId, (client) =>
+      loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
     )
-    if (!canReadEntityWithRevokes(auth.role, revoke, entityType)) {
+    if (!canReadEntity(auth.role, entityType, overrides)) {
       return problem(c, 'auth.role_required')
     }
 
@@ -434,9 +434,9 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
         auth.siteId,
         rows.map((r) => r.payload),
       )
-      const maySensitive = mayReadSensitiveClinical(auth.role, revoke)
+      const maySensitive = mayReadSensitiveClinical(auth.role, overrides)
       if (entityType === 'Patient') {
-        const access = patientAccessForRole(auth.role, revoke)
+        const access = patientAccessForRole(auth.role, overrides)
         const projected = await withTenant(pool, auth.siteId, (client) =>
           projectPatientsForCaller(
             client,
@@ -486,7 +486,7 @@ export function registerSyncRoutes(authed: Hono, pool: pg.Pool): void {
    * Erasure feed: entities erased server-side, so every workstation can drop its local
    * copy. Cursor is the `seq` BIGSERIAL — an integer that only grows and depends on no clock.
    *
-   * NO role check, deliberately. Every other pull route gates on `canReadEntityWithRevokes`, because it serves
+   * NO role check, deliberately. Every other pull route gates on `canReadEntity`, because it serves
    * PHI; this one serves the ORDER TO DESTROY PHI. A device the RBAC would refuse still holds the
    * data locally, so refusing it here would leave the record exactly where the subject asked it not
    * to be. The response carries ids and kinds — no payload, nothing to read.

@@ -3,10 +3,11 @@
  * `apps/web/src/auth/userPolicyLabels.ts`.
  */
 import type { Permission, Role } from '@kenelafia/api-contract'
-import { can, canWithOverrides } from '@kenelafia/api-contract'
+import { can, canGrant, canWithOverrides } from '@kenelafia/api-contract'
 
 /**
- * Permissions eligible for per-user grant/revoke overrides (UserPolicy admin UI).
+ * Permissions the exceptions form lists (UserPolicy admin UI). Any of them can be withdrawn; which
+ * can be granted depends on the role (`canGrant`, ADR 0015), and the form offers only those.
  * Admin-only permissions (settings, user management) are excluded — role change is the path.
  */
 export const OVERRIDABLE_PERMISSIONS: readonly Permission[] = [
@@ -36,8 +37,12 @@ export function policyArraysFromModes(
   return { grant, revoke }
 }
 
-/** Builds form modes from stored grant/revoke (grant wins if both were erroneously set). */
+/**
+ * Builds form modes from a stored policy. A grant this role cannot receive has no effect anywhere:
+ * the form shows the right as the role leaves it, and the next save drops the grant.
+ */
 export function policyModesFromArrays(
+  role: Role,
   grant: readonly Permission[],
   revoke: readonly Permission[],
 ): Partial<Record<Permission, PolicyOverrideMode>> {
@@ -45,8 +50,8 @@ export function policyModesFromArrays(
   const revokeSet = new Set(revoke)
   const modes: Partial<Record<Permission, PolicyOverrideMode>> = {}
   for (const perm of OVERRIDABLE_PERMISSIONS) {
-    if (grantSet.has(perm)) modes[perm] = 'grant'
-    else if (revokeSet.has(perm)) modes[perm] = 'revoke'
+    if (revokeSet.has(perm)) modes[perm] = 'revoke'
+    else if (grantSet.has(perm) && canGrant(role, perm)) modes[perm] = 'grant'
   }
   return modes
 }

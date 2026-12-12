@@ -112,13 +112,11 @@ describe('moduleForIntent', () => {
   })
 
   it('UserPolicy grant exposes a module hidden by base role', () => {
-    const flags = { moduleFlags: { billing: true } }
-    const base = selectVisibleModules(REGISTRY, flags, 'TechnicalSupport')
-    expect(ids(base)).not.toContain('billing')
-    const granted = selectVisibleModules(REGISTRY, flags, 'TechnicalSupport', {
-      grant: ['billing:read'],
-    })
-    expect(ids(granted)).toContain('billing')
+    const flags = { moduleFlags: { research: true } }
+    const base = selectVisibleModules(REGISTRY, flags, 'Physician')
+    expect(ids(base)).not.toContain('research')
+    const granted = selectVisibleModules(REGISTRY, flags, 'Physician', { grant: ['research:read'] })
+    expect(ids(granted)).toContain('research')
   })
 
   it('UserPolicy revoke hides a module granted by base role', () => {

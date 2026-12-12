@@ -28,7 +28,7 @@ import { advanceWatermarkIfStalled, saveEntity } from './persist.js'
 import {
   heldPolicedValues,
   loadAccounts,
-  loadUserRevokes,
+  loadUserOverrides,
   patientChangeForRole,
   preloadKnownAuthors,
   touchesUserAccount,
@@ -49,7 +49,7 @@ export async function applyPushBatch(
   deviceId: string,
   body: PushChangesRequest,
   role: string | null,
-  /** The authenticated session user (auth.userId). Its per-user revokes gate this batch's writes. */
+  /** The authenticated session user (auth.userId). Its exceptions weigh on this batch's writes. */
   userId: string | null,
   auditCtx?: ApplyPushAuditContext,
 ): Promise<ApplyBatchResult> {
@@ -75,10 +75,10 @@ export async function applyPushBatch(
   // per row.
   const keyring = requirePayloadKeyring()
   const payloadSecret = requirePayloadSecret()
-  // Resolve the pushing session's per-user revokes ONCE for the whole batch (like the keyring): the
-  // session user is fixed for a push, and their revokes are set by an admin in an EARLIER sync, so
+  // Resolve the pushing session's exceptions ONCE for the whole batch (like the keyring): the
+  // session user is fixed for a push, and their exceptions are set by an admin in an EARLIER sync, so
   // they are already stored. Gates every write in the loop via `writeAuthzReason`.
-  const sessionRevoke = await loadUserRevokes(client, siteId, userId, keyring)
+  const sessionOverrides = await loadUserOverrides(client, siteId, userId, keyring)
   // Resolve module flags ONCE per batch: the site's entitlements do not change
   // mid-push. A disabled-module write is parked `module_disabled` — the browser already
   // hides those screens, but `/push` is directly callable.
@@ -165,7 +165,7 @@ export async function applyPushBatch(
     // has `role = null` and may write only the ungated kinds.
     const authzReason = writeAuthzReason(
       role,
-      sessionRevoke,
+      sessionOverrides,
       change,
       heldPolicedValues(
         change,
@@ -213,7 +213,7 @@ export async function applyPushBatch(
     const existing = entityCache.get(cacheKey) ?? null
     const applied = applyChange({
       existing,
-      change: patientChangeForRole(role, change, sessionRevoke),
+      change: patientChangeForRole(role, change, sessionOverrides),
     })
 
     if (applied.outcome === 'applied') {

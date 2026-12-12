@@ -3,8 +3,8 @@ import { Hono, type Context } from 'hono'
 import {
   attachmentObjectPrefix,
   attachmentUploadKey,
-  canReadEntityWithRevokes,
-  canWriteEntityWithRevokes,
+  canReadEntity,
+  canWriteEntity,
   validateAttachmentCompleteRequest,
   validateAttachmentUploadUrlRequest,
   type AttachmentCompleteResponse,
@@ -14,7 +14,7 @@ import {
 import { getAuth } from '../auth/auth.js'
 import { requirePayloadKeyring } from '../config.js'
 import { withTenant } from '../db/db.js'
-import { loadUserRevokes } from '../sync/apply/authz.js'
+import { loadUserOverrides } from '../sync/apply/authz.js'
 import { attachmentTiedToSensitiveEncounter, mayReadSensitiveClinical } from '../sync/sensitiveAccess.js'
 import {
   deleteAttachmentObjectsUnder,
@@ -104,10 +104,10 @@ export function createAttachmentRoutes(pool: pg.Pool): Hono {
     // The person session was already required by the group (`personSessionScope`) — on
     // upload AND download: the bytes are PHI either way.
     const auth = getAuth(c)
-    const writeRevoke = await withTenant(pool, auth.siteId, (client) =>
-      loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+    const overrides = await withTenant(pool, auth.siteId, (client) =>
+      loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
     )
-    if (!canWriteEntityWithRevokes(auth.role, writeRevoke, 'Attachment')) {
+    if (!canWriteEntity(auth.role, 'Attachment', overrides)) {
       return problem(c, 'auth.role_required')
     }
     if (!objectStorageEnabled()) return problem(c, 'storage.disabled')
@@ -176,10 +176,10 @@ export function createAttachmentRoutes(pool: pg.Pool): Hono {
 
   routes.post('/:attachmentId/complete', async (c) => {
     const auth = getAuth(c)
-    const writeRevoke = await withTenant(pool, auth.siteId, (client) =>
-      loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+    const overrides = await withTenant(pool, auth.siteId, (client) =>
+      loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
     )
-    if (!canWriteEntityWithRevokes(auth.role, writeRevoke, 'Attachment')) {
+    if (!canWriteEntity(auth.role, 'Attachment', overrides)) {
       return problem(c, 'auth.role_required')
     }
     if (!objectStorageEnabled()) return problem(c, 'storage.disabled')
@@ -268,19 +268,19 @@ export function createAttachmentRoutes(pool: pg.Pool): Hono {
 
   routes.get('/:attachmentId/download-url', async (c) => {
     // The binary is PHI: reading it needs clinical:read, exactly like the Attachment entity,
-    // after subtracting the caller's live UserPolicy revokes (same gate as /sync/entities).
+    // with the caller's live UserPolicy exceptions applied (same gate as /sync/entities).
     const auth = getAuth(c)
-    const revoke = await withTenant(pool, auth.siteId, (client) =>
-      loadUserRevokes(client, auth.siteId, auth.userId, requirePayloadKeyring()),
+    const overrides = await withTenant(pool, auth.siteId, (client) =>
+      loadUserOverrides(client, auth.siteId, auth.userId, requirePayloadKeyring()),
     )
-    if (!canReadEntityWithRevokes(auth.role, revoke, 'Attachment')) {
+    if (!canReadEntity(auth.role, 'Attachment', overrides)) {
       return problem(c, 'auth.role_required')
     }
     if (!objectStorageEnabled()) return problem(c, 'storage.disabled')
     const attachmentId = c.req.param('attachmentId')
     if (!isUuidV4(attachmentId))
       return validationProblem(c, [{ field: 'attachmentId', code: 'validation.invalid_uuid_v4' }])
-    if (!mayReadSensitiveClinical(auth.role, revoke)) {
+    if (!mayReadSensitiveClinical(auth.role, overrides)) {
       const tied = await withTenant(pool, auth.siteId, (client) =>
         attachmentTiedToSensitiveEncounter(client, auth.siteId, attachmentId, requirePayloadKeyring()),
       )

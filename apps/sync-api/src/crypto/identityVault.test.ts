@@ -17,11 +17,13 @@ describe('identityVault helpers', () => {
     expect(patientAccessIsFull(patientAccessForRole('Physician'))).toBe(true)
     expect(patientAccessIsFull(patientAccessForRole('MedicalSecretary'))).toBe(false)
     // A physician kept on the clinical stub must not still receive identity.
-    expect(patientAccessForRole('Physician', ['patient:read'])).toEqual({
+    expect(patientAccessForRole('Physician', { grant: [], revoke: ['patient:read'] })).toEqual({
       identity: false,
       clinical: true,
     })
-    expect(patientAccessIsFull(patientAccessForRole('Physician', ['patient:read']))).toBe(false)
+    expect(
+      patientAccessIsFull(patientAccessForRole('Physician', { grant: [], revoke: ['patient:read'] })),
+    ).toBe(false)
   })
 
   it('scrubs enc and withheld fields from a partial-access push patch', () => {

@@ -2,7 +2,11 @@ import { gzipSync } from 'node:zlib'
 import { Hono } from 'hono'
 import type { Context, Next } from 'hono'
 import type pg from 'pg'
-import { moduleContextFromConfig, resolveModuleFlags } from '@kenelafia/api-contract'
+import {
+  moduleContextFromConfig,
+  resolveModuleFlags,
+  type PermissionOverrides,
+} from '@kenelafia/api-contract'
 import { authMiddleware, getAuth, requirePermission } from '../auth/auth.js'
 import { dataFeedRateLimiter } from '../runtime/rateLimit.js'
 import { problem } from '../runtime/problem.js'
@@ -82,13 +86,13 @@ function mediaType(c: Context): string {
 function readAuth(c: Context): FhirReadAuth {
   const auth = getAuth(c)
   const person = getPersonSession(c)
-  const revoke = c.get('userRevokes') as readonly string[] | undefined
+  const overrides = c.get('userOverrides') as PermissionOverrides | undefined
   return {
     siteId: auth.siteId,
     deviceId: auth.deviceId,
     userId: person.sub,
     sessionId: accessAuditSessionId(person.sub, person.authTime),
-    mayReadSensitive: mayReadSensitiveClinical(auth.role, revoke ?? []),
+    mayReadSensitive: mayReadSensitiveClinical(auth.role, overrides),
   }
 }
 

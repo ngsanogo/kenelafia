@@ -7,6 +7,12 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- An exception grants a person one of four rights (the till, merging records, exporting a record, the
+  research counts), to a role that can use it. The form offers no other; for the rest, change the role
+  ([ADR 0015](docs/adr/0015-an-exception-grants-from-a-closed-list.md)).
+
 ### Fixed
 
 - A treatment the pharmacy has handed over in full stays a current treatment until its course ends:

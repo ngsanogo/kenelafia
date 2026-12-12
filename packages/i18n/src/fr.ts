@@ -1903,7 +1903,7 @@ export const fr = {
     policyDefaultYes: 'Oui',
     policyDefaultNo: 'Non',
     policyDefaultHint:
-      '« Défaut » = droits du rôle seul. Cochez Accorder ou Retirer pour une exception temporaire.',
+      '« Défaut » = droits du rôle seul. « Accorder » n’est proposé que pour ce que ce rôle peut recevoir en plus ; pour le reste, changez le rôle du compte.',
     policyPermBillingRead: 'Voir la facturation',
     policyPermBillingManage: 'Gérer la caisse (émettre, encaisser)',
     policyPermPrescriptionWrite: 'Prescrire',

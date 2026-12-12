@@ -289,8 +289,8 @@ export interface PurgeFeedPage {
  * the exact condition under which `GET /entities/:type` would return anything, so skipping the
  * rest cannot miss data (see {@link maxHlcByType}).
  *
- * The map is ROLE-FILTERED with the same `canReadEntityWithRevokes` gate as `/entities/:type`
- * (base role minus `UserPolicy` revokes): a kind absent from it is one this role may not read OR
+ * The map is ROLE-FILTERED with the same `canReadEntity` gate as `/entities/:type`
+ * (the role with its `UserPolicy` exceptions): a kind absent from it is one this role may not read OR
  * one with no rows — either way there is nothing to pull, and the client never issues a request
  * that would 403. A client talking to a server too old to serve this route falls back to pulling
  * every type (its previous behaviour), so the optimisation is best-effort and never a correctness

@@ -11,10 +11,10 @@ describe('policyArraysFromModes', () => {
   it('builds grant and revoke lists from form modes', () => {
     expect(
       policyArraysFromModes({
-        'billing:read': 'grant',
+        'patient:merge': 'grant',
         'billing:manage': 'revoke',
       }),
-    ).toEqual({ grant: ['billing:read'], revoke: ['billing:manage'] })
+    ).toEqual({ grant: ['patient:merge'], revoke: ['billing:manage'] })
   })
 
   it('ignores default mode permissions', () => {
@@ -24,9 +24,21 @@ describe('policyArraysFromModes', () => {
 
 describe('policyModesFromArrays', () => {
   it('round-trips with policyArraysFromModes', () => {
-    const modes = { 'pharmacy:write': 'grant' as const, 'billing:manage': 'revoke' as const }
+    const modes = { 'billing:manage': 'grant' as const, 'pharmacy:write': 'revoke' as const }
     const arrays = policyArraysFromModes(modes)
-    expect(policyModesFromArrays(arrays.grant, arrays.revoke)).toEqual(modes)
+    expect(policyModesFromArrays('Nurse', arrays.grant, arrays.revoke)).toEqual(modes)
+  })
+
+  it('shows a stored grant the role cannot receive as the role leaves it', () => {
+    // A cashier given the pharmacy before ADR 0015; a physician holds the till already.
+    expect(policyModesFromArrays('Cashier', ['pharmacy:write'], [])).toEqual({})
+    expect(policyModesFromArrays('Physician', ['billing:manage'], [])).toEqual({})
+  })
+
+  it('shows a right both granted and withdrawn as withdrawn, which is how it is applied', () => {
+    expect(policyModesFromArrays('Nurse', ['billing:manage'], ['billing:manage'])).toEqual({
+      'billing:manage': 'revoke',
+    })
   })
 })
 
@@ -78,14 +90,14 @@ describe('effectiveRightsRows', () => {
     expect(rows.every((r) => !r.overridden)).toBe(true)
   })
 
-  it('marks billing:read as overridden when granted to technical support', () => {
-    const rows = effectiveRightsRows('TechnicalSupport', ['billing:read'], [])
-    const billing = rows.find((r) => r.permission === 'billing:read')
-    expect(billing?.roleHas).toBe(false)
-    expect(billing?.effectiveHas).toBe(true)
-    expect(billing?.overridden).toBe(true)
+  it('marks the till as overridden when granted to a nurse', () => {
+    const rows = effectiveRightsRows('Nurse', ['billing:manage'], [])
+    const till = rows.find((r) => r.permission === 'billing:manage')
+    expect(till?.roleHas).toBe(false)
+    expect(till?.effectiveHas).toBe(true)
+    expect(till?.overridden).toBe(true)
     // Granting one permission must not move any other row.
-    expect(rows.filter((r) => r.overridden).map((r) => r.permission)).toEqual(['billing:read'])
+    expect(rows.filter((r) => r.overridden).map((r) => r.permission)).toEqual(['billing:manage'])
   })
 
   it('a grant adds, a revoke removes, and untouched rows keep the role value', () => {
@@ -107,16 +119,15 @@ describe('effectiveRightsRows', () => {
   })
 
   it('does not offer billing:reverse on the policy form (CAI-06 — role change is the path)', () => {
-    // Not overridable. The admin UI must not even list the checkbox; OVERRIDE_UNGRANTABLE
-    // closes a crafted grant if one arrives on the wire.
+    // Not overridable. The admin UI must not even list the checkbox; GRANTABLE_PERMISSIONS
+    // leaves out a crafted grant if one arrives on the wire.
     expect(OVERRIDABLE_PERMISSIONS).not.toContain('billing:reverse')
   })
 
   /**
-   * Separation of duties (rbac.ts OVERRIDE_UNGRANTABLE): `research:export` is offered in the admin
-   * form but can NEVER be conferred by an override — only by the role. The screen must therefore show
-   * it still absent after a grant, otherwise an admin ticks the box, reads "yes", and believes they
-   * delegated an export right that the product will keep refusing.
+   * Separation of duties (rbac.ts GRANTABLE_PERMISSIONS): `research:export` is on the form to be
+   * withdrawn, and can NEVER be conferred by an override — only by the role. The screen must show it
+   * still absent whatever a stored policy says.
    */
   it('shows research:export as still ABSENT after granting it — an override can never confer it', () => {
     const rows = effectiveRightsRows('Physician', ['research:export'], [])
