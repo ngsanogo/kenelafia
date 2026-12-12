@@ -13,6 +13,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
   the interaction check, the chart summary, the reconciliation and referral letters no longer drop it.
 - A facility that runs the record without the agenda can finish a visit that carries a next date,
   and its charts no longer offer appointments.
+- Dispensing a prescription line proposes a stock item only when one carries the prescribed label. It
+  used to fall back on the first item of the shelf, a different medicine.
 
 ## [0.1.0] - 2026-12-11
 

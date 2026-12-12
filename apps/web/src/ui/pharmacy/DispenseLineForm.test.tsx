@@ -88,6 +88,29 @@ describe('DispenseLineForm', () => {
     expect(select).toHaveValue('st-1')
   })
 
+  it('proposes no stock item when none carries the prescribed medicine, and dispenses nothing', () => {
+    render(
+      <ul>
+        <DispenseLineForm
+          rx={rx}
+          lineIndex={0}
+          line={line}
+          stockOptions={[{ key: 'st-2', label: 'Amoxicilline 500 mg (10 cp)' }]}
+          stockItems={[{ id: 'st-2', label: 'Amoxicilline 500 mg' }]}
+          rt={rt}
+          ctx={ctx}
+          onDone={() => undefined}
+          onError={() => undefined}
+        />
+      </ul>,
+    )
+    const button = screen.getByRole('button', { name: S.pharmacy.dispenseFromRx })
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+    expect(dispensePrescriptionLine).not.toHaveBeenCalled()
+    expect(screen.getByText(S.common.selectPlaceholder)).toBeInTheDocument()
+  })
+
   it('tells the pharmacist to dispense the revision when the prescription was replaced', async () => {
     dispensePrescriptionLine.mockRejectedValue(new PrescriptionSupersededError())
     const onError = vi.fn()
