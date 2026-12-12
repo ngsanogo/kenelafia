@@ -126,17 +126,18 @@ export function touchesUserAccount(change: WireChange): boolean {
 }
 
 /**
- * The values the server already holds for a change's `whenChanged` policed fields (an account's
- * role, activation and last day), for {@link forbiddenFieldTransition}. The account row is the authority; the
- * stored `User` entity stands in only when no account row exists yet (a user an administrator
- * created offline, whose mirror has not landed). Null when nothing is held — the rules then fire on
- * presence.
+ * The values the server already holds for a change's `whenChanged` policed fields, for
+ * {@link forbiddenFieldTransition}: the mark of a visit, or an account's role, activation, last day
+ * and names. For an account its row is the authority; the stored `User` entity stands in only when no
+ * account row exists yet (a user an administrator created offline, whose mirror has not landed). Null
+ * when nothing is held — the rules then fire on presence. A visit not stored yet carries no mark.
  */
 export function heldPolicedValues(
   change: WireChange,
   accounts: ReadonlyMap<string, HeldAccount>,
   stored: StoredEntity | null,
 ): Record<string, unknown> | null {
+  if (change.entityType === 'Encounter') return { sensitive: stored?.payload.sensitive }
   if (!touchesUserAccount(change)) return null
   const account = accounts.get(change.entityId)
   // The names are the record's, which a person's own rename and a twin rename move, and the
@@ -259,7 +260,7 @@ export async function replayRoleReason(
  *     (`forbidden_field`)? Server-side because "browser control is not a control": `/push` is
  *     directly callable, so an `imaging:write` holder could otherwise forge an `imaging:report`
  *     signature via a crafted LWW delta whose patch sets `status: 'reported'` directly. `held` carries
- *     what the server already holds for a `whenChanged` field (the account's role and activation),
+ *     what the server already holds for a `whenChanged` field (the account's role, a visit's mark),
  *     so repeating an unchanged state is not mistaken for granting one.
  *
  * Applied on BOTH write paths — the push loop (with the pushing session's role AND exceptions) and the

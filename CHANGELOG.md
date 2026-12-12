@@ -221,6 +221,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Security
 
+- Lifting the mark of a sensitive visit takes the right to open sensitive visits, on the workstation
+  and on the server. Putting the mark still takes only the right to write the visit.
 - Creating and changing accounts, and the facility's synchronisation counters, follow the person's
   exceptions too: an administrator whose right was withdrawn keeps only their own account.
 - Adding or removing a passkey, and setting up an authenticator app, asks for the second factor the
