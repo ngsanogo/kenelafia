@@ -1,0 +1,47 @@
+# The images of the latest release, scanned again every night. They were clean the day they were
+# published; an advisory that appears afterwards reaches no pull request, and they keep running.
+# Red means an image needs the corrected package: release a version (docs/runbooks/release.md).
+name: Published images
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: published-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Scan every platform (Trivy, HIGH and CRITICAL)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+        run: |
+          version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          affected=()
+          for app in web sync-api backup postgres; do
+            for platform in linux/amd64 linux/arm64; do
+              image="$REGISTRY/kenelafia/$app:$version"
+              echo "::group::$image ($platform)"
+              docker run --rm -v trivy-cache:/root/.cache -e TRIVY_NO_PROGRESS=true "$TRIVY_IMAGE" \
+                image --image-src remote --platform "$platform" --severity HIGH,CRITICAL \
+                --ignore-unfixed --exit-code 1 "$image" || affected+=("$app $platform")
+              echo '::endgroup::'
+            done
+          done
+          if ((${#affected[@]} > 0)); then
+            printf '::error::%s: not clean, or not scanned: %s\n' "$version" "$(IFS=,; echo "${affected[*]}")"
+            exit 1
+          fi
+          echo "$version: no HIGH or CRITICAL advisory with a fix."

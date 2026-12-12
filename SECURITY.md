@@ -81,7 +81,7 @@ reviewer, and none says what holds in a deployment, which also depends on its ho
 | Integrations: events carry ids and times only; webhooks to public HTTPS addresses only, HMAC-signed; API keys stored hashed | `apps/sync-api/src/integrations/` |
 | Subject requests: an access copy, erasure over the merge family, an erasure ledger re-applied after every restore | `apps/sync-api/src/rights/`, `apps/sync-api/src/sites/entityPurge.ts` |
 | Log fields redacted by name, deny by default, to keep health data out of logs; metrics off unless switched on, and then behind a token | `apps/sync-api/src/runtime/observability.ts` |
-| Supply chain: gitleaks, Semgrep OSS, Trivy and `pnpm audit` (blocking at HIGH; Trivy skips an advisory that has no fix) in `security.yml`; actions pinned by SHA, scanner images by digest; Dependabot; images built once by digest, scanned, then tagged and signed with keyless cosign | `.github/workflows/security.yml`, `.github/workflows/images.yml`, `.github/dependabot.yml` |
+| Supply chain: gitleaks, Semgrep OSS, Trivy and `pnpm audit` (blocking at HIGH; Trivy skips an advisory that has no fix) in `security.yml`; actions pinned by SHA, scanner images by digest; Dependabot; images built once by digest, scanned, then tagged and signed with keyless cosign, and those of the latest release scanned again every night | `.github/workflows/security.yml`, `.github/workflows/images.yml`, `.github/workflows/published-images.yml`, `.github/dependabot.yml` |
 
 An advisory with no fix is waived by name in `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`), with
 its reason; never use `--ignore-unfixable`, which can pass over a fixable advisory. Transitive
