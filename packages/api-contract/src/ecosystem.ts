@@ -153,7 +153,8 @@ export interface EcosystemHome extends EcosystemAccount {
   expiresAt: string
 }
 
-export type ChartFactKind = 'encounter' | 'condition' | 'prescription' | 'procedure' | 'immunization'
+export type ChartFactKind =
+  'encounter' | 'condition' | 'prescription' | 'procedure' | 'immunization' | 'allergy'
 
 /** One recognizable act, with the establishment kept beside it by the parent record. */
 export interface ChartFact {
@@ -169,6 +170,7 @@ export interface ChartFact {
    * A grant does not: a broad "open my other establishments" must not carry it across.
    */
   sensitive: boolean
+  /** An allergy says here whether it can be relied on: `unconfirmed`, or `free-text` from the form. */
   status?: string
 }
 

@@ -583,6 +583,31 @@ describe('a grant from the patient', () => {
     expect(opened).not.toContain(world.sensitiveCondition)
   })
 
+  it('the granted clinician sees the allergies known at the opened establishment', async () => {
+    const world = await patientOfTwoEstablishments()
+    const doctor = await member(world.centre, 'Physician', 'Dr Moussa')
+    await storeEntity(
+      world.cabinet,
+      {
+        id: randomUUID(),
+        kind: 'AllergyIntolerance',
+        patientId: world.cabinetPatient,
+        allergenLabel: 'Pénicilline',
+        clinicalStatus: 'active',
+        verificationStatus: 'confirmed',
+        recordedAt: '2026-03-01T09:30:00.000Z',
+      },
+      world.cabinetPatient,
+    )
+    await grantCabinet(world, doctor.login)
+
+    const shared = await sharedRecordFor(world, doctor)
+
+    expect(shared.establishments[0]?.facts).toContainEqual(
+      expect.objectContaining({ kind: 'allergy', title: 'Pénicilline' }),
+    )
+  })
+
   it("the patient's chart shows who read an opened establishment", async () => {
     const world = await patientOfTwoEstablishments()
     const doctor = await member(world.centre, 'Physician', 'Dr Moussa')

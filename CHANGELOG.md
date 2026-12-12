@@ -30,6 +30,10 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- The patient's account, and the record a patient opens to a clinician of another facility, say the
+  allergies known at each facility, ahead of what was done there: recorded ones with their reaction,
+  and those written on the form as free text, marked as such. They said none, with nothing to show it.
+  An allergy recorded during a sensitive visit stays at its facility, like the visit.
 - The retention sweep keeps a merged duplicate for as long as the record that absorbed it. It used to
   strip it like a deleted patient: once past the window, every workstation dropped the link, and the
   duplicate's visits and allergies left the chart of the record that stays.

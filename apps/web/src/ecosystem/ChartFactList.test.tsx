@@ -48,6 +48,36 @@ describe('ChartFactList', () => {
     expect(screen.queryByText(new RegExp(S.ecosystem.status.active))).toBeNull()
   })
 
+  it('shows the allergies ahead of the acts, and what each is worth', () => {
+    const allergy = (entityId: string, title: string, detail: string, status: string) =>
+      ({ kind: 'allergy', entityId, at, title, detail, status, sensitive: false }) as const
+    const [act] = place().facts
+    render(
+      <ChartFactList
+        establishments={[
+          place({
+            facts: [
+              act,
+              allergy('a', 'Pénicilline', 'urticaire', 'active'),
+              allergy('b', 'Iode', '', 'free-text'),
+            ],
+          }),
+        ]}
+        showSensitive={false}
+      />,
+    )
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Pénicilline, urticaire',
+      `Iode · ${S.ecosystem.allergyStatus['free-text']}`,
+      expect.stringContaining('Paracétamol'),
+    ])
+  })
+
+  it('claims no absence of allergies when it was sent none', () => {
+    render(<ChartFactList establishments={[place()]} showSensitive={false} />)
+    expect(screen.queryByText(S.ecosystem.allergies)).toBeNull()
+  })
+
   it('gives the end of a timed grant with its time', () => {
     render(
       <ChartFactList establishments={[place({ grantExpiresAt: expiresAt })]} showSensitive={false} />,

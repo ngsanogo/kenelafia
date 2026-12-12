@@ -4657,7 +4657,7 @@ export const ecosystem: Strings['ecosystem'] = {
   emptyRecord: 'No record is linked to this account yet.',
   grantsTitle: 'Sharing across organisations',
   grantsHint:
-    'Named journey: by default a doctor only sees what was done where they work. Here you open another organisation for that doctor; their colleagues do not see it. They can also ask you, and you answer in the section below.',
+    'Named journey: by default a doctor only sees what was done where they work. Here you open another organisation for that doctor, the allergies noted there included; their colleagues do not see it. They can also ask you, and you answer in the section below.',
   clinicianLogin: 'Doctor’s username',
   sourceSite: 'Organisation to open',
   grant: 'Allow this doctor',
@@ -4765,6 +4765,14 @@ export const ecosystem: Strings['ecosystem'] = {
     prescription: 'Prescription',
     procedure: 'Procedure performed',
     immunization: 'Vaccine',
+    allergy: 'Allergy',
+  },
+  allergies: 'Allergies and intolerances',
+  allergyStatus: {
+    unconfirmed: 'unconfirmed',
+    'free-text': 'written as free text, unconfirmed',
+    inactive: 'no longer active',
+    resolved: 'resolved',
   },
   status: {
     finished: 'Finished',

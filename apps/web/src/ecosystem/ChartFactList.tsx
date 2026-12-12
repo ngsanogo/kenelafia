@@ -26,6 +26,35 @@ function grantExpiryNote(place: EstablishmentRecord): string | null {
 }
 
 /**
+ * The allergies known at one establishment, ahead of what was done there: among the dated acts, the
+ * one fact to read before prescribing sits wherever the day it was noted puts it.
+ *
+ * None shown is not "none known", so the list says nothing then.
+ */
+function KnownAllergies({ facts }: { facts: ChartFact[] }) {
+  if (facts.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="font-semibold text-alert">{S.ecosystem.allergies}</p>
+      <ul className="flex list-disc flex-col gap-1 pl-4 text-ink">
+        {facts.map((fact) => {
+          const status = fact.status
+            ? (S.ecosystem.allergyStatus as Record<string, string>)[fact.status]
+            : undefined
+          return (
+            <li key={fact.entityId} className="break-words">
+              <span className="font-medium">{fact.title}</span>
+              {fact.detail ? `, ${fact.detail}` : null}
+              {status ? <span className="text-muted"> · {status}</span> : null}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/**
  * Record facts grouped by establishment (date then act). Text size inherited from the host screen.
  */
 export function ChartFactList({
@@ -44,6 +73,8 @@ export function ChartFactList({
     <div className="flex flex-col gap-8">
       {establishments.map((place) => {
         const expiry = grantExpiryNote(place)
+        const allergies = place.facts.filter((fact) => fact.kind === 'allergy')
+        const acts = place.facts.filter((fact) => fact.kind !== 'allergy')
         return (
           <section key={place.siteId} className="flex flex-col gap-3">
             <div>
@@ -54,11 +85,12 @@ export function ChartFactList({
               </Heading>
               {expiry ? <p className="text-sm text-muted">{expiry}</p> : null}
             </div>
+            <KnownAllergies facts={allergies} />
             {place.facts.length === 0 ? (
               <p className="text-muted">{S.ecosystem.emptyRecord}</p>
-            ) : (
+            ) : acts.length === 0 ? null : (
               <ul className="flex flex-col gap-4">
-                {place.facts.map((fact) => {
+                {acts.map((fact) => {
                   const status = statusLabel(fact.status)
                   return (
                     <li

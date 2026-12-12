@@ -81,13 +81,14 @@ interface DraftFact {
   status?: string
 }
 
+/** `whole`: never cut short. An allergy past the limit would be missing with nothing to say so. */
 function draft(
   row: Record<string, unknown>,
   kind: ChartFactKind,
   at: string,
   title: string,
   detail: string,
-  extra: { sensitive?: boolean; status?: string } = {},
+  extra: { sensitive?: boolean; status?: string; whole?: boolean } = {},
 ): DraftFact | null {
   const entityId = text(row.id)
   if (!entityId || !at) return null
@@ -96,8 +97,8 @@ function draft(
     kind,
     entityId,
     at,
-    title: clip(title),
-    detail: clip(detail),
+    title: extra.whole ? title : clip(title),
+    detail: extra.whole ? detail : clip(detail),
     ...(encounterId ? { encounterId } : {}),
     sensitive: extra.sensitive === true,
     ...(extra.status ? { status: extra.status } : {}),
@@ -150,6 +151,23 @@ function projectOne(
     return draft(row, 'immunization', text(row.administeredAt), text(row.label), '', {
       status: text(row.status) || undefined,
     })
+  }
+  if (kind === 'AllergyIntolerance') {
+    if (row.verificationStatus === 'entered-in-error' || row.verificationStatus === 'refuted')
+      return null
+    const clinical = text(row.clinicalStatus)
+    const unconfirmed = clinical === 'active' && row.verificationStatus === 'unconfirmed'
+    return draft(row, 'allergy', text(row.recordedAt), text(row.allergenLabel), text(row.reaction), {
+      status: unconfirmed ? 'unconfirmed' : clinical || undefined,
+      whole: true,
+    })
+  }
+  if (kind === 'Patient') {
+    // The form says no date for it: the day it was last written is the latest it can be from.
+    const summary = text(row.allergiesSummary)
+    return summary
+      ? draft(row, 'allergy', text(row.updatedAt), summary, '', { status: 'free-text', whole: true })
+      : null
   }
   return null
 }
