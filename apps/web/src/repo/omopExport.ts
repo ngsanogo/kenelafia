@@ -1,7 +1,7 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { ReadGuard } from '@/auth/readGuard'
 import type { Repositories } from './repositories'
-import { assertPermissionForContext, type Role } from '@kenelafia/api-contract'
+import { assertPermissionForContext, type PersonRights } from '@kenelafia/api-contract'
 import { deriveEventDateShiftDays, pseudonymize } from '@/core/keyvault'
 import { matchesCohort, type CohortCriteria } from '@/reports/cohort'
 import {
@@ -63,8 +63,7 @@ import {
  * measurement + observation, then a conformance-checked ZIP archive under the real-date policy.
  */
 
-export interface OmopExportContext {
-  role: Role
+export interface OmopExportContext extends PersonRights {
   actor: AccessActor
   pseudonymKey?: CryptoKey
 }
@@ -215,7 +214,7 @@ export async function exportOmopCdm(
   const protocolRef = assertResearchExportGovernance(opts)
 
   const policy: DatePolicy = opts.policy ?? 'deidentified'
-  if (policy === 'real') assertRealDatesExportAllowed(ctx.role)
+  if (policy === 'real') assertRealDatesExportAllowed(ctx)
 
   const at = opts.now ?? new Date()
   const day = at.toISOString().slice(0, 10)

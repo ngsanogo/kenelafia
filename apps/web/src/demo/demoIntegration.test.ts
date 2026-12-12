@@ -186,6 +186,7 @@ describe('Demo — RBAC GUARDS (hard refusals) on the cohort', () => {
     await expect(
       exportPatientFhir(db, repos, a.id, {
         role: 'Physician',
+        permissionOverrides: null,
         actor: { ...actor, role: 'Physician' },
         reason: 'rbac-deny',
       }),
@@ -212,6 +213,7 @@ describe('Demo — ACTION: identifying FHIR export', () => {
     }
     const result = await exportPatientFhir(db, repos, konate.id, {
       role: 'ItAdmin',
+      permissionOverrides: null,
       actor,
       reason: 'demo integration export',
     })

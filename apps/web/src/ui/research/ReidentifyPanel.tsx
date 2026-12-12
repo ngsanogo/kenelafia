@@ -3,7 +3,7 @@ import { Search, ShieldAlert } from 'lucide-react'
 import { Button, Card, Field, NativeSelect } from '@/ui/common/primitives'
 import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
-import { type Session, sessionActor } from '@/auth/session'
+import { type Session, sessionActor, sessionRights } from '@/auth/session'
 import { reidentifyPseudonym, ReasonRequiredError, type ReidentifyMatch } from '@/repo/reidentify'
 import {
   ReidentifyPurposeRequiredError,
@@ -42,7 +42,11 @@ export function ReidentifyPanel({ rt, session }: { rt: AppRuntime; session: Sess
       const found = await reidentifyPseudonym(
         rt.db,
         rt.repos,
-        { role: session.user.role, actor: sessionActor(session), pseudonymKey: session.pseudonymKey },
+        {
+          ...sessionRights(session),
+          actor: sessionActor(session),
+          pseudonymKey: session.pseudonymKey,
+        },
         pseudonym,
         purpose,
         reason,

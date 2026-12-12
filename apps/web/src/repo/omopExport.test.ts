@@ -52,7 +52,12 @@ const TEST_GOVERNANCE = {
   protocolRef: 'TEST-PROTOCOL-2026',
   forbiddenUsesAcknowledged: true as const,
 }
-const supCtx = (): OmopExportContext => ({ role: 'ItAdmin', actor, pseudonymKey })
+const supCtx = (): OmopExportContext => ({
+  role: 'ItAdmin',
+  permissionOverrides: null,
+  actor,
+  pseudonymKey,
+})
 
 function approvedTrust(): ContentTrustResult {
   return {
@@ -638,7 +643,12 @@ describe('OMOP export — guardrails', () => {
 
   it('RBAC: a physician cannot export (hard refusal)', async () => {
     await seedConsentingCohort()
-    const physician: OmopExportContext = { role: 'Physician', actor, pseudonymKey }
+    const physician: OmopExportContext = {
+      role: 'Physician',
+      permissionOverrides: null,
+      actor,
+      pseudonymKey,
+    }
     await expect(
       exportOmopCdm(db, repos, {}, physician, { ...TEST_GOVERNANCE, now: NOW, minCohortSize: 1 }),
     ).rejects.toBeInstanceOf(ForbiddenError)
@@ -646,7 +656,7 @@ describe('OMOP export — guardrails', () => {
 
   it('locked vault: without the pseudonymization key, the export is refused', async () => {
     await seedConsentingCohort()
-    const noKey: OmopExportContext = { role: 'ItAdmin', actor }
+    const noKey: OmopExportContext = { role: 'ItAdmin', permissionOverrides: null, actor }
     await expect(
       exportOmopCdm(db, repos, {}, noKey, { ...TEST_GOVERNANCE, now: NOW, minCohortSize: 1 }),
     ).rejects.toBeInstanceOf(VaultLockedError)

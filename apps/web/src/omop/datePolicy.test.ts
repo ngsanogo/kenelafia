@@ -15,11 +15,15 @@ describe('OMOP datePolicy', () => {
   it('real dates are disabled by default (feature flag)', () => {
     expect(REAL_DATES_EXPORT_ENABLED).toBe(false)
     expect(isRealDatesExportEnabled()).toBe(false)
-    expect(() => assertRealDatesExportAllowed('ItAdmin')).toThrow(/real-date export disabled/)
+    expect(() => assertRealDatesExportAllowed({ role: 'ItAdmin', permissionOverrides: null })).toThrow(
+      /real-date export disabled/,
+    )
   })
 
   it('flag enabled but permission missing → RBAC refusal', () => {
     __setRealDatesExportEnabledForTests(true)
-    expect(() => assertRealDatesExportAllowed('ItAdmin')).toThrow(ForbiddenError)
+    expect(() => assertRealDatesExportAllowed({ role: 'ItAdmin', permissionOverrides: null })).toThrow(
+      ForbiddenError,
+    )
   })
 })

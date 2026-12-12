@@ -33,6 +33,7 @@ const ctx: WriteContext = { siteId: 's', deviceId: 'd', userId: 'u', role: 'Phys
 const merger: WriteContext = { ...ctx, role: 'ItAdmin' }
 const admin: FhirExportContext = {
   role: 'ItAdmin',
+  permissionOverrides: null,
   actor: { siteId: 's', deviceId: 'd', userId: 'u', userName: 'Dr Sup', role: 'ItAdmin' },
   reason: 'transfer to the referral hospital',
 }

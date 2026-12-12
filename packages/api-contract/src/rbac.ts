@@ -36,6 +36,12 @@ export interface PermissionContext {
   permissionOverrides?: Partial<PermissionOverrides> | null
 }
 
+/**
+ * The rights of one person, as a guard must judge them: the role AND the exceptions, said even when
+ * there are none. A caller that has only the role does not compile: no screen can forget them.
+ */
+export type PersonRights = Required<PermissionContext>
+
 export type Permission =
   | 'patient:read'
   | 'patient:write'

@@ -23,6 +23,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 ### Fixed
 
+- Someone granted the right to export a record by an exception can export it. The button was offered and
+  the export refused.
 - A record that absorbed a duplicate is exported whole. The visits, prescriptions and reports noted on
   the duplicate were left out, and an allergy noted there made the export fail.
 - The patient export and the FHIR read API give a birth date as precisely as it is known: a year stays

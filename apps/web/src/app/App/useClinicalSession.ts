@@ -3,7 +3,7 @@ import { loadActivePatients } from '@/repo/patientIndex'
 import { resealJournals } from '@/repo/resealJournals'
 import { DB_LIFECYCLE_EVENT, type DbLifecycleEvent } from '@/repo/db/schema'
 import type { AuthenticatedSession, Session } from '@/auth/session'
-import { sessionActor } from '@/auth/session'
+import { sessionActor, sessionRights } from '@/auth/session'
 import { createSearchAuditSink } from '@/repo/searchAudit'
 import { logAccessBestEffort } from '@/repo/accessLog'
 import { printAccessEvent, setPrintAuditSink } from '@/reports/printAudit'
@@ -167,7 +167,7 @@ export function useClinicalSession({
     if (session && !locked) {
       runtime.readGuard.set({
         kind: 'session',
-        ctx: { role: session.user.role, permissionOverrides: session.permissionOverrides },
+        ctx: sessionRights(session),
       })
     } else {
       runtime.readGuard.set(SIGN_IN_SCOPE)

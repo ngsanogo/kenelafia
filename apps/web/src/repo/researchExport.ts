@@ -1,7 +1,7 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { ReadGuard } from '@/auth/readGuard'
 import type { Repositories } from './repositories'
-import { assertPermissionForContext, type Role } from '@kenelafia/api-contract'
+import { assertPermissionForContext, type PersonRights } from '@kenelafia/api-contract'
 import { pseudonymize } from '@/core/keyvault'
 import { logAccess, type AccessActor } from './accessLog'
 import {
@@ -37,8 +37,7 @@ import {
  */
 
 /** Minimal export context (derived from session by the caller). */
-export interface ExportContext {
-  role: Role
+export interface ExportContext extends PersonRights {
   actor: AccessActor
   /** Session pseudonymization key (absent ⇒ locked vault ⇒ export denied). */
   pseudonymKey?: CryptoKey

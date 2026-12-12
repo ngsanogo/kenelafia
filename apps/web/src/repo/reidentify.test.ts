@@ -20,7 +20,7 @@ let pseudonymKey: CryptoKey
 const ctx: WriteContext = { siteId: 's', deviceId: 'd', userId: 'u', role: 'ItAdmin' }
 const actor = { siteId: 's', deviceId: 'd', userId: 'u', userName: 'Dr Sup', role: 'ItAdmin' }
 function supCtx(): ReidentifyContext {
-  return { role: 'ItAdmin', actor, pseudonymKey }
+  return { role: 'ItAdmin', permissionOverrides: null, actor, pseudonymKey }
 }
 
 beforeEach(async () => {
@@ -105,14 +105,19 @@ describe('re-identification: gated and audited (§5.4)', () => {
   })
 
   it('RBAC: a physician cannot re-identify (hard refusal)', async () => {
-    const physician: ReidentifyContext = { role: 'Physician', actor, pseudonymKey }
+    const physician: ReidentifyContext = {
+      role: 'Physician',
+      permissionOverrides: null,
+      actor,
+      pseudonymKey,
+    }
     await expect(
       reidentifyPseudonym(db, repos, physician, 'PSN-1', 'study-contact', 'motif'),
     ).rejects.toBeInstanceOf(ForbiddenError)
   })
 
   it('locked vault: without the key, re-identification is impossible', async () => {
-    const noKey: ReidentifyContext = { role: 'ItAdmin', actor }
+    const noKey: ReidentifyContext = { role: 'ItAdmin', permissionOverrides: null, actor }
     await expect(
       reidentifyPseudonym(db, repos, noKey, 'PSN-1', 'study-contact', 'motif'),
     ).rejects.toBeInstanceOf(VaultLockedError)

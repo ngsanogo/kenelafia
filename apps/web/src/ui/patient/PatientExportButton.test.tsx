@@ -71,6 +71,25 @@ describe('PatientExportButton — RBAC gate (UI)', () => {
   })
 })
 
+describe('PatientExportButton — who exports', () => {
+  afterEach(() => {
+    cleanup()
+    mockExport.mockReset()
+  })
+
+  it('tells the service the exceptions of the person, not their role alone', async () => {
+    const granted = { grant: ['data:export' as const], revoke: [] }
+    mockExport.mockResolvedValue({ patient, bundle: {}, observationCount: 0 })
+    render(<PatientExportButton rt={rt} session={session('Physician', granted)} patient={patient} />)
+    fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(mockExport.mock.calls[0]?.[3]).toMatchObject({
+      role: 'Physician',
+      permissionOverrides: granted,
+    })
+  })
+})
+
 describe('PatientExportButton — 1.9 barrier (UI)', () => {
   afterEach(() => {
     cleanup()

@@ -3,7 +3,7 @@ import { Users, RotateCcw, Check, X, UserCheck, Download, Database } from 'lucid
 import { Button, Card, Field, NativeSelect } from '@/ui/common/primitives'
 import { fmt, S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
-import { type Session, sessionActor, sessionCan } from '@/auth/session'
+import { type Session, sessionActor, sessionCan, sessionRights } from '@/auth/session'
 import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
 import { DiagnosisCriterionPicker } from './DiagnosisCriterionPicker'
 import { CodedCriterionPicker } from './CodedCriterionPicker'
@@ -150,7 +150,11 @@ export function CohortPanel({ rt, session }: { rt: AppRuntime; session: Session 
         rt.db,
         rt.repos,
         currentCriteria(),
-        { role: session.user.role, actor: sessionActor(session), pseudonymKey: session.pseudonymKey },
+        {
+          ...sessionRights(session),
+          actor: sessionActor(session),
+          pseudonymKey: session.pseudonymKey,
+        },
         {
           studyId: studyId.trim() || undefined,
           readGuard: rt.readGuard,
@@ -201,7 +205,11 @@ export function CohortPanel({ rt, session }: { rt: AppRuntime; session: Session 
         rt.db,
         rt.repos,
         currentCriteria(),
-        { role: session.user.role, actor: sessionActor(session), pseudonymKey: session.pseudonymKey },
+        {
+          ...sessionRights(session),
+          actor: sessionActor(session),
+          pseudonymKey: session.pseudonymKey,
+        },
         {
           studyId: studyId.trim() || undefined,
           readGuard: rt.readGuard,

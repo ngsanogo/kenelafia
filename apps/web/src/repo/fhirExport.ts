@@ -1,6 +1,6 @@
 import type { KenelafiaDB } from '@/repo/db/schema'
 import type { Repositories } from './repositories'
-import { assertPermissionForContext, type Role } from '@kenelafia/api-contract'
+import { assertPermissionForContext, type PersonRights } from '@kenelafia/api-contract'
 import { logAccess, type AccessActor } from './accessLog'
 import { buildPatientBundle, type FhirBundle } from '@/fhir/resources'
 import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
@@ -28,8 +28,7 @@ import { requireExportReason } from '@/repo/exportReason'
  * surviving patient, which keeps the bundle self-consistent.
  */
 
-export interface FhirExportContext {
-  role: Role
+export interface FhirExportContext extends PersonRights {
   actor: AccessActor
   /** Mandatory justification — audited with the export. */
   reason: string
