@@ -22,11 +22,15 @@ export interface RecordFamily {
 /**
  * Every Patient `mergedInto` on the site (incl. purged tombstones). No index — lives in the
  * encrypted payload — so this decrypts every Patient row. Callers decide if `unreadable` is OK.
+ *
+ * `tombstonesOnly` decrypts the deleted ones alone: a merge deletes the duplicate, so a reader that
+ * starts from live records misses nothing and does not pay for the whole register.
  */
 export async function readMergeParents(
   client: pg.PoolClient,
   keyring: PayloadKeyring,
   siteId: string,
+  opts: { tombstonesOnly?: boolean } = {},
 ): Promise<{ parentOf: Map<string, string | null>; unreadable: number }> {
   const parentOf = new Map<string, string | null>()
   let unreadable = 0
@@ -36,6 +40,7 @@ export async function readMergeParents(
       await client.query<{ id: string; payload: Record<string, unknown> }>(
         `SELECT id, payload FROM entities
           WHERE site_id = $1 AND entity_type = 'Patient' AND ($2::uuid IS NULL OR id > $2::uuid)
+            ${opts.tombstonesOnly ? 'AND deleted_at IS NOT NULL' : ''}
           ORDER BY id
           LIMIT ${PAGE}`,
         [siteId, after],

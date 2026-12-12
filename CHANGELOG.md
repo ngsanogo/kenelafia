@@ -29,6 +29,9 @@ Notable changes to Kéné Lafia, newest first. The format follows
 
 - A record that absorbed a duplicate is exported whole. The visits, prescriptions and reports noted on
   the duplicate were left out, and an allergy noted there made the export fail.
+- The FHIR read API answers for a record that absorbed a duplicate with everything noted on both, under
+  the surviving patient. A search used to leave out the duplicate's allergies, visits and
+  prescriptions.
 - The patient export and the FHIR read API give a birth date as precisely as it is known: a year stays
   a year, where it left as 1 July of that year. The export also carries the allergy the record holds
   only as free text, and the code of the others.

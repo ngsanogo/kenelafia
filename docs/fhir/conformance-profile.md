@@ -318,9 +318,13 @@ own. `_type` is a comma list of the served types; an unknown type or parameter i
 record here (404 otherwise). Live rows only; an appointment only when `checked-in` or `completed`
 **and** linked to a visit.
 
-A Condition carries its local code and label; a stored coding in an external system is dropped. A
-merged duplicate keeps its rows under its own id: a search answers the requested id only, and the
-duplicate's own Patient read answers 404.
+A Condition carries its local code and label; a stored coding in an external system is dropped.
+
+**Merged records.** A search, a read or an export answers for the surviving record: what was noted on
+a duplicate it absorbed comes with it, under the survivor's id, and is journalled against the
+survivor. The duplicate itself is no longer a live record: its Patient read and a search that names
+it answer 404. A response is refused (500) when a deleted Patient row does not decrypt, because a
+merge could be missing from it.
 
 **Journal.** Every response that discloses patient data writes `access_audit` rows in the same
 transaction as the read — one per patient, `target_id` = the patient, `action` = `export`:
