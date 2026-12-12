@@ -621,6 +621,36 @@ describe('what the movement journal says was dispensed', () => {
     expect(queued?.lines.map((l) => l.dispensedQuantity)).toEqual([21, undefined])
   })
 
+  it('lets someone who may not prescribe dispense, on the movements alone', async () => {
+    const stock = await paracetamolOnTheShelf()
+    const rx = await prescribe(db, repos, { patientId, lines: [LINES[0]] }, ctx)
+    const pharmacist: WriteContext = {
+      ...ctx,
+      permissionOverrides: { grant: [], revoke: ['prescription:write'] },
+    }
+    const dispense = (quantity: number) =>
+      dispensePrescriptionLine(
+        db,
+        repos,
+        { prescriptionId: rx.id, lineIndex: 0, stockItemId: stock.id, quantity },
+        pharmacist,
+      )
+
+    const first = await dispense(15)
+    expect(first.prescription.lines[0].dispensedQuantity).toBe(15)
+    expect(await onHand(stock.id)).toBe(85)
+    // Nothing the server would refuse: the prescription is as the prescriber left it.
+    expect((await repos.prescriptions.get(rx.id))?.lines[0].dispensedQuantity).toBeUndefined()
+
+    // The queue and the limit hold all the same.
+    expect((await listPrescriptionsPendingDispense(db, repos))[0].lines[0].dispensedQuantity).toBe(15)
+    await expect(dispense(7)).rejects.toBeInstanceOf(OverDispenseError)
+    await dispense(6)
+    expect(await onHand(stock.id)).toBe(79)
+    expect(await listPrescriptionsPendingDispense(db, repos)).toEqual([])
+    await expect(dispense(1)).rejects.toBeInstanceOf(LineFullyDispensedError)
+  })
+
   it('counts what another workstation dispensed on the same line', async () => {
     const stock = await paracetamolOnTheShelf()
     const rx = await prescribe(db, repos, { patientId, lines: LINES }, ctx)

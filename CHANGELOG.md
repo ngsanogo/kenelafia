@@ -15,6 +15,8 @@ Notable changes to Kéné Lafia, newest first. The format follows
   and its charts no longer offer appointments.
 - Dispensing a prescription line proposes a stock item only when one carries the prescribed label. It
   used to fall back on the first item of the shelf, a different medicine.
+- Someone who may dispense but not prescribe can hand over a prescription. The stock used to leave the
+  shelf and the screen then reported a failure, so a second try could take it out twice.
 
 ## [0.1.0] - 2026-12-11
 
