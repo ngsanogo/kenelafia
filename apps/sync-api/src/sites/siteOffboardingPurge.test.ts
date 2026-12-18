@@ -225,37 +225,6 @@ describe('offboarding purge (PostgreSQL + RustFS integration)', () => {
     expect(await objectExists(orphan), 'an unregistered upload must not survive offboarding').toBe(false)
   })
 
-  /**
-   * The facility's warehouse copy is part of what offboarding destroys — its landing rows
-   * and its analytic schema hold the same patients, pseudonymised. Oracle: before `ops_extract.forget_site`
-   * the purge left both in place.
-   */
-  it('also removes the warehouse landing rows and the analytic schema', async () => {
-    // A short id: an analytic schema name must fit PostgreSQL's identifiers (`ops_extract.omop_schema_name`).
-    const site = `${PREFIX}${randomUUID().slice(0, 8)}`
-    await pool.query(`INSERT INTO sites (id, name, code_prefix) VALUES ($1, 'offboard-test', 'OFF')`, [
-      site,
-    ])
-    await pool.query(
-      `INSERT INTO ops_extract.entities (site_id, entity_type, entity_id, person_key, payload)
-       VALUES ($1, 'Patient', $2, 'PSN-OFFBOARDED', '{}')`,
-      [site, randomUUID()],
-    )
-    const { rows } = await pool.query<{ s: string }>('SELECT ops_extract.omop_schema_name($1) AS s', [
-      site,
-    ])
-    await pool.query(`CREATE SCHEMA "${rows[0].s}"`)
-    await pool.query(`CREATE TABLE "${rows[0].s}".person (person_id int)`)
-    await deleteSite(pool, site)
-
-    await purgeOffboardedSite(pool, site)
-
-    const landing = await pool.query('SELECT 1 FROM ops_extract.entities WHERE site_id = $1', [site])
-    expect(landing.rowCount).toBe(0)
-    const schema = await pool.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [rows[0].s])
-    expect(schema.rowCount, 'the analytic schema must not survive offboarding').toBe(0)
-  })
-
   it('fails closed when attachment bytes are unreachable: nothing deleted, not marked purged', async () => {
     const site = await seedSite(pool)
     await seedEntities(pool, site, 3)

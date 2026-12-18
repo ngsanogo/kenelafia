@@ -32,7 +32,7 @@ the others are shared machinery.
 | `sms/` | Text gateway, outbox, booking confirmations / reminders, and worklist recalls |
 | `demo/` | Synthetic facility, directory listings, example offers and the patient account seeded for `pnpm demo` |
 | `mfa/` · `verification/` · `rights/` | TOTP and WebAuthn, the facility verification desk, data-subject requests — services mounted by `facility/` and `platform/` |
-| `data/` · `fhir/` · `omop/` · `analytics/` · `vocabulary/` | Warehouse feed, read-only FHIR R4, OMOP export, the dbt landing extract, OMOP vocabulary packs |
+| `data/` · `fhir/` · `omop/` · `vocabulary/` | Warehouse feed, read-only FHIR R4, OMOP export, OMOP vocabulary packs |
 | `integrations/` · `storage/` | API keys and webhooks; the S3 / RustFS client |
 | `test/` | `support.ts`: `requireDatabase` / `requireObjectStorage` |
 

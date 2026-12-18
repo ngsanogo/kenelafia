@@ -104,7 +104,6 @@ otherwise they stay on the workstation.
 | ------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------- |
 | `docker-compose.dev.yml`       | Dev infrastructure only: PostgreSQL and RustFS                                                 | `pnpm dev`, `pnpm db:up`    |
 | `docker-compose.yml`           | The product stack                                                                              | `pnpm demo`; the operator's deploy |
-| `analytics/docker-compose.yml` | Data-engineering tooling run against the dev database ([analytics/README.md](analytics/README.md)) | `pnpm analytics:*`          |
 
 A new service goes into `docker-compose.yml`; there is no second product stack. Installing a host,
 generating `.env.prod` (never by hand), deploying and copying backups off site are the operator's,
@@ -173,7 +172,7 @@ intended change: `UPDATE_GOLDENS=1 pnpm test:scripts`, then read the diff.
 | `pnpm notices:write`                      | Regenerate `THIRD_PARTY_NOTICES.md` after a dependency change         |
 | `pnpm licenses:check`                     | Licence allowlist and notices up to date                             |
 | `pnpm vocabulary:fetch` / `vocabulary:load` | Download and load the open OMOP vocabulary packs                    |
-| `pnpm analytics:*`, `pnpm data:mapping:upsert` | Data-engineering tooling ([analytics/README.md](analytics/README.md)) |
+| `pnpm data:mapping:upsert`                | Curate the OMOP concept crosswalk ([docs/data.md](docs/data.md))     |
 
 Repo-wide scripts live in `scripts/`, PWA tools in `apps/web/scripts/`, backup and restore in
 `infra/scripts/` (restore order: [infra/scripts/README.md](infra/scripts/README.md#restore)).

@@ -65,9 +65,6 @@ const SRC = fileURLToPath(new URL('..', import.meta.url))
  * are listed with the file that seals the candidate.
  */
 const SEALED_WRITES: Record<string, { calls: number; columns: readonly string[] }> = {
-  'analytics/opsExtract.ts': { calls: 1, columns: ['access_audit.reason'] },
-  // The synthetic seed writes care rows the way the push path does (the pipeline check's input).
-  'analytics/seedSyntheticCli.ts': { calls: 1, columns: ['entities.payload'] },
   // The demo showcase publishes its facilities' agendas, motives and tariffs as a desk would push
   // them.
   'demo/demoShowcase.ts': { calls: 1, columns: ['entities.payload'] },

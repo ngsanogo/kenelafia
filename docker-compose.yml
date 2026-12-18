@@ -364,7 +364,7 @@ services:
       # Both blank disables passkey routes until real HTTPS origin is configured.
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-}
-      # Unset → OMOP archive and analytic extract return 503.
+      # Unset → the OMOP archive returns 503.
       OMOP_PSEUDONYM_SECRET: ${OMOP_PSEUDONYM_SECRET:-}
       PLATFORM_OPERATOR_USERNAME: ${PLATFORM_OPERATOR_USERNAME:?PLATFORM_OPERATOR_USERNAME required}
       PLATFORM_OPERATOR_PASSWORD: ${PLATFORM_OPERATOR_PASSWORD:?PLATFORM_OPERATOR_PASSWORD required}
