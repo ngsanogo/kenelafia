@@ -11,6 +11,7 @@ import type { MedicationCatalogItem } from '@kenelafia/domain/prescriptionCatalo
 import { catalogMedicationLabel } from '@/ui/pharmacy/medicationText'
 import { checkPrescriptionSafety } from '@kenelafia/domain/prescriptionSafety'
 import { clinicalSafetyDisabled } from '@/demo/config'
+import { parseTypedNumber } from '@/ui/common/typedNumber'
 
 /**
  * Pure form helpers for the prescription screen (no React, no I/O) — bridges the editable draft rows
@@ -96,20 +97,23 @@ export function linesFromMedication(
   }))
 }
 
-/** Parse a positive integer (≥ 1); anything else (negative, 0, decimal, junk, empty) → undefined. */
+/**
+ * A positive whole number (≥ 1), read like every other typed number. A grouped thousand stays a
+ * thousand (`1.000` on a French screen is not 1). A whole number written with a decimal mark
+ * (`1,0`, `1.0`) is that integer. Anything else → undefined.
+ */
 export function parsePositiveInt(raw: string): number | undefined {
-  const t = raw.trim()
-  if (!t) return undefined
-  const n = Number(t)
-  return Number.isInteger(n) && n >= 1 ? n : undefined
+  const n = parseTypedNumber(raw, 0) ?? parseTypedNumber(raw, 6)
+  return n !== undefined && Number.isInteger(n) && n >= 1 ? n : undefined
 }
 
-/** A positive amount, with a comma or a dot for the decimals; anything else → undefined. */
+/**
+ * A positive amount, read like every other typed number. A mark that could be a decimal or a
+ * thousand is not a dose: `1.000` used to be stored as 1.
+ */
 export function parsePositiveAmount(raw: string): number | undefined {
-  const t = raw.trim().replace(',', '.')
-  if (!/^\d+(\.\d+)?$/.test(t)) return undefined
-  const n = Number(t)
-  return n > 0 ? n : undefined
+  const n = parseTypedNumber(raw, 6)
+  return n !== undefined && n > 0 ? n : undefined
 }
 
 /**

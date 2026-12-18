@@ -7,6 +7,7 @@ import type { Session } from '@/auth/session'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { saveSiteContact } from '@/repo/siteSettings'
 import { clearableText } from '@/core/clearableField'
+import { parseCoordinate } from '@/ui/common/typedNumber'
 import { SaveRow } from '../SaveRow'
 
 /**
@@ -131,7 +132,7 @@ export function SiteContactPanel({
  * Both coordinates, both cleared, or no change — never a lone value.
  * `null` in the patch clears a published point on the server.
  */
-function parseLocationFields(
+export function parseLocationFields(
   latitudeText: string,
   longitudeText: string,
   previousLat: number | undefined,
@@ -146,10 +147,10 @@ function parseLocationFields(
     return { ok: true, patch: {} }
   }
   if (latRaw === '' || lngRaw === '') return { ok: false }
-  const latitude = Number(latRaw)
-  const longitude = Number(lngRaw)
-  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return { ok: false }
-  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return { ok: false }
+  const latitude = parseCoordinate(latRaw)
+  const longitude = parseCoordinate(lngRaw)
+  if (latitude === undefined || latitude < -90 || latitude > 90) return { ok: false }
+  if (longitude === undefined || longitude < -180 || longitude > 180) return { ok: false }
   if (latitude === previousLat && longitude === previousLng) return { ok: true, patch: {} }
   return { ok: true, patch: { latitude, longitude } }
 }

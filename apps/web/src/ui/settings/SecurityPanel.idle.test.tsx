@@ -78,6 +78,15 @@ describe('idle-account cut-off field', () => {
     )
   })
 
+  it('reads a grouped thousand as a thousand days, never as one', async () => {
+    render(<SecurityPanel rt={rt} site={site} session={admin} onSiteUpdated={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText(S.security.idleDaysLabel), { target: { value: '1.000' } })
+    fireEvent.click(screen.getByRole('button', { name: S.common.save }))
+    await vi.waitFor(() =>
+      expect(patchFacilitySecurity).toHaveBeenCalledWith('site-a', { inactiveAccountDays: 1_000 }),
+    )
+  })
+
   it('refuses a non-integer without calling the server', async () => {
     render(<SecurityPanel rt={rt} site={site} session={admin} onSiteUpdated={vi.fn()} />)
     fireEvent.change(screen.getByLabelText(S.security.idleDaysLabel), { target: { value: '1.5' } })

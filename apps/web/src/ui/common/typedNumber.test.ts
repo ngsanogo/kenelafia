@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setActiveLocale } from '@/i18n/locale'
-import { formatTypedNumber, parseTypedNumber } from './typedNumber'
+import { formatTypedNumber, parseCoordinate, parseTypedNumber } from './typedNumber'
 
 afterEach(() => setActiveLocale('fr'))
 
@@ -61,6 +61,17 @@ describe('parseTypedNumber', () => {
       expect(parseTypedNumber(text, 2)).toBeUndefined()
     }
     expect(parseTypedNumber('2,325')).toBeUndefined()
+  })
+})
+
+describe('parseCoordinate', () => {
+  it('reads a dot and a comma as the same decimal mark, including a point a grouped reader would refuse', () => {
+    expect(parseCoordinate('12.639')).toBe(12.639)
+    expect(parseCoordinate('12,639')).toBe(12.639)
+    expect(parseCoordinate(' -8,0029 ')).toBe(-8.0029)
+    expect(parseCoordinate('+2.5')).toBe(2.5)
+    for (const text of ['', 'abc', '12.639.1', '12,', '91°'])
+      expect(parseCoordinate(text)).toBeUndefined()
   })
 })
 

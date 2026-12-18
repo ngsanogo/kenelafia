@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Ban,
@@ -18,12 +18,14 @@ import {
   TR_CLASS,
   Button,
   Card,
+  NumberInput,
   Table,
 } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
 import { todayLocalIso, nowIso } from '@/core/clock'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import { QueueBody } from '@/ui/common/QueueBody'
 import { useLoadable } from '@/ui/common/useLoadable'
 import type { AppRuntime } from '@/app/runtime'
@@ -86,13 +88,15 @@ export function PatientImmunizationsPanel({
   const [adding, setAdding] = useState(false)
   const [carnet, setCarnet] = useState<VaccinationCarnetData | null>(null)
   const [vaccineCode, setVaccineCode] = useState('')
-  const [doseNumber, setDoseNumber] = useState('')
+  /** `NaN` while no dose number is given. */
+  const [doseNumber, setDoseNumber] = useState(Number.NaN)
   const [lotNumber, setLotNumber] = useState('')
   const [expiryDate, setExpiryDate] = useState('')
   const [site, setSite] = useState('')
   const [notGivenReason, setNotGivenReason] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const formRoot = useRef<HTMLDivElement>(null)
   /** A failed "entered in error" correction, said beside the history it applies to. */
   const [historyError, setHistoryError] = useState<string | null>(null)
   const confirm = useConfirm()
@@ -149,7 +153,7 @@ export function PatientImmunizationsPanel({
   function resetForm() {
     setAdding(false)
     setVaccineCode('')
-    setDoseNumber('')
+    setDoseNumber(Number.NaN)
     setLotNumber('')
     setExpiryDate('')
     setSite('')
@@ -161,7 +165,7 @@ export function PatientImmunizationsPanel({
   function startFromDue(code: string, dose: number) {
     setAdding(true)
     setVaccineCode(code)
-    setDoseNumber(String(dose))
+    setDoseNumber(dose)
     setError('')
   }
 
@@ -170,7 +174,9 @@ export function PatientImmunizationsPanel({
       setError(S.immunization.unknownVaccine)
       return
     }
-    const dose = doseNumber.trim() === '' ? undefined : Number(doseNumber)
+    // A dose number the field could not read stays on screen with its reason; nothing is recorded.
+    if (focusUnreadNumber(formRoot.current)) return
+    const dose = Number.isFinite(doseNumber) ? doseNumber : undefined
     setSaving(true)
     try {
       if (given) {
@@ -246,7 +252,7 @@ export function PatientImmunizationsPanel({
       )}
 
       {adding ? (
-        <div className="flex max-w-2xl flex-col gap-4">
+        <div ref={formRoot} className="flex max-w-2xl flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <label className={FIELD_LABEL_CLASS} htmlFor="immunization-vaccine">
@@ -266,18 +272,12 @@ export function PatientImmunizationsPanel({
                 ))}
               </select>
             </div>
-            <div className="flex flex-col gap-2">
-              <label className={FIELD_LABEL_CLASS} htmlFor="immunization-dose">
-                {S.immunization.doseNumberLabel}
-              </label>
-              <input
-                id="immunization-dose"
-                className={`${FIELD_CLASS} tabular-nums`}
-                inputMode="numeric"
-                value={doseNumber}
-                onChange={(e) => setDoseNumber(e.target.value)}
-              />
-            </div>
+            <NumberInput
+              label={S.immunization.doseNumberLabel}
+              value={doseNumber}
+              onChange={setDoseNumber}
+              minValue={1}
+            />
             <div className="flex flex-col gap-2">
               <label className={FIELD_LABEL_CLASS} htmlFor="immunization-lot">
                 {S.immunization.lotLabel}

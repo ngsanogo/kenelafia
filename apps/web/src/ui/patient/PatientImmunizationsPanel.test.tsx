@@ -217,6 +217,29 @@ describe('PatientImmunizationsPanel', () => {
     confirm.mockRestore()
   })
 
+  it('records the dose number typed, and nothing while it cannot be read', async () => {
+    const { rt, session, patient } = await setup()
+    render(<PatientImmunizationsPanel rt={rt} session={session} patient={patient} asOf={ASOF} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(S.immunization.addBtn) }))
+    fireEvent.change(screen.getByLabelText(S.immunization.vaccineLabel), {
+      target: { value: 'VAC-BCG' },
+    })
+    const dose = screen.getByLabelText(S.immunization.doseNumberLabel)
+    fireEvent.change(dose, { target: { value: 'deux' } })
+    fireEvent.blur(dose)
+    fireEvent.click(screen.getByRole('button', { name: S.immunization.saveBtn }))
+    expect(dose).toBeInvalid()
+    expect(await immunizationsRepo.listPatientImmunizations(rt.db, rt.repos, patient.id)).toEqual([])
+
+    fireEvent.change(dose, { target: { value: '2' } })
+    fireEvent.blur(dose)
+    fireEvent.click(screen.getByRole('button', { name: S.immunization.saveBtn }))
+    await waitFor(async () => {
+      const [given] = await immunizationsRepo.listPatientImmunizations(rt.db, rt.repos, patient.id)
+      expect(given).toMatchObject({ vaccineCode: 'VAC-BCG', doseNumber: 2 })
+    })
+  })
+
   it('hides the record button from a role without clinical:write', async () => {
     const { rt, session, patient } = await setup()
     const cashier: Session = { ...session, user: { ...session.user, role: 'Cashier' } }

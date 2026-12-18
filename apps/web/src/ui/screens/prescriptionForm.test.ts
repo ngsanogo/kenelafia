@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setActiveLocale } from '@/i18n/locale'
 import {
   type DraftLine,
   canIssueLines,
@@ -18,6 +19,8 @@ function draft(over: Partial<DraftLine> = {}): DraftLine {
   return { ...emptyLine(), ...over }
 }
 
+afterEach(() => setActiveLocale('fr'))
+
 describe('parsePositiveInt', () => {
   it('accepts a positive integer', () => {
     expect(parsePositiveInt('7')).toBe(7)
@@ -29,6 +32,17 @@ describe('parsePositiveInt', () => {
     expect(parsePositiveInt('-3')).toBeUndefined()
     expect(parsePositiveInt('2.5')).toBeUndefined()
     expect(parsePositiveInt('abc')).toBeUndefined()
+  })
+  it('reads a grouped thousand as a thousand, and a trailing decimal zero as the integer', () => {
+    setActiveLocale('fr')
+    expect(parsePositiveInt('1.000')).toBe(1_000)
+    expect(parsePositiveInt('1 000')).toBe(1_000)
+    expect(parsePositiveInt('1,0')).toBe(1)
+    setActiveLocale('en')
+    expect(parsePositiveInt('1,000')).toBe(1_000)
+    expect(parsePositiveInt('1.0')).toBe(1)
+    // A dot is the decimal mark here, so `1.000` is one, not one thousand.
+    expect(parsePositiveInt('1.000')).toBe(1)
   })
 })
 
@@ -216,6 +230,17 @@ describe('structured dose — the posology as numbers', () => {
     expect(parsePositiveAmount('1')).toBe(1)
     for (const bad of ['', '0', '-1', '1/2', 'un', '1,5,2'])
       expect(parsePositiveAmount(bad)).toBeUndefined()
+  })
+
+  it('reads a grouped thousand, and does not turn a dotted thousand into one', () => {
+    setActiveLocale('fr')
+    expect(parsePositiveAmount('1 000')).toBe(1_000)
+    expect(parsePositiveAmount('2,500')).toBe(2.5)
+    // `1.000` used to be stored as 1. On a French screen it could be one or one thousand.
+    expect(parsePositiveAmount('1.000')).toBeUndefined()
+    setActiveLocale('en')
+    expect(parsePositiveAmount('1.000')).toBe(1)
+    expect(parsePositiveAmount('1,000')).toBeUndefined()
   })
 
   it('is none when both numbers are empty, and invalid when only one is typed or out of range', () => {

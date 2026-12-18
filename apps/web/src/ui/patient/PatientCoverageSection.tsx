@@ -1,9 +1,10 @@
-import { Card, DateField, Field, SelectField } from '@/ui/common/primitives'
+import { Card, DateField, Field, NumberInput, SelectField } from '@/ui/common/primitives'
 import { S } from '@/i18n'
+import { toMajorUnits, toMinorUnits } from '@kenelafia/api-contract'
 import type { CoverageType } from '@kenelafia/domain/entities'
 import { isInsuranceCoverage, type CoverageInput } from '@kenelafia/domain/coverage'
 import { COVERAGE_OPTIONS } from './patientFormOptions'
-import { useAmountLabel } from '@/ui/common/money'
+import { AmountInput, useCurrency } from '@/ui/common/money'
 
 function CoverageCheckbox({
   checked,
@@ -27,6 +28,14 @@ function CoverageCheckbox({
   )
 }
 
+/** A canonical number already stored on the form, or no number. */
+function committedNumber(text: string | undefined): number {
+  const trimmed = text?.trim() ?? ''
+  if (trimmed === '') return Number.NaN
+  const n = Number(trimmed)
+  return Number.isFinite(n) ? n : Number.NaN
+}
+
 /** Coverage editor: insurer fields only for insurance types; rate is declarative, not billed. */
 export function PatientCoverageSection({
   value,
@@ -35,8 +44,9 @@ export function PatientCoverageSection({
   value: CoverageInput
   onChange: (patch: Partial<CoverageInput>) => void
 }) {
-  const amountLabel = useAmountLabel()
+  const currency = useCurrency()
   const insurance = isInsuranceCoverage(value.type)
+  const ceilingMajor = committedNumber(value.ceiling)
   return (
     <Card title={S.coverage.title} bodyClassName="flex flex-col gap-4">
       <SelectField
@@ -66,20 +76,23 @@ export function PatientCoverageSection({
             onChange={(v) => onChange({ category: v })}
             autoComplete="off"
           />
-          <Field
+          <NumberInput
             label={S.coverage.rate}
             description={S.coverage.rateHint}
-            value={value.ratePercent ?? ''}
-            onChange={(v) => onChange({ ratePercent: v })}
-            inputMode="numeric"
-            autoComplete="off"
+            value={committedNumber(value.ratePercent)}
+            onChange={(n) => onChange({ ratePercent: Number.isFinite(n) ? String(n) : '' })}
+            minValue={0}
+            maxValue={100}
+            decimals={2}
           />
-          <Field
-            label={amountLabel(S.coverage.ceiling)}
-            value={value.ceiling ?? ''}
-            onChange={(v) => onChange({ ceiling: v })}
-            inputMode="decimal"
-            autoComplete="off"
+          <AmountInput
+            label={S.coverage.ceiling}
+            value={Number.isFinite(ceilingMajor) ? toMinorUnits(ceilingMajor, currency) : Number.NaN}
+            onChange={(minor) =>
+              onChange({
+                ceiling: Number.isFinite(minor) ? String(toMajorUnits(minor, currency)) : '',
+              })
+            }
           />
           <div className="grid grid-cols-2 gap-2">
             <DateField

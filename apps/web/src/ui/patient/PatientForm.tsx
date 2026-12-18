@@ -32,6 +32,7 @@ import { userFacingError } from '@/ui/common/errorMessage'
 import { formatPatientName } from './patientLabels'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
 import { useCurrency } from '@/ui/common/money'
+import { UNREAD_NUMBER } from '@/ui/common/typedNumber'
 
 /** Why a value was refused at save, by field; written under that field. */
 interface FieldErrors {
@@ -179,6 +180,13 @@ export function PatientForm({
 
   async function save(force: boolean) {
     setError(null)
+    // An unread number is held by its field. The optional section stays mounted when closed, so a
+    // save still finds it and opens the section: the refusal stays on screen.
+    if (formRef.current?.querySelector(`input[${UNREAD_NUMBER}]`)) {
+      setShowExtra(true)
+      setRefusals((n) => n + 1)
+      return
+    }
     // Every refusal at once, each under its field: the person fixes them in one pass.
     // A provisional record (§7.1) may be opened without a declared name; every other field, birth
     // date included (an apparent age suffices via estimated-age precision), stays validated as usual.
@@ -364,59 +372,63 @@ export function PatientForm({
             {S.patient.sectionAdmin}
           </Button>
 
-          {showExtra ? (
-            <div id="patient-form-extra" className="flex flex-col gap-8">
-              <PatientFormAdminFields
-                email={email}
-                setEmail={setEmail}
-                address={address}
-                setAddress={setAddress}
-                city={city}
-                setCity={setCity}
-                region={region}
-                setRegion={setRegion}
-                nationality={nationality}
-                setNationality={setNationality}
-                identifiers={identifiers}
-                setIdentifiers={clearingOnEdit(setIdentifiers, 'identifiers')}
-                nationalIdName={nationalIdName}
-                identifiersError={fieldErrors.identifiers}
-                maritalStatus={maritalStatus}
-                setMaritalStatus={setMaritalStatus}
-                occupation={occupation}
-                setOccupation={setOccupation}
-                bloodGroup={bloodGroup}
-                setBloodGroup={setBloodGroup}
-                rhesus={rhesus}
-                setRhesus={setRhesus}
-                emergencyContactName={emergencyContactName}
-                setEmergencyContactName={setEmergencyContactName}
-                emergencyContactPhone={emergencyContactPhone}
-                setEmergencyContactPhone={setEmergencyContactPhone}
-                trustedPersonName={trustedPersonName}
-                setTrustedPersonName={setTrustedPersonName}
-                trustedPersonPhone={trustedPersonPhone}
-                setTrustedPersonPhone={setTrustedPersonPhone}
-                advanceDirectivesSummary={advanceDirectivesSummary}
-                setAdvanceDirectivesSummary={setAdvanceDirectivesSummary}
-                coverage={coverage}
-                patchCoverage={patchCoverage}
-                allergiesSummary={allergiesSummary}
-                setAllergiesSummary={setAllergiesSummary}
-                medicalHistorySummary={medicalHistorySummary}
-                setMedicalHistorySummary={setMedicalHistorySummary}
-                adminNotes={adminNotes}
-                setAdminNotes={setAdminNotes}
-                deceased={deceased}
-                setDeceased={setDeceased}
-                deceasedDate={deceasedDate}
-                setDeceasedDate={clearingOnEdit(setDeceasedDate, 'deceasedDate')}
-                deceasedDateError={fieldErrors.deceasedDate}
-                inactive={inactive}
-                setInactive={setInactive}
-              />
-            </div>
-          ) : null}
+          {/* Stays mounted when closed. Unmounting would drop an unread number and keep the cleared
+              value, so the next save would store the erasure. */}
+          <div
+            id="patient-form-extra"
+            hidden={!showExtra}
+            className={showExtra ? 'flex flex-col gap-8' : undefined}
+          >
+            <PatientFormAdminFields
+              email={email}
+              setEmail={setEmail}
+              address={address}
+              setAddress={setAddress}
+              city={city}
+              setCity={setCity}
+              region={region}
+              setRegion={setRegion}
+              nationality={nationality}
+              setNationality={setNationality}
+              identifiers={identifiers}
+              setIdentifiers={clearingOnEdit(setIdentifiers, 'identifiers')}
+              nationalIdName={nationalIdName}
+              identifiersError={fieldErrors.identifiers}
+              maritalStatus={maritalStatus}
+              setMaritalStatus={setMaritalStatus}
+              occupation={occupation}
+              setOccupation={setOccupation}
+              bloodGroup={bloodGroup}
+              setBloodGroup={setBloodGroup}
+              rhesus={rhesus}
+              setRhesus={setRhesus}
+              emergencyContactName={emergencyContactName}
+              setEmergencyContactName={setEmergencyContactName}
+              emergencyContactPhone={emergencyContactPhone}
+              setEmergencyContactPhone={setEmergencyContactPhone}
+              trustedPersonName={trustedPersonName}
+              setTrustedPersonName={setTrustedPersonName}
+              trustedPersonPhone={trustedPersonPhone}
+              setTrustedPersonPhone={setTrustedPersonPhone}
+              advanceDirectivesSummary={advanceDirectivesSummary}
+              setAdvanceDirectivesSummary={setAdvanceDirectivesSummary}
+              coverage={coverage}
+              patchCoverage={patchCoverage}
+              allergiesSummary={allergiesSummary}
+              setAllergiesSummary={setAllergiesSummary}
+              medicalHistorySummary={medicalHistorySummary}
+              setMedicalHistorySummary={setMedicalHistorySummary}
+              adminNotes={adminNotes}
+              setAdminNotes={setAdminNotes}
+              deceased={deceased}
+              setDeceased={setDeceased}
+              deceasedDate={deceasedDate}
+              setDeceasedDate={clearingOnEdit(setDeceasedDate, 'deceasedDate')}
+              deceasedDateError={fieldErrors.deceasedDate}
+              inactive={inactive}
+              setInactive={setInactive}
+            />
+          </div>
         </div>
 
         {error ? (

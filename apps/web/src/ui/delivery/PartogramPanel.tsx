@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import {
   Button,
   Card,
@@ -28,6 +28,7 @@ import { useRefreshOnSyncApplied } from '@/ui/common/useRefreshOnSyncApplied'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { LoadErrorCard } from '@/ui/common/LoadErrorCard'
 import { userFacingError } from '@/ui/common/errorMessage'
+import { focusUnreadNumber } from '@/ui/common/typedNumber'
 import {
   EmptyPartogramEntryError,
   groupPartogramEntries,
@@ -107,6 +108,7 @@ export function PartogramPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const confirm = useConfirm()
   const nowAt = useMinuteTick()
   const runningElapsed =
@@ -126,6 +128,9 @@ export function PartogramPanel({
     if (!canWrite) return
     setError(null)
     setNotice(null)
+    // A value its field refused is not in the draft. The browser stops the form's submit, not the
+    // confirmation after a plausibility question: recording then would drop it without a word.
+    if (focusUnreadNumber(formRef.current)) return
     if (plausibilitySaveDecision(plausibility, confirmed) !== 'ok') {
       setConfirming(true)
       return
@@ -279,6 +284,7 @@ export function PartogramPanel({
       {canWrite ? (
         <Card title={S.delivery.partogramAdd}>
           <form
+            ref={formRef}
             onSubmit={(e: FormEvent) => {
               e.preventDefault()
               void record(false)

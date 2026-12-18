@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setActiveLocale } from '@/i18n/locale'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { PatientForm } from './PatientForm'
-import { S } from '@/i18n'
+import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { CoverageType, Patient } from '@kenelafia/domain/entities'
@@ -50,6 +51,14 @@ function renderForm(patient: Patient) {
       onCancel={() => {}}
     />,
   )
+}
+
+afterEach(() => setActiveLocale('fr'))
+
+function typeField(label: string, text: string) {
+  const field = screen.getByLabelText(label)
+  fireEvent.change(field, { target: { value: text } })
+  fireEvent.blur(field)
 }
 
 describe('PatientForm — coverage editor (1.12)', () => {
@@ -116,6 +125,38 @@ describe('PatientForm — SAVE persists the coverage (1.12)', () => {
     fireEvent.click(screen.getByRole('button', { name: S.common.save }))
     await waitFor(() => expect(update).toHaveBeenCalled())
     expect(update.mock.calls[0][1].coverage).toEqual({ type: 'self-pay' })
+  })
+
+  it('keeps a rate written with a comma, and a ceiling written as thousands', async () => {
+    setActiveLocale('fr')
+    const update = renderWithSaveSpy(patientWith('amo', 'CANAM'))
+    typeField(S.coverage.rate, '80,5')
+    typeField(fmt(S.coverage.ceiling, { currency: 'FCFA' }), '150.000')
+    fireEvent.click(screen.getByRole('button', { name: S.common.save }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1].coverage).toEqual({
+      type: 'amo',
+      payer: 'CANAM',
+      ratePercent: 80.5,
+      ceilingXof: 150_000,
+    })
+  })
+
+  it('reads an English grouped ceiling as thousands', async () => {
+    setActiveLocale('en')
+    const update = renderWithSaveSpy(patientWith('amo', 'CANAM'))
+    typeField(fmt(S.coverage.ceiling, { currency: 'FCFA' }), '150,000')
+    fireEvent.click(screen.getByRole('button', { name: S.common.save }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1].coverage).toMatchObject({ ceilingXof: 150_000 })
+  })
+
+  it('does not save a rate it could not read', () => {
+    const update = renderWithSaveSpy(patientWith('amo', 'CANAM'))
+    typeField(S.coverage.rate, '80,555')
+    fireEvent.click(screen.getByRole('button', { name: S.common.save }))
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(S.coverage.rate)).toBeInvalid()
   })
 
   it('untouched coverage → not sent, so that a colleague’s change is kept', async () => {

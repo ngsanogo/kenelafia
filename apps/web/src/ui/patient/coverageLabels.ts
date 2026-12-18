@@ -3,6 +3,7 @@ import { S } from '@/i18n'
 import type { CoverageType, PatientCoverage } from '@kenelafia/domain/entities'
 import { isInsuranceCoverage } from '@kenelafia/domain/coverage'
 import { moneyText } from '@/ui/common/moneyText'
+import { measureText } from '@/clinical/measureText'
 
 export function coverageTypeLabel(type: CoverageType): string {
   const map: Record<CoverageType, string> = {
@@ -30,7 +31,7 @@ export function describeCoverage(coverage: PatientCoverage, currency: string): s
   if (coverage.payer?.trim()) parts.push(coverage.payer.trim())
   if (coverage.memberId?.trim()) parts.push(`${S.coverage.memberIdShort} ${coverage.memberId.trim()}`)
   if (coverage.category?.trim()) parts.push(coverage.category.trim())
-  if (coverage.ratePercent != null) parts.push(`${coverage.ratePercent} %`)
+  if (coverage.ratePercent != null) parts.push(`${measureText(coverage.ratePercent)} %`)
   if (coverage.ceilingXof != null) {
     parts.push(`${S.coverage.ceilingShort} ${moneyText(coverage.ceilingXof, currency)}`)
   }

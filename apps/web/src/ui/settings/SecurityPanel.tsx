@@ -15,6 +15,7 @@ import { RecoveryKeyReveal } from '../account/RecoveryKeyReveal'
 import { useConfirm } from '../common/ConfirmDialog'
 import { S } from '@/i18n'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { parseTypedNumber } from '@/ui/common/typedNumber'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { sessionCan } from '@/auth/session'
@@ -142,9 +143,10 @@ export function SecurityPanel({
 
   async function saveIdleDays(raw: string) {
     if (!canManage) return
-    const trimmed = raw.trim()
-    const days = trimmed === '' ? 0 : Number(trimmed)
-    if (!Number.isInteger(days) || days < 0 || days > INACTIVE_ACCOUNT_DAYS_MAX) {
+    // `1.000` on a French screen is a thousand days: read as 1, it would close every account a day
+    // after its last sign-in.
+    const days = raw.trim() === '' ? 0 : parseTypedNumber(raw)
+    if (days === undefined || days < 0 || days > INACTIVE_ACCOUNT_DAYS_MAX) {
       setError(S.security.idleDaysInvalid)
       return
     }
