@@ -66,7 +66,8 @@ export function AssistantPanel({ siteId }: { siteId: string }) {
   async function send() {
     const text = draft.trim()
     if (!text || busy) return
-    const nextTurns: Turn[] = [...turns, { role: 'user', content: text }]
+    const before: Turn[] = [...turns]
+    const nextTurns: Turn[] = [...before, { role: 'user', content: text }]
     setDraft('')
     setError(null)
     setBusy(true)
@@ -83,14 +84,14 @@ export function AssistantPanel({ siteId }: { siteId: string }) {
       if (!res.ok) {
         const { code } = await readProblem(res)
         setError(errorMessage(code))
-        setTurns(turns)
+        setTurns(before)
         return
       }
       const body = (await res.json()) as AssistantChatReply
       setTurns([...nextTurns, { role: 'assistant', content: body.reply }])
     } catch {
       setError(S.helpCentre.assistant.errorNetwork)
-      setTurns(turns)
+      setTurns(before)
     } finally {
       setBusy(false)
     }
