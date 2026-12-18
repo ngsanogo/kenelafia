@@ -2375,6 +2375,7 @@ export const encounter: Strings['encounter'] = {
   none: 'No encounters recorded.',
   new: 'New encounter',
   start: 'Start the encounter',
+  otherProgram: 'Choose another programme',
   finish: 'Finish the encounter',
   prescribe: 'Prescribe',
   billConsultation: 'Bill the encounter',

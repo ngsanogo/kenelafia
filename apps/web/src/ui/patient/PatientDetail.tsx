@@ -249,7 +249,12 @@ function RecordDetail({
   if (!loadedPatient) return <ChartSkeleton />
   const patient = loadedPatient
 
-  // The visit this clinician most likely came for; without one, the programmes below to choose from.
+  // Any other programme: the chart's list, second to the note the main button opens.
+  const showProgrammes = () => {
+    setTab('resume')
+    queueMicrotask(scrollToVisitLauncher)
+  }
+  // The note this clinician came to write; without one, the programmes below to choose from.
   // Read when pressed: the desk may have booked or checked the patient in from another workstation.
   const startVisit = async () => {
     let target: VisitToStart | null
@@ -264,7 +269,6 @@ function RecordDetail({
         programs: programsOfferedTo(enabledPrograms(site.enabledPrograms), patient, new Date(nowIso())),
         hasPregnancy: pregnancy != null,
         userId: session.ctx.userId,
-        role: session.user.role,
       })
     } catch {
       // Unreadable: the programmes, to choose from, rather than a guess.
@@ -275,8 +279,7 @@ function RecordDetail({
     } else if (target) {
       onStartProgram(patient, target.programId)
     } else {
-      setTab('resume')
-      queueMicrotask(scrollToVisitLauncher)
+      showProgrammes()
     }
   }
 
@@ -364,9 +367,14 @@ function RecordDetail({
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {clinical && sessionCan(session, 'clinical:write') && !patient.mergedInto ? (
-            <Button variant="primary" onPress={() => void startVisit()}>
-              <Stethoscope size={16} aria-hidden /> {S.encounter.start}
-            </Button>
+            <>
+              <Button variant="primary" onPress={() => void startVisit()}>
+                <Stethoscope size={16} aria-hidden /> {S.encounter.start}
+              </Button>
+              <Button variant="quiet" onPress={showProgrammes}>
+                {S.encounter.otherProgram}
+              </Button>
+            </>
           ) : null}
           <Button onPress={() => onEdit(patient)}>
             <Pencil size={16} aria-hidden /> {S.common.edit}

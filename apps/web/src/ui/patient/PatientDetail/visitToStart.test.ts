@@ -30,7 +30,6 @@ const base = {
   programs: programs('cpn', 'vitals', 'general-medicine', 'malaria'),
   hasPregnancy: false,
   userId: 'dr-me',
-  role: 'Physician' as const,
 }
 
 describe('visitToStart', () => {
@@ -68,25 +67,12 @@ describe('visitToStart', () => {
     })
   })
 
-  it('opens antenatal care for a midwife only while a pregnancy is in progress', () => {
-    expect(visitToStart({ ...base, role: 'Midwife', hasPregnancy: true })).toEqual({
-      kind: 'program',
-      programId: 'cpn',
-    })
-    expect(visitToStart({ ...base, role: 'Midwife' })).toEqual({
-      kind: 'program',
-      programId: 'general-medicine',
-    })
-  })
-
-  it('opens vital signs for a nurse', () => {
-    expect(visitToStart({ ...base, role: 'Nurse' })).toEqual({ kind: 'program', programId: 'vitals' })
-  })
-
-  it("opens a child's consultation where the facility offers it to this patient", () => {
+  it('opens the general consultation without an appointment, for a child or a pregnancy too', () => {
+    const general = { kind: 'program', programId: 'general-medicine' }
+    expect(visitToStart({ ...base, hasPregnancy: true })).toEqual(general)
     expect(
       visitToStart({ ...base, programs: programs('general-medicine', 'pediatrics', 'vitals') }),
-    ).toEqual({ kind: 'program', programId: 'pediatrics' })
+    ).toEqual(general)
   })
 
   it('opens the only programme there is, and nothing when the choice is open', () => {
