@@ -99,6 +99,7 @@ async function renderChart(user: Person, initialTab?: 'appointments', patientId 
     permissionOverrides: undefined,
   } as unknown as Session
   const onStartAppointment = vi.fn()
+  const onStartProgram = vi.fn()
   render(
     <PatientDetail
       rt={rt}
@@ -110,11 +111,12 @@ async function renderChart(user: Person, initialTab?: 'appointments', patientId 
       onBack={() => {}}
       onOpenPatient={() => {}}
       onStartAppointment={onStartAppointment}
+      onStartProgram={onStartProgram}
       onOpenEncounter={() => {}}
       clinical={() => <p>Lanceur de consultation</p>}
     />,
   )
-  return { onStartAppointment }
+  return { onStartAppointment, onStartProgram }
 }
 
 function press(button: HTMLElement): void {
@@ -282,5 +284,45 @@ describe('the chart’s appointments', () => {
     const upcoming = (await screen.findByRole('heading', { name: S.appointment.upcoming }))
       .parentElement as HTMLElement
     expect(within(upcoming).getAllByRole('button', { name: S.appointment.startVisit })).toHaveLength(2)
+  })
+})
+
+describe('the chart’s “Start the visit”', () => {
+  it('opens the visit of today’s appointment, in the programme the desk booked', async () => {
+    const booked = await createAppointment(
+      db,
+      repos,
+      {
+        patientId: awa.id,
+        programId: 'general-medicine',
+        scheduledStart: '2026-10-14T11:00:00',
+        practitionerId: DOCTOR.id,
+      },
+      admin,
+    )
+    const { onStartAppointment, onStartProgram } = await renderChart(DOCTOR)
+
+    press(await screen.findByRole('button', { name: S.encounter.start }))
+
+    await waitFor(() => expect(onStartAppointment).toHaveBeenCalledOnce())
+    expect(onStartAppointment).toHaveBeenCalledWith(
+      expect.objectContaining({ id: booked.id }),
+      expect.objectContaining({ id: awa.id }),
+      'general-medicine',
+    )
+    expect(onStartProgram).not.toHaveBeenCalled()
+  })
+
+  it('opens a general consultation when the patient has no appointment today', async () => {
+    const { onStartAppointment, onStartProgram } = await renderChart(DOCTOR)
+
+    press(await screen.findByRole('button', { name: S.encounter.start }))
+
+    await waitFor(() => expect(onStartProgram).toHaveBeenCalledOnce())
+    expect(onStartProgram).toHaveBeenCalledWith(
+      expect.objectContaining({ id: awa.id }),
+      'general-medicine',
+    )
+    expect(onStartAppointment).not.toHaveBeenCalled()
   })
 })

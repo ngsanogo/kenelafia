@@ -15,6 +15,7 @@ import { OfflineBanner } from './OfflineBanner'
 import { SyncReviewBanner } from './SyncReviewBanner'
 import { focusSettingsSection } from '../settings/SettingsView'
 import { ClockSkewBanner } from './ClockSkewBanner'
+import { InstallBanner } from './InstallBanner'
 import { AccessEndingBanner } from './AccessEndingBanner'
 import { GlobalRuntimeErrorBanner } from './GlobalRuntimeErrorBanner'
 import { ClinicalContentWarning } from './ClinicalContentWarning'
@@ -513,6 +514,7 @@ export function Workspace({
                 </Alert>
               ) : null}
               <ClockSkewBanner sync={syncSnapshot} />
+              <InstallBanner storage={storage} />
               <AccessEndingBanner user={session.user} site={site} />
               <GlobalRuntimeErrorBanner />
               <ClinicalContentWarning />

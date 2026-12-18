@@ -132,7 +132,6 @@ export function SafetyPanel({
   overrideReason,
   onOverrideReason,
   prescriberRole,
-  clinicalSafetyOff = false,
   showInteractionSilence = false,
 }: {
   findings: readonly SafetyFinding[]
@@ -145,8 +144,6 @@ export function SafetyPanel({
    * the same name reads as that attribute to a human and to `jsx-a11y` alike.
    */
   prescriberRole?: string
-  /** Go-live Option B: the prescribing-aid engine is compiled out of this image. */
-  clinicalSafetyOff?: boolean
   /**
    * Two or more complete lines and no interaction finding: remind that the curated list is truncated
    * (silence ≠ safe).
@@ -194,18 +191,6 @@ export function SafetyPanel({
     }
     countOnce('prescription.safety_warning', counted.current.warning, safetyRulesAt(ranked, 'warning'))
   }, [ranked, blocked, prescriberRole])
-
-  if (clinicalSafetyOff) {
-    return (
-      <div role="status" aria-live="polite" className="rounded-md bg-warn-soft px-4 py-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <AlertTriangle size={16} aria-hidden className="shrink-0 text-warn" />{' '}
-          {S.prescription.safetyDisabledTitle}
-        </p>
-        <p className="mt-2 text-sm text-ink">{S.prescription.safetyDisabledBody}</p>
-      </div>
-    )
-  }
 
   if (ranked.length === 0 && !showInteractionSilence) return null
   return (

@@ -40,6 +40,7 @@ function renderDetail(site: SiteSingleton, patientId = patient.id) {
       onBack={() => {}}
       onOpenPatient={() => {}}
       onStartAppointment={() => {}}
+      onStartProgram={() => {}}
       onOpenEncounter={() => {}}
     />,
   )
@@ -113,6 +114,7 @@ describe('PatientDetail module-owned tabs (§5bis, #339)', () => {
         onBack={() => {}}
         onOpenPatient={() => {}}
         onStartAppointment={() => {}}
+        onStartProgram={() => {}}
         onOpenEncounter={() => {}}
         clinical={() => <p>Lanceur de consultation</p>}
       />,

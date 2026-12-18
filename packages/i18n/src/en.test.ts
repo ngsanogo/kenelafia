@@ -51,6 +51,7 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'nav.prescription', // Prescription
   'appointmentType.consultation', // Consultation (identical word in both languages)
   'patient.allergies', // Allergies
+  'allergy.panelTitle', // Allergies
   'procedures.notesLabel', // Notes
   'procedures.categoryDiagnostic', // Diagnostic
   'immunization.carnetDateCol', // Date — identical word in both languages

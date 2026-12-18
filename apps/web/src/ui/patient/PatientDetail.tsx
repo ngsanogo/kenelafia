@@ -10,7 +10,7 @@ import { resolveModuleFlags } from '@kenelafia/api-contract'
 import type { ModuleNav } from '@/ui/modules/contract'
 import { logAccessBestEffort } from '@/repo/accessLog'
 import type { Appointment, Patient } from '@kenelafia/domain/entities'
-import { listPregnancies } from '@/repo/pregnancy'
+import { getCurrentPregnancy, listPregnancies } from '@/repo/pregnancy'
 import { listPatientDeliveries } from '@/repo/deliveries'
 import { MergePatientPanel } from './MergePatientPanel'
 import { PatientExportButton } from './PatientExportButton'
@@ -46,6 +46,9 @@ import { listPatientAppointments } from '@/repo/appointments'
 import { survivorIdOf } from '@/repo/patients'
 import { IdentityPanel } from './PatientDetail/IdentityPanel'
 import { AppointmentsPanel } from './PatientDetail/AppointmentsPanel'
+import { visitToStart, type VisitToStart } from './PatientDetail/visitToStart'
+import { enabledPrograms, programsOfferedTo } from '@/clinical/catalog'
+import { nowIso, todayLocalIso } from '@/core/clock'
 import { scrollToVisitLauncher } from './PatientDetail/scrollToVisitLauncher'
 import { PatientDetailResumeTab } from './PatientDetail/ResumeTab'
 import { PatientDetailClinicalTab } from './PatientDetail/ClinicalTab'
@@ -69,6 +72,8 @@ interface PatientDetailProps {
   /** Full pregnancy panel (calendar, carnet, visits, history) for the Dossier tab. */
   pregnancyDossier?: (p: Patient, onRecordChanged: () => void) => React.ReactNode
   onStartAppointment: (appointment: Appointment, patient: Patient, programId: ProgramId) => void
+  /** Opens a new visit of `programId`, today. */
+  onStartProgram: (patient: Patient, programId: ProgramId) => void
   onOpenEncounter: (entry: ClinicalTimelineEntry, patient: Patient) => void
   /** The tab to open on; by default Résumé for a clinical reader, Identité for anyone else. */
   initialTab?: PatientTab
@@ -113,6 +118,7 @@ function RecordDetail({
   clinical,
   pregnancyDossier,
   onStartAppointment,
+  onStartProgram,
   onOpenEncounter,
   initialTab,
 }: PatientDetailProps) {
@@ -243,6 +249,37 @@ function RecordDetail({
   if (!loadedPatient) return <ChartSkeleton />
   const patient = loadedPatient
 
+  // The visit this clinician most likely came for; without one, the programmes below to choose from.
+  // Read when pressed: the desk may have booked or checked the patient in from another workstation.
+  const startVisit = async () => {
+    let target: VisitToStart | null
+    try {
+      const [due, pregnancy] = await Promise.all([
+        listPatientAppointments(rt.db, rt.repos, patient.id),
+        getCurrentPregnancy(rt.db, rt.repos, patient.id),
+      ])
+      target = visitToStart({
+        today: todayLocalIso(),
+        appointments: due,
+        programs: programsOfferedTo(enabledPrograms(site.enabledPrograms), patient, new Date(nowIso())),
+        hasPregnancy: pregnancy != null,
+        userId: session.ctx.userId,
+        role: session.user.role,
+      })
+    } catch {
+      // Unreadable: the programmes, to choose from, rather than a guess.
+      target = null
+    }
+    if (target?.kind === 'appointment') {
+      onStartAppointment(target.appointment, patient, target.programId)
+    } else if (target) {
+      onStartProgram(patient, target.programId)
+    } else {
+      setTab('resume')
+      queueMicrotask(scrollToVisitLauncher)
+    }
+  }
+
   const moduleFlags = resolveModuleFlags(site)
   const billingTabVisible = moduleFlags.billing && sessionCan(session, 'billing:read')
   // Same rule as billing: the module must be enabled for this site AND the reader must hold the
@@ -327,13 +364,7 @@ function RecordDetail({
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {clinical && sessionCan(session, 'clinical:write') && !patient.mergedInto ? (
-            <Button
-              variant="primary"
-              onPress={() => {
-                setTab('resume')
-                queueMicrotask(scrollToVisitLauncher)
-              }}
-            >
+            <Button variant="primary" onPress={() => void startVisit()}>
               <Stethoscope size={16} aria-hidden /> {S.encounter.start}
             </Button>
           ) : null}

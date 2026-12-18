@@ -59,21 +59,19 @@ function initialView(intent: ModuleScreenProps['intent']): DossierView {
 export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenProps) {
   const [view, setView] = useState<DossierView>(() => initialView(intent))
 
-  async function startFromAppointment(appointment: Appointment, patient: Patient, programId: ProgramId) {
-    if (appointment.status === 'booked') {
-      await checkInAppointment(rt.db, rt.repos, appointment.id, session.ctx)
-    }
+  async function startProgram(patient: Patient, programId: ProgramId, appointmentId?: string) {
     const pregnancy =
       programId === 'cpn'
         ? ((await getCurrentPregnancy(rt.db, rt.repos, patient.id)) ?? undefined)
         : undefined
-    setView({
-      name: 'encounter-new',
-      patient,
-      programId,
-      pregnancy: pregnancy ?? undefined,
-      appointmentId: appointment.id,
-    })
+    setView({ name: 'encounter-new', patient, programId, pregnancy, appointmentId })
+  }
+
+  async function startFromAppointment(appointment: Appointment, patient: Patient, programId: ProgramId) {
+    if (appointment.status === 'booked') {
+      await checkInAppointment(rt.db, rt.repos, appointment.id, session.ctx)
+    }
+    await startProgram(patient, programId, appointment.id)
   }
 
   function openEncounterFromTimeline(
@@ -189,6 +187,7 @@ export function PatientsScreen({ rt, session, site, intent, nav }: ModuleScreenP
         onBack={() => setView({ name: 'list' })}
         onOpenPatient={(id) => setView({ name: 'patient', id })}
         onStartAppointment={(a, p, programId) => void startFromAppointment(a, p, programId)}
+        onStartProgram={(p, programId) => void startProgram(p, programId)}
         onOpenEncounter={(entry, patient) => {
           void getCurrentPregnancy(rt.db, rt.repos, patient.id).then((preg) =>
             openEncounterFromTimeline(entry, patient, preg ?? undefined),

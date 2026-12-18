@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastSyncSentence, shortSyncLabel, resolveSyncLabel } from './SyncStatusBadge'
+import { lastSyncSentence, pendingShown, shortSyncLabel, resolveSyncLabel } from './SyncStatusBadge'
 import { S } from '@/i18n'
 import type { SyncEngineSnapshot } from '@/sync/engine'
 
@@ -26,6 +26,15 @@ describe('SyncStatusBadge helpers', () => {
     expect(shortSyncLabel(snap(), 'full')).toMatch(/Synchronisé|Synced/)
     expect(shortSyncLabel(snap({ pendingCount: 2 }), 'full')).toMatch(/attente|Pending/i)
     expect(shortSyncLabel(snap({ browserOnline: false }), 'full')).toMatch(/Hors-ligne|Offline/i)
+  })
+
+  it('counts the changes to send only while they are held back', () => {
+    expect(pendingShown(snap({ pendingCount: 1816 }))).toBe(false)
+    expect(resolveSyncLabel(snap({ pendingCount: 3 })).tone).toBe('default')
+    expect(pendingShown(snap({ pendingCount: 12, live: false, browserOnline: false }))).toBe(true)
+    expect(pendingShown(snap({ pendingCount: 12, live: false, serverReachability: 'down' }))).toBe(true)
+    expect(pendingShown(snap({ pendingCount: 12, lastError: 'push failed' }))).toBe(true)
+    expect(pendingShown(snap({ pendingCount: 12, live: false, phase: 'syncing' }))).toBe(false)
   })
 
   it('resolveSyncLabel maps server down to error tone', () => {

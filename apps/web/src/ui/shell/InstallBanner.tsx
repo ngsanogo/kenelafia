@@ -3,13 +3,15 @@ import { Share, ShieldAlert } from 'lucide-react'
 import type { StorageStatus } from '@/app/persist'
 import { isAppInstalled, isIosSafari } from '@/app/install'
 import { S } from '@/i18n'
-import { BottomBanner, Button } from '@/ui/common/primitives'
+import { Alert } from '@/ui/common/primitives'
+import { NoteAction, NoteLine } from '@/ui/common/NoteAction'
 
 /**
- * Banner prompting app installation (A2HS). Shows ONLY when the app is not installed AND storage
- * persistence is not granted — exactly the eviction-risk case (typically iPad Safari not installed).
- * Captures `beforeinstallprompt` on Chromium for a real install button; otherwise guides manual
- * install (iOS: Share → home screen). The user can snooze (remembered) without ever blocking work.
+ * Note prompting app installation (A2HS), one line among the workspace's notes: it pushes the screen
+ * down, never covers it. Shows ONLY when the app is not installed AND storage persistence is not
+ * granted — exactly the eviction-risk case (typically iPad Safari not installed). Captures
+ * `beforeinstallprompt` on Chromium for a real install action; otherwise says how to install by hand
+ * (iOS: Share → home screen). "Later" is remembered on this device.
  */
 
 interface BeforeInstallPromptEvent extends Event {
@@ -65,28 +67,23 @@ export function InstallBanner({ storage }: { storage: StorageStatus | null }) {
   }
 
   return (
-    <BottomBanner role="dialog" aria-label={S.install.title}>
-      <p className="flex items-start gap-2 text-sm text-ink">
-        <span className="flex h-5 shrink-0 items-center">
-          <ShieldAlert size={16} className="text-warn" aria-hidden />
-        </span>
+    <Alert tone="info" icon={<ShieldAlert size={16} className="text-warn" aria-hidden />}>
+      <NoteLine
+        action={
+          <span className="flex shrink-0 flex-wrap items-center gap-4">
+            {deferred ? <NoteAction onPress={install}>{S.install.install}</NoteAction> : null}
+            <NoteAction onPress={dismiss}>{S.install.later}</NoteAction>
+          </span>
+        }
+      >
         {S.install.body}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {deferred ? (
-          <Button onPress={install}>{S.install.install}</Button>
-        ) : isIosSafari() ? (
-          <p className="inline-flex flex-wrap items-center gap-1 text-sm text-muted">
-            <Share size={14} aria-hidden />
-            {S.install.iosHint}
-          </p>
-        ) : (
-          <p className="text-sm text-muted">{S.install.browserHint}</p>
+        {deferred ? null : (
+          <span className="mt-1 flex flex-wrap items-center gap-1 text-muted">
+            {isIosSafari() ? <Share size={14} aria-hidden /> : null}
+            {isIosSafari() ? S.install.iosHint : S.install.browserHint}
+          </span>
         )}
-        <Button variant="quiet" onPress={dismiss} className="ml-auto">
-          {S.install.later}
-        </Button>
-      </div>
-    </BottomBanner>
+      </NoteLine>
+    </Alert>
   )
 }

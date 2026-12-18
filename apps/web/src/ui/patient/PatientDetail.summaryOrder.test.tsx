@@ -66,6 +66,7 @@ describe('PatientDetail — the summary tab’s order', () => {
         onBack={() => {}}
         onOpenPatient={() => {}}
         onStartAppointment={() => {}}
+        onStartProgram={() => {}}
         onOpenEncounter={() => {}}
         clinical={() => <h2>Programmes et spécialités</h2>}
       />,

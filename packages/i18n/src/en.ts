@@ -32,7 +32,6 @@ export const app: Strings['app'] = {
 }
 
 export const install: Strings['install'] = {
-  title: 'Install the app',
   body: 'Install Kéné Lafia on this device. Without installation, the browser may erase the data stored here after a few days.',
   install: 'Install the app',
   iosHint: 'On iPad: tap Share, then "Add to Home Screen".',
@@ -875,26 +874,25 @@ export const coverage: Strings['coverage'] = {
 export const pathway: Strings['pathway'] = {
   title: 'Care pathway',
   none: 'No open pathway.',
-  colWorkflow: 'Follow-up axis',
+  colWorkflow: 'Follow-up',
   colState: 'State',
   colSince: 'Since',
-  colOrigin: 'Set by',
   enrolledSince: (d: string) => `enrolled on ${d}`,
   closed: 'Pathway closed',
   outcome: 'Outcome',
   history: 'History',
   historyEmpty: 'No recorded change.',
-  change: 'Change',
+  change: 'Edit',
   changeState: 'New state',
   reason: 'Reason (optional)',
   save: 'Save',
   cancel: 'Cancel',
   terminal: 'final state',
-  bySystem: 'decided by the system',
+  bySystem: 'proposed by the protocol',
   bySystemHint:
     'This state was proposed by a protocol rule, not entered by a clinician. You can correct it.',
   defectAfterTerminal: 'Change recorded after a final state',
-  defectUnknownWorkflow: 'Follow-up axis unknown to the current protocol',
+  defectUnknownWorkflow: 'Follow-up missing from the current protocol',
   defectUnknownState: 'State unknown to the current protocol',
   defectBeforeEnrollment: 'Change predating enrolment',
   duplicateWarning:
@@ -2267,6 +2265,7 @@ export const summary: Strings['summary'] = {
   treatmentsTitle: 'Current treatments',
   treatmentsNone: 'No current prescription.',
   prescribedOn: 'prescribed on {date}',
+  prescribedTimes: 'on {n} current prescriptions, the latest on {date}',
   externalTitle: 'Taken outside our prescriptions',
   externalNone: 'No external treatment recorded.',
   externalAdd: 'Record an external treatment',
@@ -2426,8 +2425,7 @@ export const encounter: Strings['encounter'] = {
   rankWindow: '{saMin}–{saMax} weeks',
   fieldRequired: 'Fill this in to finish the encounter.',
   alertsLabel: 'Clinical alerts',
-  decisionSupportOff:
-    'Measurements are recorded without interpretation: no threshold is applied on this installation.',
+  decisionSupportOff: 'No automatic alert on the values entered.',
   entryChecksLabel: 'Entry checks',
   entryCheckLine: '{field}: {message}',
   levelCritical: 'Critical threshold',
@@ -3691,12 +3689,10 @@ export const growth: Strings['growth'] = {
 }
 
 export const allergy: Strings['allergy'] = {
-  panelTitle: 'Allergies (structured)',
-  panelHint:
-    'Coded allergens with active/resolved status. The free-text field in the record (identity) remains available alongside.',
-  empty: 'No structured allergy recorded.',
+  panelTitle: 'Allergies',
+  empty: 'No allergy recorded.',
   addBtn: 'Report an allergy',
-  freeTextNotChecked: 'Free text: prescribing does not check it. Record the allergy in the list above.',
+  freeTextNotChecked: 'Noted as free text, outside the allergy list.',
   recordFromFreeText: 'Record in the allergy list',
   saveBtn: 'Save allergy',
   resolveBtn: 'Mark as resolved',
@@ -3894,8 +3890,8 @@ export const delivery: Strings['delivery'] = {
 }
 
 export const history: Strings['history'] = {
-  title: 'Structured history',
-  hint: 'View of the coded history recorded during encounters — complements the free text.',
+  title: 'History',
+  hint: 'Recorded across visits.',
   colItem: 'History item',
   loadError: 'Could not load history. Retry; a missing panel does not mean “no history”.',
   seenOnce: 'Noted on {date}',
@@ -3942,9 +3938,9 @@ export const prescription: Strings['prescription'] = {
   safetyOverrideHint:
     'A prescription issued despite a block is traced by name in the access journal, together with this reason.',
   safetyBlocked: 'Enter a reason to issue despite this block.',
-  safetyDisabledTitle: 'Clinical safety checks are disabled',
+  safetyDisabledTitle: 'No automatic check of this prescription',
   safetyDisabledBody:
-    'This image was built without the prescribing-aid engine (a setting chosen by the operator). No allergy, dose, pregnancy or interaction check runs here. The prescriber alone is responsible.',
+    'The software checks neither allergies, nor doses, nor pregnancy, nor interactions. Read the prescription again against the allergies and current treatments shown on this page.',
   safetyInteractionSilence:
     'No interaction alert does not mean the combination is safe: the embedded list is a deliberately truncated subset (warning only).',
   safetyScopeTitle: 'Assisted check — what the app verifies',
@@ -4030,6 +4026,7 @@ export const prescription: Strings['prescription'] = {
     'The ongoing pregnancy could not be read: pregnancy contraindications cannot be checked.',
   safetyReadActiveTreatmentsFailed:
     'Current treatments could not be read: duplicates and interactions with them cannot be checked.',
+  allergiesUnread: 'This patient’s allergies could not be read: they are not shown above.',
   safetyReadRetry: 'Read the record again',
   asNeeded: 'As needed',
   asNeededReason: 'Reason',
