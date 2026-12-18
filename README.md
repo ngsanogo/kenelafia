@@ -1,189 +1,118 @@
-# Kéné Lafia — Electronic Health Record
+# Kéné Lafia
 
 [![CI](https://github.com/ngsanogo/kenelafia/actions/workflows/ci.yml/badge.svg)](https://github.com/ngsanogo/kenelafia/actions/workflows/ci.yml)
 [![Security](https://github.com/ngsanogo/kenelafia/actions/workflows/security.yml/badge.svg)](https://github.com/ngsanogo/kenelafia/actions/workflows/security.yml)
 
-**Kéné Lafia** is an online-first electronic health record for ambulatory consultation, designed
-to run as a hosted service (SaaS): one app and one instance for every facility, installable as a web
-app (PWA), designed to keep working through network cuts and to keep what it saved through a power
-cut.
+**Kéné Lafia** is an online-first electronic health record for ambulatory consultation. One hosted
+instance serves every facility; each workstation is a progressive web app that keeps working through
+network cuts and keeps what it saved through a power cut.
 
-> **Not a medical device. Not for real patients.** Kéné Lafia is published for development and
-> evaluation on synthetic data only, and has never held a real patient's record. It has not been
-> qualified, certified, CE-marked or cleared as a medical device anywhere. Its clinical content and
-> decision support (doses, interactions, alerts, thresholds) are not clinically validated, and no
-> security, legal or data-protection review of it has taken place. It is provided "as is", without
-> warranty of any kind, under the [MIT License](LICENSE). Whoever deploys it is the operator of that
-> deployment and answers for it, before any real patient: hosting, lawful basis, clinical validation,
-> security review and regulatory status
-> ([docs/compliance/pre-production-gates.md](docs/compliance/pre-production-gates.md)).
+<p align="center">
+  <img
+    src="docs/images/clinic-patients.png"
+    alt="Patient list in the clinical app (synthetic demo data)"
+    width="960"
+  />
+</p>
 
-- **One product, sold by module**: the chart, the agenda and online booking, the patient account,
-  prescription, reports, billing, pharmacy, imaging, analytics and research. A consultation
-  practice runs the first six; a facility can also run the agenda alone. The platform operator
-  ticks what the contract names; a facility never shops for a module in Settings. A health centre
-  is several clinicians, each with an agenda.
-- **The patient books the visit** on `/rdv/<siteId>`: a clinician and a time, never a chart. The
-  desk attaches the booking to the patient's record.
-- **One account per person** on `/patient` (staff reach it from the clinical app at `/pro/compte`).
-  It enters each establishment that attached that person. Care stays in the establishment that
-  produced it; another establishment sees it only when the patient grants it.
-- **Clinical programmes are data**: the antenatal pathway ships with multi-visit follow-up; other
-  programmes become JSON definitions.
-- **Geography-neutral**: the currency is chosen for each facility; identifier schemes, reporting packs
-  and catalogs are modules and data. The default catalogs use the CFA franc and a French-language
-  clinical vocabulary.
+<p align="center"><em>Patient records in the clinical app — synthetic demo data only.</em></p>
 
-Targets: desktop PCs, tablets and laptops used by a seated clinician with a keyboard — not
-smartphones.
+> **Not a medical device. Not for real patients.** Published for development and evaluation on
+> synthetic data only. No clinical validation, certification, or security / legal review has taken
+> place. Provided "as is" under the [MIT License](LICENSE). Before any real patient data, the
+> operator must complete the
+> [pre-production gates](docs/compliance/pre-production-gates.md).
 
-## Status
+## What you get
 
-Version 0.1.1 (first published: 0.1.0). The product runs end to end on synthetic data and has
-never held a real patient's record. Nothing here is certified, and no clinician, lawyer or security
-auditor has signed anything off: the list of what must be true first is
-[docs/compliance/pre-production-gates.md](docs/compliance/pre-production-gates.md). Interfaces,
-the database schema and the sync protocol can still change between 0.x versions.
+- **Chart and clinic day** — patients, visits, prescriptions, reports; agenda and online booking
+  (`/rdv/<siteId>`); optional pharmacy, imaging and billing by contract module.
+- **Patient-facing doors** — find a facility, book a slot, and manage visits without opening a chart.
+- **One person, several facilities** — a patient account (`/patient`) enters each establishment
+  that attached them; care stays where it was produced unless the patient grants a share.
+- **Offline-resilient sync** — write on the workstation first (encrypted IndexedDB), then sync to
+  the platform PostgreSQL source of truth when the network is up.
+- **Geography-neutral** — currency, identifiers and catalogs are data; defaults use the CFA franc
+  and a French clinical vocabulary.
 
-## How it works
+Built for seated clinicians on desktop, laptop or tablet with a keyboard — not for phones.
 
-```mermaid
-flowchart TD
-    PWA["Clinician workstation (PWA)<br/>IndexedDB = encrypted cache + outbox<br/>SyncEngine = automatic push/pull"]
-    API["apps/sync-api — one hosted PostgreSQL, the source of truth for every facility<br/>row-level security per facility · encrypted payloads · journals"]
-    FS["Self-hosted RustFS<br/>attachments"]
-    PWA -->|"HTTPS, when the network is up"| API
-    API -->|"S3 API"| FS
-```
+**Current release:** [v0.1.1](https://github.com/ngsanogo/kenelafia/releases/tag/v0.1.1). Interfaces
+and the sync protocol can still change in 0.x. Known limits:
+[docs/limits.md](docs/limits.md).
 
-Every change is written on the workstation first, in one atomic, encrypted IndexedDB transaction,
-then synchronised to the platform's server, which is the source of truth. Identifiers are UUIDs made on
-the client; concurrent edits merge field by field on a hybrid logical clock. A patient record has two
-halves — the database and the attachments — and both are backed up.
+## Try it
 
-**Stack:** pnpm + Turborepo monorepo. React 19, TypeScript (strict), Vite, Tailwind, Dexie
-(IndexedDB) on the workstation; Hono and PostgreSQL on the server; self-hosted RustFS for
-attachments; Docker Compose with Traefik labels; Vitest and Playwright. French is the default UI
-language; the repository itself is English.
-
-## Getting started
-
-You need [mise](https://mise.jdx.dev), which installs the pinned Node, pnpm and linters, and Docker
-with Compose v2 for PostgreSQL, the object store and the demo. It has been tried only on macOS,
-and in CI on Linux.
+You need [mise](https://mise.jdx.dev) and Docker (Compose v2). Tried on macOS; CI runs on Linux.
 
 ```bash
 mise install && pnpm bootstrap
-pnpm dev     # code: http://localhost:5173
-pnpm demo    # the product as it ships: http://demo.kenelafia.localhost — password DemoClinic2024!
+pnpm demo    # http://demo.kenelafia.localhost — password DemoClinic2024!
 ```
 
-To see it work, run `pnpm demo`, open `http://demo.kenelafia.localhost/pro/`, sign in as `medecin`
-with that password and open a patient's chart; the patient home, at
-`http://demo.kenelafia.localhost/`, searches facilities by specialty and city and books a time.
-Every demo account is listed in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-The demo answers on this machine only: its edge listens on `127.0.0.1`. Its accounts, its password
-and its keys are public, so never put it on a network that others reach. Its patients, facilities
-and phone numbers are made up; no demo number can belong to anyone.
-
-`pnpm bootstrap` copies `.env.example` to `.env`: its values are for a local machine only, and
-`.env` is never committed. A real deployment reads `.env.prod`, whose every variable
-`.env.prod.example` documents and whose secrets are generated, never written by hand.
-
-```bash
-pnpm check         # lint, format, typecheck, unit tests — no database needed
-pnpm test:server   # the server suites; starts PostgreSQL in Docker
-pnpm e2e e2e/demo  # the browser journeys, after `pnpm e2e:install`
-```
-
-Everything else — commands, the quality gate, commits and releases — is in
+Open `http://demo.kenelafia.localhost/pro/`, sign in as `medecin`, and open a chart. The patient
+home is at `http://demo.kenelafia.localhost/`. Every demo account is listed in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Known limits
+The demo listens on loopback only; its password and keys are public — never expose it on a shared
+network. All demo patients and phone numbers are made up.
 
-- **Not for real patients yet.** See the warning at the top.
-- **Medical logic is not validated.** Doses, interactions, alerts and thresholds are implemented
-  and listed in [docs/medical-logic-registry.md](docs/medical-logic-registry.md); none is signed
-  off by a clinician. The interaction list is home-grown and incomplete: silence does not mean safe.
-- **Clinical content and the default catalogs are in French**, with the CFA franc as the default
-  currency. The growth-standard tables are not shipped, so growth z-scores are empty.
-- **Seated use.** Desktop, laptop and tablet with a keyboard; phones are not a target for the
-  clinical app.
-- **Platforms.** Development has been tried only on macOS, and CI runs on Linux (GitHub's Ubuntu
-  runners). Windows has not been tried. The images are built for `linux/amd64` and `linux/arm64`.
-- **Directory map.** The map shows OpenStreetMap tiles only once the operator names the
-  installation and a contact in `MAP_TILE_USER_AGENT`, as OpenStreetMap's tile policy asks;
-  otherwise its markers sit on an empty background.
-- **One API process.** Rate limits are counted in the process; a second replica is refused at boot.
-- **Hosting is the operator's.** TLS, the edge, disk encryption, off-site backups and deployment
-  are outside this repository ([SECURITY.md](SECURITY.md) lists what the stack expects).
-- **Clinical and terminology corpora keep their own terms** ([NOTICE](NOTICE)).
-- **No ICD-10 code ships.** Diagnoses carry the project's own codes; an operator who holds the right
-  to use ICD-10 adds codes through the coding pack
-  ([runbook](docs/runbooks/clinical-content-ceremony.md)). Without one, SNIS morbidity is not
-  counted.
+For day-to-day coding:
+
+```bash
+pnpm dev     # PWA http://localhost:5173 · API http://localhost:3100/api/v1/health
+pnpm check   # lint, format, typecheck, unit tests (no database)
+```
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    PWA["Workstation (PWA)<br/>encrypted cache + outbox"]
+    API["sync-api + PostgreSQL<br/>source of truth · RLS per facility"]
+    FS["RustFS<br/>attachments"]
+    PWA -->|"HTTPS when online"| API
+    API --> FS
+```
+
+Stack overview: React 19, TypeScript, Vite and Dexie on the workstation; Hono and PostgreSQL on the
+server; self-hosted RustFS for attachments. Detail: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Documentation
 
-| Question                                  | Document                                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Working rules                             | [AGENTS.md](AGENTS.md)                                                                     |
-| How to install, run, test, commit         | [CONTRIBUTING.md](CONTRIBUTING.md)                                                                 |
-| How the system is built                   | [ARCHITECTURE.md](ARCHITECTURE.md), [apps/web](apps/web/README.md), [apps/sync-api](apps/sync-api/README.md) |
-| How to write tests                        | [docs/testing.md](docs/testing.md)                                                         |
-| Security policy and threat model          | [SECURITY.md](SECURITY.md), [docs/threat-model.md](docs/threat-model.md)                  |
-| Privacy and compliance drafts             | [docs/compliance/](docs/compliance/)                                                       |
-| Medical logic awaiting clinician sign-off | [docs/medical-logic-registry.md](docs/medical-logic-registry.md), [docs/clinical-content-to-validate.md](docs/clinical-content-to-validate.md) |
-| FHIR export and read API                  | [docs/fhir/conformance-profile.md](docs/fhir/conformance-profile.md)                      |
-| Research data: OMOP, warehouse feed, vocabularies | [docs/data.md](docs/data.md)                                                 |
-| What changed in each version              | [CHANGELOG.md](CHANGELOG.md)                                                               |
-| Release, key rotation, break-glass review | [docs/runbooks/](docs/runbooks/)                                                           |
-| Backup and restore contract               | [infra/scripts/README.md](infra/scripts/README.md)                                         |
-| What is left to build                     | GitHub issues                                                                              |
+| Audience | Start here |
+| --- | --- |
+| Install, test, commit, release | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| System design | [ARCHITECTURE.md](ARCHITECTURE.md), [apps/web](apps/web/README.md), [apps/sync-api](apps/sync-api/README.md) |
+| Security and threat model | [SECURITY.md](SECURITY.md), [docs/threat-model.md](docs/threat-model.md) |
+| Compliance drafts | [docs/compliance/](docs/compliance/) |
+| Medical logic (unsigned) | [docs/medical-logic-registry.md](docs/medical-logic-registry.md) |
+| FHIR / research data | [docs/fhir/](docs/fhir/), [docs/data.md](docs/data.md) |
+| Ops runbooks | [docs/runbooks/](docs/runbooks/), [infra/scripts](infra/scripts/README.md) |
+| Changelog | [CHANGELOG.md](CHANGELOG.md) |
 
-## Production
+Working rules for people and agents in this repository: [AGENTS.md](AGENTS.md).
 
-This repository builds container images (CI publishes them to the GitHub Container Registry when a
-maintainer runs the Images workflow) and holds the stack that runs them, `docker-compose.yml`,
-whose variables `.env.prod.example` documents. One deployment serves every facility: a facility is
-a tenant, chosen at sign-in, never by host name. The stack publishes no port: it joins the host's Traefik edge network and declares its routing as
-labels. Installing a host, generating `.env.prod`, deploying and copying backups off site are the
-operator's, outside this repository.
+## Production images
+
+CI can publish container images to the GitHub Container Registry. The stack is `docker-compose.yml`;
+every variable is documented in `.env.prod.example`. One deployment serves every facility (tenant
+chosen at sign-in). Host install, TLS, `.env.prod` generation and off-site backups are the
+operator's job, outside this repository — see [SECURITY.md](SECURITY.md).
 
 ## Bugs, questions, vulnerabilities
 
-- A bug or a request: [open an issue](https://github.com/ngsanogo/kenelafia/issues), with synthetic
-  data only. Never paste anything about a real patient.
-- A question, or what this project does not answer: [SUPPORT.md](SUPPORT.md).
-- A security weakness: privately, as [SECURITY.md](SECURITY.md) says. Never in an issue.
-- Taking part: [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+- Bug or request: [open an issue](https://github.com/ngsanogo/kenelafia/issues) (synthetic data only).
+- Questions and what this project does not answer: [SUPPORT.md](SUPPORT.md).
+- Security weakness: privately, as [SECURITY.md](SECURITY.md) says — never in an issue.
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Issa Sanogo. Contributions are accepted under the same licence
+[MIT](LICENSE) © 2026 Issa Sanogo. Contributions under the same licence
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
-The MIT License covers this project's own code and documentation. Third-party npm packages keep
-their licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Clinical and
-terminology content (LOINC, UCUM, CVX, the WHO essential-medicines list, the OMOP field
-specification and the others) keeps its own terms, described in [NOTICE](NOTICE), and so does the
-code of conduct (CC BY 4.0).
-
-## Credits
-
-Built on the open-source projects named in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), among
-them React, Vite, Dexie, Leaflet, Hono, PostgreSQL, RustFS, Traefik, Vitest and Playwright. Map
-tiles, where the operator turns them on, are © OpenStreetMap contributors. The interoperability
-layer follows the HL7® FHIR® standard (R4) and the OHDSI OMOP Common Data Model 5.4.
-
-This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief
-Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is
-available at no cost under the license at http://loinc.org/license. LOINC® is a registered United
-States trademark of Regenstrief Institute, Inc.
-
-**Trademarks.** HL7, FHIR and the FHIR [FLAME DESIGN] are the registered trademarks of Health Level
-Seven International and their use does not constitute endorsement by HL7. QR Code is a registered
-trademark of DENSO WAVE INCORPORATED. SNOMED CT®, OMOP and OHDSI, DHIS2, PostgreSQL, OpenStreetMap
-and the other names in this repository belong to their owners ([NOTICE](NOTICE)). This project is
-not affiliated with or endorsed by any of them, nor by the World Health Organization (WHO).
+Third-party npm licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Clinical and terminology
+corpora keep their own terms ([NOTICE](NOTICE)). Trademarks (HL7® FHIR®, LOINC®, OMOP, and others)
+belong to their owners; this project is not affiliated with or endorsed by them or by WHO. See
+[NOTICE](NOTICE) for the full attribution text.
