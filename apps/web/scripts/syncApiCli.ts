@@ -1,8 +1,9 @@
 /**
  * Shared helpers for sync CLI scripts — root `.env` SSOT, URL normalize, TLS, enroll.
  *
- * One enroll path: platform operator → create site → sign in as bootstrap admin. Fail-closed RBAC
- * refuses a role-less device; mutating sync needs the person session only a real sign-in mints.
+ * A new facility: platform operator → create site → sign in as its first administrator
+ * (`cliEnroll`). A facility that exists: sign in as one of its accounts (`cliSignIn`). Fail-closed
+ * RBAC refuses a role-less device; mutating sync needs the person session only a real sign-in mints.
  */
 
 import { createHmac, randomBytes } from 'node:crypto'
@@ -11,6 +12,7 @@ import {
   hashPassword,
   PLATFORM_OPERATOR_MIN_PASSWORD_LENGTH,
   type CreateSiteRequest,
+  type FacilityLoginRequest,
   type FacilityLoginResponse,
   type FacilityMfaCompleteRequest,
   type ProblemDetails,
@@ -193,19 +195,14 @@ async function enrollViaPlatform(body: CliEnrollRequest): Promise<CliEnrollResul
 
   // Sign in as bootstrap admin so the device token carries ItAdmin. Fail-closed RBAC refuses a
   // role-less device; the seeding CLI must be an authenticated user like a real one.
-  const signinRes = await syncFetch(syncApiUrl('/api/v1/facility/login'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      siteId: created.site.siteId,
-      username: adminUser,
-      password: bootstrapPassword,
-      deviceId: body.deviceId,
-      deviceLabel: body.deviceLabel,
-      installationKey: created.installationKey,
-    }),
+  const loggedIn = await cliSignIn({
+    siteId: created.site.siteId,
+    username: adminUser,
+    password: bootstrapPassword,
+    deviceId: body.deviceId,
+    deviceLabel: body.deviceLabel,
+    installationKey: created.installationKey,
   })
-  const loggedIn = await withEnrolledAuthenticator(signinRes)
   return {
     token: loggedIn.deviceToken,
     siteId: created.site.siteId,
@@ -214,13 +211,19 @@ async function enrollViaPlatform(body: CliEnrollRequest): Promise<CliEnrollResul
   }
 }
 
-type SignedIn = Pick<FacilityLoginResponse, 'deviceToken' | 'personSession'>
+type SignedIn = Pick<FacilityLoginResponse, 'deviceToken' | 'personSession' | 'user' | 'site'>
 
 /**
- * An administrator's first sign-in enrols an authenticator. The bootstrap administrator is new on
- * every run, so the script enrols one with the secret the challenge carries, as a person would.
+ * Signs a workstation in to a facility that exists, as one of its accounts. An administrator's
+ * first sign-in enrols an authenticator: the script answers with the secret the challenge carries,
+ * as a person would.
  */
-async function withEnrolledAuthenticator(signinRes: Response): Promise<SignedIn> {
+export async function cliSignIn(request: FacilityLoginRequest): Promise<SignedIn> {
+  const signinRes = await syncFetch(syncApiUrl('/api/v1/facility/login'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  })
   if (signinRes.ok) return (await signinRes.json()) as SignedIn
   const challenge = (await signinRes.json().catch(() => ({}))) as Partial<ProblemDetails>
   if (

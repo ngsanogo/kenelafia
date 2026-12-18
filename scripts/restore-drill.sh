@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Restore drill: backup, destroy DB volume, restore per infra/scripts/README.md, assert rows and attachments.
-# Usage: bash scripts/restore-drill.sh
+# Restore drill: backup, destroy DB volume, restore per infra/scripts/README.md, assert rows and
+# attachments, and that a workstation sends back what the restore lost.
+# Usage: bash scripts/restore-drill.sh, after `pnpm install`: the workstation is the product's code.
 #
 # Every single-quoted command below runs inside a container, and its $VARIABLES are that container's.
 # shellcheck disable=SC2016
@@ -10,8 +11,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 PROJECT=kenelafia-restore
-# Its own networks and image tag, so it never touches `pnpm demo`; backups never fire on a schedule.
+# Its own networks, image tag and edge port, so it never touches `pnpm demo`; backups never fire on
+# a schedule.
 export EDGE_NETWORK=kenelafia_restore_edge INTERNAL_NETWORK=kenelafia_restore_internal IMAGE_TAG=restore
+export LOCAL_EDGE_PORT=8790
+WORKSTATION_PORT=8791
 export BACKUP_DB_FULL_CRON='0 0 1 1 *'
 export BACKUP_DB_DIFF_CRON='0 0 1 1 *'
 export BACKUP_FILES_CRON='0 0 1 1 *'
@@ -24,7 +28,9 @@ fail() {
   exit 1
 }
 
+WORKSTATION_PID=
 cleanup() {
+  [[ -n "$WORKSTATION_PID" ]] && kill "$WORKSTATION_PID" 2>/dev/null
   "${COMPOSE[@]}" down --remove-orphans -v >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -55,6 +61,13 @@ object_digest() {
   in_backup "rclone cat \"SRC:\$S3_BUCKET/restore-drill/$1\" | sha256sum | cut -d' ' -f1"
 }
 
+# One step of the workstation (apps/web/scripts/restore-workstation.ts); prints its answer.
+ws() {
+  curl -fsS --max-time 120 "http://127.0.0.1:${WORKSTATION_PORT}/$1" || fail "the workstation failed at /$1"
+}
+
+demo_env() { sed -n "s/^$1=//p" .env.demo; }
+
 wait_healthy() {
   local service="$1" id state
   for _ in $(seq 1 90); do
@@ -67,19 +80,37 @@ wait_healthy() {
   fail "$service never became healthy"
 }
 
-step "images"
+step "images, and the packages the workstation imports"
 cleanup
 "${COMPOSE[@]}" build postgres sync-api sync-api-migrate backup
+pnpm exec turbo run build --filter='@kenelafia/web^...' --output-logs=errors-only
 # Built once: every later `up` and `run` uses these images as they are, never a rebuild.
 export COMPOSE_PULL_POLICY=missing
 docker network inspect "$EDGE_NETWORK" >/dev/null 2>&1 || docker network create "$EDGE_NETWORK" >/dev/null
 
-step "stack up (database, object store, server, backup sidecar)"
-"${COMPOSE[@]}" up -d postgres rustfs sync-api backup
-for service in postgres rustfs sync-api; do wait_healthy "$service"; done
+step "stack up (database, object store, server, backup sidecar, edge)"
+"${COMPOSE[@]}" up -d postgres rustfs sync-api backup traefik
+for service in postgres rustfs sync-api traefik; do wait_healthy "$service"; done
 
-step "a record before the backup: one row, one attachment"
+step "a workstation signs in to the demo facility, through the edge"
+# The demo edge answers for PUBLIC_DOMAIN of .env.demo, on loopback and without TLS.
+SYNC_API_URL="http://kenelafia.localhost:${LOCAL_EDGE_PORT}" \
+  RESTORE_WORKSTATION_PORT="$WORKSTATION_PORT" \
+  DEMO_FACILITY_ID="$(demo_env DEMO_FACILITY_ID)" \
+  DEMO_FACILITY_ADMIN_USERNAME="$(demo_env DEMO_FACILITY_ADMIN_USERNAME)" \
+  DEMO_FACILITY_ADMIN_PASSWORD="$(demo_env DEMO_FACILITY_ADMIN_PASSWORD)" \
+  bash -c 'cd apps/web && exec node_modules/.bin/tsx --tsconfig tsconfig.app.json scripts/restore-workstation.ts' &
+WORKSTATION_PID=$!
+for _ in $(seq 1 60); do
+  curl -fsS --max-time 2 "http://127.0.0.1:${WORKSTATION_PORT}/ready" >/dev/null 2>&1 && break
+  kill -0 "$WORKSTATION_PID" 2>/dev/null || fail "the workstation could not sign in"
+  sleep 2
+done
+ws ready >/dev/null
+
+step "a record before the backup: one row, one attachment, a patient from the workstation"
 sql "CREATE TABLE restore_drill (step text PRIMARY KEY); INSERT INTO restore_drill VALUES ('before-backup');"
+PATIENT_ARCHIVED="$(ws 'record?family=AVANT-SAUVEGARDE')"
 printf 'radiograph %s' "$RANDOM$RANDOM" | put_object before.bin
 BEFORE_DIGEST="$(object_digest before.bin)"
 MIGRATIONS="$(sql 'SELECT count(*) FROM schema_migrations')"
@@ -93,8 +124,15 @@ in_backup 'pgbackrest --stanza=kenelafia check'
 printf 'scan %s' "$RANDOM$RANDOM" | put_object after.bin
 AFTER_DIGEST="$(object_digest after.bin)"
 
-step "the host loses its database, and the first attachment"
+step "a patient the archive never receives: written after the last archived WAL segment"
+PATIENT_LOST="$(ws 'record?family=APRES-ARCHIVE')"
+HELD="$(ws "holds?id=${PATIENT_LOST}")"
+[[ "$HELD" == yes ]] || fail "the server did not take the second patient"
+
+step "the host loses its database, its unarchived WAL, and the first attachment"
 in_backup 'rclone deletefile "SRC:$S3_BUCKET/restore-drill/before.bin"'
+# Killed, not stopped: a clean shutdown could still archive the segment that holds the second patient.
+"${COMPOSE[@]}" kill postgres
 "${COMPOSE[@]}" stop sync-api backup postgres
 "${COMPOSE[@]}" rm -f sync-api backup postgres
 docker volume rm "$PGDATA_VOLUME" >/dev/null
@@ -119,6 +157,19 @@ AFTER_NOW="$(object_digest after.bin)"
 [[ "$MIGRATIONS_NOW" == "$MIGRATIONS" ]] || fail "the migration ledger changed"
 [[ "$BEFORE_NOW" == "$BEFORE_DIGEST" ]] || fail "the lost attachment did not come back intact"
 [[ "$AFTER_NOW" == "$AFTER_DIGEST" ]] || fail "the restore deleted an attachment the mirror lacked"
+
+step "the workstation sees what the restore lost, and sends it back"
+HELD="$(ws "holds?id=${PATIENT_ARCHIVED}")"
+[[ "$HELD" == yes ]] || fail "the archived patient did not come back"
+HELD="$(ws "holds?id=${PATIENT_LOST}")"
+[[ "$HELD" == no ]] || fail "the restore kept the unarchived patient: nothing was lost"
+VERDICT="$(ws sync)"
+[[ "$VERDICT" == rollback ]] || fail "the workstation's next cycle answered '${VERDICT}', not rollback"
+RESENT="$(ws send-back)"
+HELD="$(ws "holds?id=${PATIENT_LOST}")"
+[[ "$HELD" == yes ]] || fail "the workstation sent ${RESENT} change(s) back, not the lost patient"
+VERDICT="$(ws sync)"
+[[ "$VERDICT" == ok ]] || fail "the cycle after the send-back answered '${VERDICT}'"
 
 step "logical dump: restores into a new database, and refuses a dump that fails half-way"
 "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint /usr/local/bin/pg-backup.sh backup /backups
@@ -146,4 +197,4 @@ EOF
   fi
 ' || fail "the logical dump path"
 
-echo "✓ restore-drill : GREEN — database, WAL, attachments, ledger and logical dump all came back"
+echo "✓ restore-drill : GREEN — database, WAL, attachments, ledger, a workstation's lost change and logical dump all came back"

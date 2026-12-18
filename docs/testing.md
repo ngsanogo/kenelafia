@@ -198,7 +198,7 @@ pass empty.
 | Component | a screen, rendered in jsdom | `apps/web/src/**/*.test.tsx` |
 | End-to-end | a journey through the browser, on a preview and on the built images | `apps/web/e2e/` |
 | Accessibility | WCAG 2.2 A/AA on every screen, both themes, contrast included | `e2e/demo/a11y-smoke.spec.ts`; the bricks in `primitives.a11y.test.tsx` |
-| Restore | backup, loss and documented restore of the built stack | `scripts/restore-drill.sh` |
+| Restore | backup, loss and documented restore of the built stack; a workstation sends back what the restore lost | `scripts/restore-drill.sh` |
 | Static sweep | a rule over the source tree (§6) | named `*Sweep*` or under `test/sweeps/` |
 
 Choose the layer by the object under test: a rule is a unit test, the database is an integration

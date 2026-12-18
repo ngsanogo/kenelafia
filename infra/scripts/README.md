@@ -141,4 +141,6 @@ docker compose … run --rm --entrypoint /usr/local/bin/pg-restore.sh backup --l
 > A backup never restored is not a backup: restore is exercised, not assumed.
 > `scripts/restore-drill.sh` runs steps 0 to 5 above on the built images in
 > the `restore-drill` job of `images.yml`, and fails if a row, an attachment or the ledger re-apply
-> does not come back.
+> does not come back. A workstation is in it: a change it pushed after the last archived WAL
+> segment is lost with the host, and the drill fails unless the workstation's next cycle stops on
+> the rollback and sending back puts that change on the restored server.
