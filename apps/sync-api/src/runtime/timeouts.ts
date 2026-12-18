@@ -87,10 +87,12 @@ export const HTTP_HANDLER_TIMEOUT_MS = 60_000
  * response, holding the socket and the worker writing to it. Bytes flowing in either direction
  * reset it, so an upload in progress is never cut.
  *
- * Strictly above `HTTP_HANDLER_TIMEOUT_MS`, because a handler that is computing is a socket over
- * which nothing is flowing: set below the handler budget, this would kill legitimate work.
+ * Strictly above `HTTP_HANDLER_TIMEOUT_MS` and above the product-assistant handler budget
+ * (`ASSISTANT_HANDLER_TIMEOUT_MS` in `assistant/config.ts`), because a handler that is computing
+ * or waiting on a local model is a socket over which nothing is flowing: set below those budgets,
+ * this would kill legitimate work.
  */
-export const HTTP_SOCKET_IDLE_TIMEOUT_MS = 90_000
+export const HTTP_SOCKET_IDLE_TIMEOUT_MS = 180_000
 
 /**
  * How long the client has to finish SENDING one request, headers and body (`requestTimeout`).

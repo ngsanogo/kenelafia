@@ -2531,7 +2531,8 @@ export const fr = {
   // Every step names what the screen shows, in the order a person does it.
   helpCentre: {
     title: 'Aide',
-    intro: 'Des guides courts pour chaque poste de l’établissement, et comment joindre l’assistance.',
+    intro:
+      'Des guides courts pour chaque poste de l’établissement, un assistant quand le serveur en a un, et comment joindre l’assistance.',
     forYou: 'Pour votre poste',
     others: 'Les autres guides',
     supportTitle: 'Contacter l’assistance',
@@ -2640,6 +2641,26 @@ export const fr = {
             'Ne videz pas les données du navigateur et ne changez pas de navigateur sans l’avis de l’administrateur : ce qui n’est pas encore parti serait perdu.',
         },
       },
+    },
+    assistant: {
+      title: 'Assistant',
+      intro:
+        'Posez une question sur l’utilisation de Kéné Lafia. Les guides ci-dessus restent disponibles sans connexion au modèle.',
+      disclaimer:
+        'Cet assistant aide à utiliser le produit. Ce n’est pas un avis médical, et il ne lit pas les dossiers patients. N’y collez aucune information nominative.',
+      empty: 'Aucune question pour l’instant. Exemple : « Comment imprimer une ordonnance ? »',
+      you: 'Vous',
+      assistant: 'Assistant',
+      thinking: 'Réponse en cours…',
+      inputLabel: 'Votre question',
+      placeholder: 'Comment…',
+      send: 'Envoyer',
+      sending: 'Envoi…',
+      errorUnavailable: 'L’assistant n’est pas configuré sur ce serveur.',
+      errorProvider: 'L’assistant n’a pas pu répondre. Réessayez dans un instant.',
+      errorRefused: 'Cette demande n’a pas pu être traitée. Reformulez sans données patient.',
+      errorRate: 'Trop de questions d’affilée. Attendez un instant puis réessayez.',
+      errorNetwork: 'Connexion impossible — vérifiez le réseau puis réessayez.',
     },
     faqTitle: 'Questions fréquentes',
     faq: [

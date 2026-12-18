@@ -2456,7 +2456,8 @@ export const help: Strings['help'] = {
 
 export const helpCentre: Strings['helpCentre'] = {
   title: 'Help',
-  intro: 'Short guides for each post of the facility, and how to reach support.',
+  intro:
+    'Short guides for each post of the facility, an assistant when the server has one, and how to reach support.',
   forYou: 'For your post',
   others: 'Other guides',
   supportTitle: 'Contact support',
@@ -2561,6 +2562,26 @@ export const helpCentre: Strings['helpCentre'] = {
           'Do not clear the browser’s data or switch browsers without the administrator’s advice: what has not left yet would be lost.',
       },
     },
+  },
+  assistant: {
+    title: 'Assistant',
+    intro:
+      'Ask a question about using Kéné Lafia. The guides above still work without a model connection.',
+    disclaimer:
+      'This assistant helps you use the product. It is not medical advice, and it does not read patient records. Do not paste identifying information here.',
+    empty: 'No question yet. Example: “How do I print a prescription?”',
+    you: 'You',
+    assistant: 'Assistant',
+    thinking: 'Answering…',
+    inputLabel: 'Your question',
+    placeholder: 'How do I…',
+    send: 'Send',
+    sending: 'Sending…',
+    errorUnavailable: 'The assistant is not configured on this server.',
+    errorProvider: 'The assistant could not answer. Try again in a moment.',
+    errorRefused: 'That request could not be handled. Rephrase without patient data.',
+    errorRate: 'Too many questions in a row. Wait a moment, then try again.',
+    errorNetwork: 'Connection failed — check the network, then try again.',
   },
   faqTitle: 'Frequent questions',
   faq: [

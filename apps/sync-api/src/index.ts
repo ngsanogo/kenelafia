@@ -22,6 +22,7 @@ import { createShutdown } from './runtime/shutdown.js'
 import { assertWebhookEgressConfig } from './integrations/egress.js'
 import { assertPlatformOperatorMfaConfig } from './platform/mfa.js'
 import { smsConfig } from './sms/gateway.js'
+import { assistantConfig } from './assistant/config.js'
 import { ensureBucketReady } from './storage/s3.js'
 import { markObjectStorageUnusable, resolveS3Config } from './storage/config.js'
 import { errorCode, errorName, log } from './runtime/observability.js'
@@ -47,6 +48,8 @@ assertWebhookEgressConfig()
 assertPlatformOperatorMfaConfig()
 // SMS gateway settings once at boot; a broken config stops start.
 smsConfig()
+// Product assistant (ADR 0022): a broken provider config stops start the same way.
+assistantConfig()
 
 const port = readListenPort()
 const hostname = process.env.HOST ?? '0.0.0.0'

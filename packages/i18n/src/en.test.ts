@@ -35,6 +35,8 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'sync.serverCount', // a name and a number
   'helpCentre.supportEmail', // E-mail
   'helpCentre.supportWhatsapp', // WhatsApp (a product name)
+  'helpCentre.assistant.title', // Assistant — same word in both
+  'helpCentre.assistant.assistant', // Assistant — speaker label, same word in both
   'platform.welcome.supportWhatsapp', // WhatsApp (a product name)
   'settings.subscription.whatsapp', // WhatsApp (a product name)
   'platform.plans.colModules', // Options

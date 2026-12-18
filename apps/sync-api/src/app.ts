@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { Context, Next } from 'hono'
+import type { Context, MiddlewareHandler, Next } from 'hono'
 import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { SYNC_LIMITS } from '@kenelafia/api-contract'
@@ -12,6 +12,7 @@ import { errorCode, errorName, log, traceMiddleware } from './runtime/observabil
 import { problem } from './runtime/problem.js'
 import { requestDeadline } from './runtime/requestDeadline.js'
 import { DATABASE_RETRY_AFTER_SEC, HTTP_HANDLER_TIMEOUT_MS } from './runtime/timeouts.js'
+import { ASSISTANT_HANDLER_TIMEOUT_MS } from './assistant/config.js'
 import { registerHealthRoutes } from './health/routes.js'
 import { createPlatformRoutes } from './platform/routes.js'
 import { createFacilityRoutes } from './facility/routes.js'
@@ -74,8 +75,16 @@ export function createApp(pool: pg.Pool): Hono {
   // problem document, and a response the browser cannot read because it lost its CORS headers is
   // indistinguishable from the dropped socket this replaces. Before `bodyLimit` and before auth,
   // so the budget covers the whole chain — an oversized body and a stalled auth lookup are both
-  // work that must be bounded.
-  app.use('*', requestDeadline(HTTP_HANDLER_TIMEOUT_MS))
+  // work that must be bounded. The product assistant may wait on a local model longer than a sync
+  // call (ADR 0022); its path alone takes the wider budget.
+  const deadlineForPath: MiddlewareHandler = async (c, next) => {
+    const budget =
+      c.req.method === 'POST' && c.req.path.endsWith('/assistant/chat')
+        ? ASSISTANT_HANDLER_TIMEOUT_MS
+        : HTTP_HANDLER_TIMEOUT_MS
+    return requestDeadline(budget)(c, next)
+  }
+  app.use('*', deadlineForPath)
 
   // Default body ceiling for every route: without it, /enroll, the logins, /facility/users and the
   // platform routes parse unbounded JSON, so an attacker can make the server buffer an arbitrarily

@@ -4,6 +4,7 @@ import { authMiddleware } from '../auth/auth.js'
 import { personSessionScope } from '../auth/personSessionScope.js'
 import { createOnlineBookingStaffRoutes } from '../booking/routes.js'
 import { createSmsFacilityRoutes } from '../sms/routes.js'
+import { createAssistantFacilityRoutes } from '../assistant/routes.js'
 import { createFacilitySubscriptionRoutes } from '../commercial/routes.js'
 import { createFacilityVerificationRoutes } from '../verification/routes.js'
 import { createFacilityAuthRoutes } from './routes/auth.js'
@@ -36,6 +37,7 @@ export function createFacilityRoutes(pool: pg.Pool): Hono {
 
   authed.route('/', createOnlineBookingStaffRoutes(pool))
   authed.route('/', createSmsFacilityRoutes(pool))
+  authed.route('/', createAssistantFacilityRoutes())
   authed.route('/', createFacilitySubscriptionRoutes(pool))
   authed.route('/verification-documents', createFacilityVerificationRoutes(pool))
 
