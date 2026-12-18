@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes } from 'node:crypto'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 import { routePath } from 'hono/route'
 
 const SERVICE_NAME = 'sync-api'
@@ -143,6 +143,28 @@ export function setContextUser(userId: string): void {
 }
 
 /**
+ * The highest route index Hono has dispatched for this request. Hono sets `routeIndex` as it
+ * enters each handler and, since v5, puts it back when that handler's `next()` returns: read
+ * after `next()`, it names the middleware that asked, not the handler that answered. The
+ * property keeps its meaning for Hono's own reads (`c.req.param()`); only the highest value is
+ * kept on the side.
+ */
+function deepestRouteIndex(c: Context): () => number {
+  let current = c.req.routeIndex
+  let deepest = current
+  Object.defineProperty(c.req, 'routeIndex', {
+    configurable: true,
+    enumerable: true,
+    get: () => current,
+    set: (index: number) => {
+      current = index
+      deepest = Math.max(deepest, index)
+    },
+  })
+  return () => deepest
+}
+
+/**
  * Opens a trace for every incoming request, and closes it with one access line.
  *
  * Must be registered before any middleware that logs or fails, otherwise those
@@ -155,18 +177,19 @@ export function setContextUser(userId: string): void {
  * names a resource by its id in the path (`/fhir/R4/Patient/<id>`), and a log
  * line must name no one.
  *
- * The route is the pattern Hono matched for the handler running when the line is
- * written (`hono/route` `routePath`): the handler that answered, or the
- * middleware that refused first (an auth refusal logs `/api/v1/fhir/R4/*`), or
- * `/*` when nothing under the app's routes matched. A pattern names an endpoint,
- * never a parameter value.
+ * The route is the pattern Hono matched for the deepest handler the request has
+ * reached when the line is written (`hono/route` `routePath`): the handler that
+ * answered, or the middleware that refused first (an auth refusal logs
+ * `/api/v1/fhir/R4/*`), or `/*` when nothing under the app's routes matched. A
+ * pattern names an endpoint, never a parameter value.
  */
 export function traceMiddleware(): MiddlewareHandler {
   return async (c, next) => {
+    const deepest = deepestRouteIndex(c)
     const context: RequestContext = {
       traceId: resolveTraceId(c.req.header('traceparent')),
       method: c.req.method,
-      route: () => routePath(c),
+      route: () => routePath(c, deepest()),
     }
     await requestStore.run(context, async () => {
       const startedAt = Date.now()
