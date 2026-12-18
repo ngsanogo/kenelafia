@@ -3,6 +3,7 @@ import { readSupportContact, whatsappHref, type SupportContact } from '@kenelafi
 import { S } from '@/i18n'
 import { sessionCan, type Session } from '@/auth/session'
 import { resolveModuleFlags, type ModuleFlagContext, type ModuleId } from '@kenelafia/api-contract'
+import { AssistantPanel } from './AssistantPanel'
 
 /** Re-export for tests that import the helper from this module. */
 export { whatsappHref }
@@ -132,6 +133,8 @@ export function HelpScreen({ session, site }: { session: Session; site: ModuleFl
           ))}
         </section>
       ) : null}
+
+      <AssistantPanel siteId={session.ctx.siteId} />
 
       <section aria-labelledby="help-faq" className="flex flex-col gap-4">
         <h2 id="help-faq" className="text-lg font-semibold text-ink">

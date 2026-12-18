@@ -13,6 +13,7 @@ import {
   S3_HEALTH_TIMEOUT_MS,
   S3_SOCKET_TIMEOUT_MS,
 } from './timeouts.js'
+import { ASSISTANT_HANDLER_TIMEOUT_MS, ASSISTANT_PROVIDER_TIMEOUT_MS } from '../assistant/config.js'
 import { requestDeadline } from './requestDeadline.js'
 
 /**
@@ -51,8 +52,10 @@ describe('the timeout ladder is ordered', () => {
   it('lets the socket idle bound outlast a handler that is merely thinking', () => {
     // A handler doing CPU or awaiting a slow dependency is a socket over which nothing flows. Set
     // below the handler budget, the inactivity timer would kill legitimate work — and it would
-    // look exactly like the bug we are fixing.
+    // look exactly like the bug we are fixing. The assistant waits on a model the same way.
     expect(HTTP_SOCKET_IDLE_TIMEOUT_MS).toBeGreaterThan(HTTP_HANDLER_TIMEOUT_MS)
+    expect(HTTP_SOCKET_IDLE_TIMEOUT_MS).toBeGreaterThan(ASSISTANT_HANDLER_TIMEOUT_MS)
+    expect(ASSISTANT_HANDLER_TIMEOUT_MS).toBeGreaterThan(ASSISTANT_PROVIDER_TIMEOUT_MS)
   })
 
   it('keeps the headers timeout below the request timeout, as Node requires', () => {

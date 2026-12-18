@@ -269,6 +269,10 @@ export const PROBLEMS = {
   'sms.unavailable': { status: 409, title: 'This server sends no text messages' },
   'sms.no_credit': { status: 409, title: 'No text-message credit left' },
   'sms.receipt_invalid': { status: 401, title: 'Delivery receipt signature invalid' },
+  // Product assistant (ADR 0022). The model is the operator's; the chart never rides this path.
+  'assistant.unavailable': { status: 409, title: 'This server has no product assistant' },
+  'assistant.provider_error': { status: 502, title: 'The assistant could not answer' },
+  'assistant.refused': { status: 400, title: 'The assistant request was refused' },
   // Offers and demo requests — the operator's console.
   'plan.not_found': { status: 404, title: 'Plan not found' },
   'plan.id_taken': { status: 409, title: 'A plan already has this id' },
