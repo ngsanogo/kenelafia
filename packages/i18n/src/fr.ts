@@ -2443,6 +2443,7 @@ export const fr = {
     none: 'Aucune consultation enregistrée.',
     new: 'Nouvelle consultation',
     start: 'Démarrer la consultation',
+    otherProgram: 'Choisir un autre programme',
     finish: 'Terminer la consultation',
     prescribe: 'Prescrire',
     billConsultation: 'Facturer la consultation',

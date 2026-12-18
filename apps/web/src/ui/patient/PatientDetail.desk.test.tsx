@@ -325,4 +325,17 @@ describe('the chart’s “Start the visit”', () => {
     )
     expect(onStartAppointment).not.toHaveBeenCalled()
   })
+
+  it('offers another programme second, as the list of programmes, starting nothing', async () => {
+    const { onStartAppointment, onStartProgram } = await renderChart(DOCTOR, 'appointments')
+    const start = await screen.findByRole('button', { name: S.encounter.start })
+    const other = screen.getByRole('button', { name: S.encounter.otherProgram })
+    expect(start.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    press(other)
+
+    expect(await screen.findByText('Lanceur de consultation')).toBeInTheDocument()
+    expect(onStartProgram).not.toHaveBeenCalled()
+    expect(onStartAppointment).not.toHaveBeenCalled()
+  })
 })
