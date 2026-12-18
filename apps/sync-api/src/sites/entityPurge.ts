@@ -13,6 +13,7 @@ import { requirePayloadKeyring } from '../config.js'
 import { decryptPayload, encryptPayload } from '../crypto/payloadCrypto.js'
 import { errorCode, errorName, log } from '../runtime/observability.js'
 import { deletePatientIdentity } from '../crypto/identityVault.js'
+import { lockFacilityWrites } from './siteIdentity.js'
 
 /**
  * The only keys a purged tombstone keeps. Everything else — the sealed `enc`, `fieldMeta`, and every
@@ -125,6 +126,9 @@ export async function purgeExpiredTombstones(
   const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
   const keyring = requirePayloadKeyring()
   const nowIso = now.toISOString()
+  // Each purge takes the facility's next number under its lock (ADR 0021): take it before any
+  // record, in the order a push takes them, or the two would wait on each other.
+  await lockFacilityWrites(client, siteId)
   let purged = 0
   let unreadable = 0
   let after: PurgeCandidate | null = null
@@ -235,6 +239,8 @@ export async function erasePatientSubject(
 ): Promise<SubjectErasureResult> {
   const keyring = requirePayloadKeyring()
   const nowIso = now.toISOString()
+  // As the tombstone sweep: the facility's lock before any record (ADR 0021).
+  await lockFacilityWrites(client, siteId)
 
   // Every write sets `subject_id` (`subjectIdOf`): the Patient row's own id, its rows' `patientId`.
   const { rows } = await client.query<PurgeCandidate>(

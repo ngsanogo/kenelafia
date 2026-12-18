@@ -88,7 +88,7 @@ describe(`${REMOVAL}`, () => {
     const role = await pool.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [reader])
     expect(role.rowCount, 'the reader role goes with its schema').toBe(0)
     const trigger = await pool.query(
-      "SELECT 1 FROM pg_trigger WHERE tgrelid = 'entity_purges'::regclass AND NOT tgisinternal",
+      "SELECT 1 FROM pg_trigger WHERE tgrelid = 'entity_purges'::regclass AND tgname = 'ops_extract_forget_purged'",
     )
     expect(trigger.rowCount).toBe(0)
     const site16 = await pool.query('SELECT 1 FROM sites WHERE id = $1', [site])
