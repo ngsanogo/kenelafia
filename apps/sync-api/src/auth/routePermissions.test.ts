@@ -122,6 +122,8 @@ const NOT_ONE_PERMISSION: Record<string, string> = {
   'GET /api/v1/sync/attachments/:attachmentId/download-url': 'decided per attached entity kind',
   'GET /api/v1/facility/key-vault': "every member reads the wraps; their own opens the facility's key",
   'PUT /api/v1/facility/key-vault': 'decided per wrap: their own, or user:manage for a colleague',
+  'GET /api/v1/facility/assistant': 'any signed-in person may see whether product help chat is on',
+  'POST /api/v1/facility/assistant/chat': 'any signed-in person may ask how to use the product',
 }
 
 /**
