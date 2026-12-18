@@ -14,6 +14,7 @@ import { isEncryptedEnvelope } from '../crypto/payloadCrypto.js'
 import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from '../auth/loginLockout.js'
 import { mintPersonSession } from '../auth/personSession.js'
 import { enrollRateLimiter } from '../runtime/rateLimit.js'
+import { parkedBeforeDeferral } from '../test/parkedEarlier.js'
 import {
   accountUsername,
   bindDeviceToRole,
@@ -954,8 +955,8 @@ describe('replay of a parked change', () => {
     await seedFacilityAccount(pool, facility.siteId, secretaryId, 'MedicalSecretary')
     const secretary = userRecord(facility, secretaryId, 'MedicalSecretary')
     const synced = await pushChanges(facility, [secretary])
-    // An `update` of a patient the server has never seen parks as `update_without_base`: one of the
-    // only two RETRYABLE reasons, hence the only way to reach the replay path.
+    // An `update` of a patient the server had never seen, parked `update_without_base` as a server
+    // before ADR 0020 did: a RETRYABLE reason, hence a way to reach the replay path.
     const unseenPatientUpdate = wireChange(facility, {
       entityType: 'Patient',
       category: 'demographic',
@@ -964,7 +965,7 @@ describe('replay of a parked change', () => {
       changedFields: ['familyName'],
       fields: { familyName: 'Sangaré' },
     })
-    const parked = await pushChanges(facility, [unseenPatientUpdate])
+    await parkedBeforeDeferral(pool, facility.siteId, facility.deviceId, unseenPatientUpdate)
     await pool.query(`UPDATE facility_users SET role = 'Cashier' WHERE site_id = $1 AND user_id = $2`, [
       facility.siteId,
       secretaryId,
@@ -979,9 +980,6 @@ describe('replay of a parked change', () => {
     )
 
     expect(synced.acked).toEqual([secretary.changeId])
-    expect(verdicts(parked)).toEqual({
-      [unseenPatientUpdate.changeId]: { outcome: 'review', reason: 'update_without_base' },
-    })
     expect(requeue.status).toBe(200)
     expect(await requeue.json()).toMatchObject({ outcome: 'review', reason: 'forbidden_role' })
     // The replay refused, it did not merely relabel.

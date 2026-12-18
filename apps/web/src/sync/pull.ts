@@ -194,8 +194,13 @@ export type InboundMerge =
  *  2. `held` — an unpushed local write exists: the pull replaces the whole row, so writing it would
  *     lose the local edit (anti-loss).
  *  3. a kind that is not the pulled type is a broken server: it throws.
- *  4. `skipped` — the local copy is newer, or as new unless the server sent its merged record.
+ *  4. `skipped` — the local copy is newer, or as new — unless the server sent its merged record.
  *  5. `applied` — with the local-only fields carried over (a User's password and last sign-in).
+ *
+ * What the server merged always wins over a copy with no unpushed write (ADR 0020). It holds every
+ * change this workstation sent, since the push comes first, and every colleague's. A local copy
+ * stamped later than it comes from a server since restored from a backup: kept, it stayed wrong for
+ * good, since nothing would bring that record again until someone edited it.
  */
 export function mergeInboundEntity(
   entityType: EntityKind,
@@ -209,13 +214,8 @@ export function mergeInboundEntity(
   if (payload.kind && payload.kind !== entityType) {
     throw new Error(`Type mismatch: expected ${entityType}, got ${payload.kind}`)
   }
-  // At the same clock, what the server merged wins: after our own push it can also hold a
-  // colleague's edit of another field, which our copy lacks.
   const stored = existing?.updatedAtHlc
-  const keepStored = merged
-    ? stored && hlcNewer(stored, payload.updatedAtHlc)
-    : stored && !hlcNewer(payload.updatedAtHlc, stored)
-  if (keepStored) return { outcome: 'skipped' }
+  if (!merged && stored && !hlcNewer(payload.updatedAtHlc, stored)) return { outcome: 'skipped' }
   const row = toDexieRow(payload, entityType)
   preserveLocalOnlyDexieFields(entityType, existing, row)
   return { outcome: 'applied', row }

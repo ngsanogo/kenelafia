@@ -20,6 +20,16 @@
  *    change. It only ever rises in normal operation, so observing a value BELOW the highest one
  *    ever seen means the server lost writes it had already acknowledged.
  *
+ *  - `deviceAcceptedChanges` — the same count, for the changes of the workstation that asks alone
+ *    (ADR 0020). The facility's count can climb back above a workstation's mark before it looks:
+ *    after a restore, a colleague who syncs first sends their own changes, and the changes that
+ *    workstation had sent are gone with no number to show it. Only that workstation's own pushes
+ *    move its own count, and it looks before each one.
+ *
+ * Each push answers with both counts, after its own changes: the workstation records them in the
+ * transaction that marks those changes accepted, so every change it holds as accepted is under its
+ * marks. Read at the top of the next cycle only, the changes of the last push were not.
+ *
  * Why a count of accepted writes and not `MAX(updated_at_hlc)`: an HLC carries the clock of the
  * workstation that minted it. One station running fast leaves an HLC "in the future" on the server,
  * so a restore that drops another station's recent writes would not move the maximum — the
@@ -37,6 +47,11 @@ export interface ServerIdentity {
   siteEpoch: string
   /** Monotonic count of changes this site has ever accepted. Never decreases in normal operation. */
   acceptedChanges: number
+  /**
+   * The same count, for the asking workstation's changes alone. Absent from a server that predates
+   * it, and from an answer that does not know which workstation asks.
+   */
+  deviceAcceptedChanges?: number
 }
 
 /**
@@ -47,6 +62,8 @@ export interface ServerIdentity {
 export interface RememberedServerIdentity {
   siteEpoch: string
   maxAcceptedChanges: number
+  /** High-water mark of `deviceAcceptedChanges`; absent until a server first reports it. */
+  maxDeviceAcceptedChanges?: number
 }
 
 export type ServerIdentityVerdict =
@@ -54,7 +71,10 @@ export type ServerIdentityVerdict =
   | 'first-contact'
   /** Same instance, no regression. */
   | 'ok'
-  /** Same instance, but it has fewer accepted changes than it once had: restored from backup. */
+  /**
+   * Same instance, but it has fewer accepted changes than it once had, for the facility or for this
+   * workstation: restored from backup.
+   */
   | 'rollback'
   /** Different instance behind the same site id: wiped and re-provisioned, or the wrong host. */
   | 'replaced'
@@ -100,7 +120,19 @@ export function compareServerIdentity(
   }
   if (!remembered) return 'first-contact'
   if (remembered.siteEpoch !== observed.siteEpoch) return 'replaced'
-  return observed.acceptedChanges < remembered.maxAcceptedChanges ? 'rollback' : 'ok'
+  if (observed.acceptedChanges < remembered.maxAcceptedChanges) return 'rollback'
+  const own = deviceCount(observed)
+  return own !== undefined &&
+    remembered.maxDeviceAcceptedChanges !== undefined &&
+    own < remembered.maxDeviceAcceptedChanges
+    ? 'rollback'
+    : 'ok'
+}
+
+/** The workstation's own count, when the server gave a usable one. */
+function deviceCount(observed: Partial<ServerIdentity>): number | undefined {
+  const own = observed.deviceAcceptedChanges
+  return typeof own === 'number' && Number.isFinite(own) ? own : undefined
 }
 
 /**
@@ -124,9 +156,14 @@ export function rememberServerIdentity(
   // verdict, so the guard is spelled out rather than asserted away.
   if (verdict !== 'ok' || !remembered) return remembered ?? null
   const seen = observed as ServerIdentity
+  const own = deviceCount(seen)
+  const ownMark = remembered.maxDeviceAcceptedChanges
   return {
     siteEpoch: remembered.siteEpoch,
     maxAcceptedChanges: Math.max(remembered.maxAcceptedChanges, seen.acceptedChanges),
+    ...(own === undefined && ownMark === undefined
+      ? {}
+      : { maxDeviceAcceptedChanges: Math.max(ownMark ?? 0, own ?? 0) }),
   }
 }
 
@@ -143,5 +180,10 @@ export function adoptServerIdentity(
 ): RememberedServerIdentity | null {
   if (compareServerIdentity(null, observed) === 'unverifiable') return null
   const seen = observed as ServerIdentity
-  return { siteEpoch: seen.siteEpoch, maxAcceptedChanges: seen.acceptedChanges }
+  const own = deviceCount(seen)
+  return {
+    siteEpoch: seen.siteEpoch,
+    maxAcceptedChanges: seen.acceptedChanges,
+    ...(own === undefined ? {} : { maxDeviceAcceptedChanges: own }),
+  }
 }

@@ -110,6 +110,20 @@ describe('mergeInboundEntity — the decision the pull applies to each entity', 
     ).toEqual({ outcome: 'skipped' })
   })
 
+  it('takes what the server merged, even over a copy stamped later', () => {
+    // Only a server restored from a backup serves a merged record older than the local copy: the
+    // copy is what it lost, and kept it would stay wrong until someone edited the record.
+    const local = { updatedAtHlc: newer }
+    const merged = mergeInboundEntity(
+      'Pregnancy',
+      pregnancyPayload({ updatedAtHlc: older, status: 'completed' }),
+      local,
+      false,
+      true,
+    )
+    expect(merged.outcome === 'applied' && merged.row.status).toBe('completed')
+  })
+
   it('holds an entity with an unpushed local write, even when the incoming one is newer', () => {
     expect(
       mergeInboundEntity(

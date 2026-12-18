@@ -3,6 +3,7 @@ import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { createApp } from '../app.js'
 import { assertReady } from '../test/support.js'
+import { parkedBeforeDeferral } from '../test/parkedEarlier.js'
 import { disambiguateUsername, type PushChangesRequest, type WireChange } from '@kenelafia/api-contract'
 import { bindDeviceToRole, syncAuthHeaders, bootSyncApiFixture } from './testHelpers.js'
 
@@ -231,9 +232,10 @@ describe('sync API (PostgreSQL integration)', () => {
       await pushAs(physToken, physTokenPerson, physDevice, [
         userBootstrap(physUser, 'Physician', physDevice, '000000000000300:00001:dev-p'),
       ])
-      // A report signature for an order the server has never seen → parks update_without_base (one of
-      // the only retryable reasons, hence the only way to reach the replay path). The Physician session
-      // clears the field gate on push — so this reaches the queue instead of forbidden_field.
+      // A report signature for an order the server had never seen, parked `update_without_base` as a
+      // server before ADR 0020 did (a retryable reason, hence a way to reach the replay path). The
+      // Physician session cleared the field gate on push — so it reached the queue instead of
+      // forbidden_field.
       const parkChange = change(
         'ImagingOrder',
         orderId,
@@ -247,8 +249,7 @@ describe('sync API (PostgreSQL integration)', () => {
           reportSignature: { signatoryId: physUser },
         },
       )
-      const parked = await pushAs(physToken, physTokenPerson, physDevice, [parkChange])
-      expect(parked.results[0]?.reason).toBe('update_without_base')
+      await parkedBeforeDeferral(pool, siteId, physDevice, parkChange)
 
       // The author is DEMOTED to a role without imaging:report before the change is replayed.
       await pool.query(`UPDATE facility_users SET role = 'Nurse' WHERE site_id = $1 AND user_id = $2`, [
@@ -809,7 +810,7 @@ describe('sync API (PostgreSQL integration)', () => {
         userBootstrap(author, 'Physician', adminDevice, '000000000000801:00001:dev-adm'),
       ])
 
-      // A demographic update by that author, racing ahead of its base: parked retryable.
+      // A demographic update by that author that raced ahead of its base, parked retryable.
       const update = change(
         'Patient',
         patientId,
@@ -821,8 +822,7 @@ describe('sync API (PostgreSQL integration)', () => {
         { familyName: 'REWRITTEN' },
         'demographic',
       )
-      const parked = await pushAs(adminToken, adminPerson, adminDevice, [update])
-      expect(parked.results[0]?.reason).toBe('update_without_base')
+      await parkedBeforeDeferral(pool, siteId, adminDevice, update)
       await pushAs(adminToken, adminPerson, adminDevice, [
         change(
           'Patient',

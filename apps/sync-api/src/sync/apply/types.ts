@@ -1,4 +1,10 @@
-import type { ApplyOutcome, ApplyReason, EntityKind, WriteOp } from '@kenelafia/api-contract'
+import type {
+  ApplyReason,
+  EntityKind,
+  PushOutcome,
+  ServerIdentity,
+  WriteOp,
+} from '@kenelafia/api-contract'
 
 /**
  * Entity kinds whose durable create/update/delete is journalled into `access_audit` in the same
@@ -20,8 +26,10 @@ export interface ApplyPushAuditContext {
 }
 
 export interface ApplyBatchResult {
-  results: { changeId: string; outcome: ApplyOutcome; reason?: ApplyReason }[]
+  results: { changeId: string; outcome: PushOutcome; reason?: ApplyReason }[]
   acked: string[]
+  /** The facility's and the pushing workstation's counts once this batch is in (ADR 0020). */
+  identity: ServerIdentity
   /**
    * Attachment ids whose DELETE tombstone landed in this batch. The caller erases their object from
    * the store AFTER the transaction commits — an external S3 call must not run inside the DB

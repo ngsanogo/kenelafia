@@ -10,6 +10,7 @@ import {
   type PushChangesRequest,
   type PushChangesResponse,
   type StoredEntity,
+  type SyncStatusResponse,
   type SyncSummaryResponse,
 } from '@kenelafia/api-contract'
 import { HLC_ZERO, hlcFromString, hlcReceive, hlcToString, type HlcState } from '@/core/hlc'
@@ -22,6 +23,12 @@ import { makeRepositories, type Repositories } from '@/repo/repositories'
 import type { WriteContext } from '@/repo/repository'
 import { pullAll } from './pull'
 import { pushAll } from './push'
+import {
+  assertServerIdentity,
+  readDivergence,
+  resumeAfterServerRollback,
+  ServerDivergenceError,
+} from './serverIdentity'
 import { syncNow } from './syncNow'
 
 /**
@@ -40,6 +47,10 @@ import { syncNow } from './syncNow'
  * merges with the real rules (`applyChange`), numbers what it accepts (ADR 0006), stamps again a
  * merge that left the clock where it was, and answers a pull like `sync/routes.ts`. What it leaves
  * out (the role gates, the identity vault, the erasure feed) the server suites cover.
+ *
+ * A second schedule also backs the server up and restores it from one of its backups, as an
+ * operator does after losing a disk. A workstation that notices sends again what it had sent, as a
+ * person does from the banner; the server must have every write again at the end.
  *
  * A failure names its seed: `vitest run src/sync/syncSimulation.test.ts -t "seed 17:"` replays it.
  * `KENELAFIA_SYNC_SIM_RUNS` draws more seeds and `KENELAFIA_SYNC_SIM_FIRST` moves the first one.
@@ -64,18 +75,38 @@ const FIELDS: Record<Kind, readonly string[]> = {
   Tariff: ['label', 'priceXof', 'active'],
 }
 
+/** The workstation a request comes from, as the server reads it from its device token. */
+function deviceOf(init: RequestInit | undefined): string {
+  const bearer = new Headers(init?.headers).get('Authorization') ?? ''
+  return bearer.replace(/^Bearer token-/, '')
+}
+
 interface Row {
   kind: EntityKind
   stored: StoredEntity
   seq: number
 }
 
+/** What the server's database holds: what a backup copies and a restore puts back. */
+interface Stored {
+  rows: Map<string, Row>
+  received: Set<string>
+  lastSeq: number
+  clock: HlcState
+  /** `site_sync_state.accepted_changes`. */
+  accepted: number
+  /** `devices.accepted_changes`, by workstation. */
+  acceptedFrom: Map<string, number>
+}
+
 /** Merges with the real rules, numbers what it accepts, and answers like `sync/routes.ts`. */
 class Server {
-  private readonly rows = new Map<string, Row>()
-  private readonly received = new Set<string>()
+  private rows = new Map<string, Row>()
+  private received = new Set<string>()
   private lastSeq = 0
   private clock: HlcState = HLC_ZERO
+  private accepted = 0
+  private acceptedFrom = new Map<string, number>()
 
   constructor(
     private readonly pageSize: number,
@@ -94,8 +125,32 @@ class Server {
     }
     if (path === '/summary') return Response.json(this.summary())
     if (path === '/purges') return Response.json({ purges: [], serverTime: this.time() })
-    // Identity, access journal and counters: a server that does not offer them.
+    if (path === '/status') return Response.json(this.status(deviceOf(init)))
+    // Access journal and counters: a server that does not offer them.
     return new Response(null, { status: 404 })
+  }
+
+  /** A backup: a copy of the database as it stands. */
+  backup(): Stored {
+    return structuredClone({
+      rows: this.rows,
+      received: this.received,
+      lastSeq: this.lastSeq,
+      clock: this.clock,
+      accepted: this.accepted,
+      acceptedFrom: this.acceptedFrom,
+    })
+  }
+
+  /** The database is lost and put back from a backup: whatever it accepted since is gone. */
+  restore(backup: Stored): void {
+    const copy = structuredClone(backup)
+    this.rows = copy.rows
+    this.received = copy.received
+    this.lastSeq = copy.lastSeq
+    this.clock = copy.clock
+    this.accepted = copy.accepted
+    this.acceptedFrom = copy.acceptedFrom
   }
 
   record(id: string): StoredEntity['payload'] | undefined {
@@ -116,18 +171,49 @@ class Server {
         acked.push(change.changeId)
         continue
       }
-      this.received.add(change.changeId)
       const key = `${change.entityType}:${change.entityId}`
       const existing = this.rows.get(key)?.stored ?? null
       const result = applyChange({ existing, change })
+      // An edit of a record the server does not hold: nothing recorded, sent again later.
+      if (result.outcome === 'review' && result.reason === 'update_without_base') {
+        results.push({ changeId: change.changeId, outcome: 'deferred', reason: result.reason })
+        continue
+      }
+      this.received.add(change.changeId)
       if (result.outcome === 'applied') {
         const stored = this.restamp(existing, result.next)
-        this.rows.set(key, { kind: change.entityType, stored, seq: ++this.lastSeq })
+        // Migration 018: above the last number, and at least the clock.
+        this.lastSeq = Math.max(this.lastSeq + 1, this.now())
+        this.rows.set(key, { kind: change.entityType, stored, seq: this.lastSeq })
       }
       results.push({ changeId: change.changeId, outcome: result.outcome, reason: result.reason })
       if (outcomeToAck(result.outcome)) acked.push(change.changeId)
     }
-    return { acked, results, serverTime: this.time() }
+    // `bumpAcceptedChanges`: what got a lasting verdict, for the facility and for the workstation.
+    const fresh = results.filter((r) => r.outcome !== 'duplicate' && r.outcome !== 'deferred').length
+    this.accepted += fresh
+    this.acceptedFrom.set(body.deviceId, (this.acceptedFrom.get(body.deviceId) ?? 0) + fresh)
+    return { acked, results, serverTime: this.time(), ...this.identity(body.deviceId) }
+  }
+
+  private identity(deviceId: string) {
+    return {
+      siteEpoch: 'epoch-1',
+      acceptedChanges: this.accepted,
+      deviceAcceptedChanges: this.acceptedFrom.get(deviceId) ?? 0,
+    }
+  }
+
+  /** `getSyncStatus`: who the server is, for the workstation's identity check. */
+  private status(deviceId: string): SyncStatusResponse {
+    return {
+      siteId: SITE,
+      entityCounts: {},
+      reviewCount: 0,
+      lastSyncAt: null,
+      serverTime: this.time(),
+      ...this.identity(deviceId),
+    }
   }
 
   /** `advanceWatermarkIfStalled`: a merge that did not move the clock is stamped above it. */
@@ -203,8 +289,14 @@ async function lastChange(db: KenelafiaDB) {
 
 const tableOf = (db: KenelafiaDB, kind: Kind) => (kind === 'Patient' ? db.patients : db.tariffs)
 
-/** Runs one schedule; returns what differs from the record of writes, and the last steps. */
-async function runScenario(seed: number): Promise<{ faults: string[]; story: string }> {
+/**
+ * Runs one schedule; returns what differs from the record of writes, and the last steps. With
+ * `restores`, the server is also backed up and restored from its backups.
+ */
+async function runScenario(
+  seed: number,
+  restores = false,
+): Promise<{ faults: string[]; story: string }> {
   const random = mulberry32(seed)
   const chance = (p: number) => random() < p
   const int = (lo: number, hi: number) => lo + Math.floor(random() * (hi - lo + 1))
@@ -267,20 +359,42 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
 
   const options = (st: Station) => ({
     baseUrl: BASE,
-    token: 'sim-token',
+    token: `token-${st.ctx.deviceId}`,
     personSession: 'sim-session',
     siteId: SITE,
     fetchFn: fetchFor(st),
     keyProvider: st.keyProvider,
   })
 
-  /** A cut is part of the schedule; anything else is a fault of the code under test. */
-  const tolerate = async (work: Promise<unknown>) => {
+  /**
+   * A cut is part of the schedule, and so is a workstation that stops at a restored server; anything
+   * else is a fault of the code under test.
+   */
+  const tolerate = async (work: Promise<unknown>): Promise<'diverged' | undefined> => {
     try {
       await work
     } catch (err) {
+      if (err instanceof ServerDivergenceError) return 'diverged'
       if (!(err instanceof Cut)) throw new Error(`${story()}\n${String(err)}`, { cause: err })
     }
+    return undefined
+  }
+
+  /** What the banner offers: the person sends again what the workstation had sent. */
+  const resume = async (st: Station) => {
+    say(`${st.name} sends again what it had sent`)
+    await resumeAfterServerRollback(st.db, options(st))
+  }
+
+  const backups: Stored[] = []
+
+  /**
+   * A push or a pull on its own is a cycle cut short. In the application each one follows the
+   * identity check at the top of `syncNow`: with restores, the step makes that check first.
+   */
+  const afterCheck = async <T>(st: Station, work: () => Promise<T>): Promise<T> => {
+    if (restores) await assertServerIdentity(st.db, options(st))
+    return work()
   }
 
   const records: { kind: Kind; id: string }[] = []
@@ -365,14 +479,15 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
       reached = () => resolve('hung')
     })
     st.hang = { delivered, reached }
-    const flight = pushAll(st.db, SITE, st.ctx.deviceId, options(st)).then(
+    const flight = afterCheck(st, () => pushAll(st.db, SITE, st.ctx.deviceId, options(st))).then(
       () => 'done' as const,
       (err: unknown) => err,
     )
     const outcome = await Promise.race([atNetwork, flight])
     st.hang = undefined
     if (outcome !== 'hung') {
-      if (outcome !== 'done' && !(outcome instanceof Cut)) {
+      const tolerated = outcome instanceof Cut || outcome instanceof ServerDivergenceError
+      if (outcome !== 'done' && !tolerated) {
         throw new Error(`${story()}\n${String(outcome)}`, { cause: outcome })
       }
       say(`${st.name} closes its tab with nothing in flight`)
@@ -397,18 +512,36 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
     now += int(1, 4000)
     const st = pick(stations)
     at(st)
+    if (restores && random() < 0.08) {
+      if (backups.length === 0 || chance(0.6)) {
+        backups.push(server.backup())
+        say(`the server is backed up (backup ${backups.length - 1})`)
+      } else {
+        const from = int(0, backups.length - 1)
+        server.restore(backups[from])
+        // Restoring takes a while: the server is down for at least a few minutes.
+        now += int(3, 30) * 60_000
+        // The backups taken after it belong to a history that no longer exists.
+        backups.splice(from + 1)
+        say(`the server loses its database and is restored from backup ${from}`)
+      }
+      continue
+    }
     const roll = random()
     if (records.length === 0 || (roll < 0.1 && records.length < 8)) await create(st)
     else if (roll < 0.5) await edit(st)
     else if (roll < 0.72) {
       say(`${st.name} syncs`)
-      await tolerate(syncNow(st.db, SITE, st.ctx.deviceId, options(st)))
+      if ((await tolerate(syncNow(st.db, SITE, st.ctx.deviceId, options(st)))) === 'diverged') {
+        say(`${st.name} stops: the server went back`)
+        if (chance(0.5)) await tolerate(resume(st))
+      }
     } else if (roll < 0.82) {
       say(`${st.name} pushes`)
-      await tolerate(pushAll(st.db, SITE, st.ctx.deviceId, options(st)))
+      await tolerate(afterCheck(st, () => pushAll(st.db, SITE, st.ctx.deviceId, options(st))))
     } else if (roll < 0.92) {
       say(`${st.name} pulls`)
-      await tolerate(pullAll(st.db, options(st)))
+      await tolerate(afterCheck(st, () => pullAll(st.db, options(st))))
     } else await closeDuringPush(st)
   }
 
@@ -421,7 +554,13 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
     for (const st of stations) {
       now += 10 * 60_000
       at(st)
-      const report = await syncNow(st.db, SITE, st.ctx.deviceId, options(st))
+      const cycle = () => syncNow(st.db, SITE, st.ctx.deviceId, options(st))
+      const report = await cycle().catch(async (err: unknown) => {
+        if (!(err instanceof ServerDivergenceError)) throw err
+        say(`${st.name} stops: the server went back`)
+        await resume(st)
+        return cycle()
+      })
       moved += report.push.pushed + report.pull.applied + report.pull.held
     }
     if (moved === 0) break
@@ -429,6 +568,8 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
 
   const faults: string[] = []
   for (const st of stations) {
+    const divergence = await readDivergence(st.db)
+    if (divergence) faults.push(`${st.name} still sees a ${divergence}`)
     const left = await st.db.changeLog
       .where('syncState')
       .anyOf(['pending', 'in-flight', 'error', 'review'])
@@ -467,6 +608,13 @@ async function runScenario(seed: number): Promise<{ faults: string[]; story: str
 describe('synchronisation under a seeded schedule of writes, cuts and clocks', () => {
   it.each(SEEDS)('seed %i: every field ends with its latest write, everywhere', async (seed) => {
     const { faults, story } = await runScenario(seed)
+    expect(faults, story).toEqual([])
+  })
+})
+
+describe('the same, with the server restored from its backups', () => {
+  it.each(SEEDS)('seed %i: no write is lost to a restore', async (seed) => {
+    const { faults, story } = await runScenario(seed, true)
     expect(faults, story).toEqual([])
   })
 })

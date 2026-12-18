@@ -14,7 +14,7 @@ import {
 } from '@kenelafia/api-contract'
 import { requirePayloadKeyring, requirePayloadSecret } from '../../config.js'
 import { insertAccessAuditRow, sanitizeChangedFields } from '../../audit/accessAuditDigest.js'
-import { bumpAcceptedChanges, lockFacilityWrites } from '../../sites/siteIdentity.js'
+import { bumpAcceptedChanges, ensureSiteIdentity, lockFacilityWrites } from '../../sites/siteIdentity.js'
 import { ServerHlcClock } from '../serverHlc.js'
 import {
   MUTATION_AUDIT_KINDS,
@@ -216,6 +216,14 @@ export async function applyPushBatch(
       change: patientChangeForRole(role, change, sessionOverrides),
     })
 
+    // An edit of a record this server does not hold is not parked: nothing is recorded, and the
+    // workstation sends it again later (ADR 0020). After a restore, a colleague's creation can come
+    // back after an edit of it; parked, the edit waited for someone to replay it by hand.
+    if (applied.outcome === 'review' && applied.reason === 'update_without_base') {
+      results.push({ changeId: change.changeId, outcome: 'deferred', reason: applied.reason })
+      continue
+    }
+
     if (applied.outcome === 'applied') {
       const next = await advanceWatermarkIfStalled(serverHlc, existing, applied.next, nowMillis)
       await saveEntity(client, siteId, change.entityType, change.entityId, next, keyring)
@@ -284,25 +292,37 @@ export async function applyPushBatch(
   // changes so the clock and the stamps it issued commit or roll back together.
   await serverHlc.persist()
 
-  // Named by site too: `devices` carries no RLS, and the tenant role may write this one column.
-  await client.query('UPDATE devices SET last_sync_at = now() WHERE id = $1 AND site_id = $2', [
-    deviceId,
-    siteId,
-  ])
+  // What got a lasting verdict: every row of `sync_received`. A duplicate and a deferred change
+  // wrote nothing.
+  const recorded = results.filter((r) => r.outcome !== 'duplicate' && r.outcome !== 'deferred').length
+
+  // Named by site too: `devices` carries no RLS, and the tenant role may write these two columns.
+  const device = await client.query<{ accepted_changes: string }>(
+    `UPDATE devices SET last_sync_at = now(), accepted_changes = accepted_changes + $3
+      WHERE id = $1 AND site_id = $2
+      RETURNING accepted_changes`,
+    [deviceId, siteId, recorded],
+  )
 
   /**
-   * Instance identity: count every change that got a DURABLE verdict in this batch —
-   * i.e. every row that lands in `sync_received` (flushed once at the end of the loop), which is
-   * every non-duplicate. Parked ones count: they are just as lost in a restore, and this number
-   * exists to detect loss, not to grade outcomes. A duplicate wrote nothing, so counting it would
-   * let a replaying client inflate the mark and manufacture a phantom rollback for everyone else.
+   * Instance identity: count every change that got a DURABLE verdict in this batch — i.e. every
+   * row that lands in `sync_received` (flushed once at the end of the loop). Parked ones count:
+   * they are just as lost in a restore, and this number exists to detect loss, not to grade
+   * outcomes. A duplicate wrote nothing, so counting it would let a replaying client inflate the
+   * mark and manufacture a phantom rollback for everyone else; a deferred one comes back later.
    *
    * Same transaction as the changes themselves, deliberately: a counter that could rise without
    * them landing — or the reverse — would both invent rollbacks and miss real ones.
    */
-  await bumpAcceptedChanges(client, siteId, results.filter((r) => r.outcome !== 'duplicate').length)
+  await bumpAcceptedChanges(client, siteId, recorded)
 
-  return { results, acked, purgedAttachmentIds }
+  // Read back in this transaction, under the facility's lock: the counts the workstation records
+  // with its acknowledgement include this batch, and no other batch has moved them.
+  const site = await ensureSiteIdentity(client, siteId)
+  const own = device.rows[0]?.accepted_changes
+  const identity = own === undefined ? site : { ...site, deviceAcceptedChanges: Number(own) }
+
+  return { results, acked, purgedAttachmentIds, identity }
 }
 
 export function toPushResponse(result: ApplyBatchResult): PushChangesResponse {
@@ -314,5 +334,6 @@ export function toPushResponse(result: ApplyBatchResult): PushChangesResponse {
       reason: r.reason,
     })),
     serverTime: new Date().toISOString(),
+    ...result.identity,
   }
 }

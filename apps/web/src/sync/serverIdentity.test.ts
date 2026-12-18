@@ -12,7 +12,14 @@ import {
   type SyncServerIdentitySingleton,
 } from '@kenelafia/domain/identity'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
-import { NoServerRollbackError, readDivergence, resumeAfterServerRollback } from './serverIdentity'
+import {
+  assertServerIdentity,
+  NoServerRollbackError,
+  readDivergence,
+  recordPushedIdentity,
+  resumeAfterServerRollback,
+  ServerDivergenceError,
+} from './serverIdentity'
 
 const EPOCH = 'epoch-site-1'
 /** What this workstation saw the server accept before the restore. */
@@ -133,5 +140,88 @@ describe('resuming after a server restored from a backup', () => {
       NoServerRollbackError,
     )
     expect(await stateOf(accepted)).toBe('acked')
+  })
+})
+
+describe('a recorded rollback stays until the changes are sent back (ADR 0020)', () => {
+  it('is kept when colleagues have pushed the counts back above the marks', async () => {
+    await rememberVerdict('rollback')
+
+    const check = assertServerIdentity(
+      db,
+      serverReporting({ siteEpoch: EPOCH, acceptedChanges: ACCEPTED_BEFORE + 30 }),
+    )
+
+    await expect(check).rejects.toBeInstanceOf(ServerDivergenceError)
+    expect(await readDivergence(db)).toBe('rollback')
+  })
+
+  it('stops the cycle when the server cannot be asked', async () => {
+    await rememberVerdict('rollback')
+    const unreachable = {
+      baseUrl: 'http://127.0.0.1:9',
+      token: 'device-token',
+      fetchFn: async () => new Response(null, { status: 503 }),
+    }
+
+    await expect(assertServerIdentity(db, unreachable)).rejects.toBeInstanceOf(ServerDivergenceError)
+  })
+
+  it('resumes against the same server, whatever its counts say now', async () => {
+    await rememberVerdict('rollback')
+    const accepted = await logChange('acked')
+
+    const { resent } = await resumeAfterServerRollback(
+      db,
+      serverReporting({ siteEpoch: EPOCH, acceptedChanges: ACCEPTED_BEFORE + 30 }),
+    )
+
+    expect(resent).toBe(1)
+    expect(await stateOf(accepted)).toBe('pending')
+    expect(await readDivergence(db)).toBeNull()
+  })
+})
+
+describe('what a push answered', () => {
+  const answered = (own: number, all = ACCEPTED_BEFORE) => ({
+    siteEpoch: EPOCH,
+    acceptedChanges: all,
+    deviceAcceptedChanges: own,
+  })
+
+  it('raises the marks to the counts that include the pushed changes', async () => {
+    await rememberVerdict('ok')
+
+    await recordPushedIdentity(db, answered(12, ACCEPTED_BEFORE + 3))
+
+    expect(await db.singletons.get(SINGLETON.syncServerIdentity)).toMatchObject({
+      maxAcceptedChanges: ACCEPTED_BEFORE + 3,
+      maxDeviceAcceptedChanges: 12,
+      verdict: 'ok',
+    })
+  })
+
+  it('records a rollback when the answer falls below this workstation’s own mark', async () => {
+    await db.singletons.put({
+      key: SINGLETON.syncServerIdentity,
+      siteEpoch: EPOCH,
+      maxAcceptedChanges: ACCEPTED_BEFORE,
+      maxDeviceAcceptedChanges: 12,
+      verdict: 'ok',
+    } satisfies SyncServerIdentitySingleton)
+
+    await recordPushedIdentity(db, answered(5))
+
+    expect(await readDivergence(db)).toBe('rollback')
+  })
+
+  it('leaves a recorded divergence, and an answer without counts, as they were', async () => {
+    await rememberVerdict('rollback')
+    const before = await db.singletons.get(SINGLETON.syncServerIdentity)
+
+    await recordPushedIdentity(db, answered(50, ACCEPTED_BEFORE + 50))
+    await recordPushedIdentity(db, {})
+
+    expect(await db.singletons.get(SINGLETON.syncServerIdentity)).toEqual(before)
   })
 })

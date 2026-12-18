@@ -4,10 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   compareServerIdentity,
   type PushChangesRequest,
+  type PushChangesResponse,
   type ServerIdentity,
 } from '@kenelafia/api-contract'
 import { createApp } from '../app.js'
 import {
+  bindDeviceToRole,
   openTestPool,
   seedSignedInSite,
   syncAuthHeaders,
@@ -97,7 +99,14 @@ function patientCreate(facility: Facility, tick: number): WireChange {
   }
 }
 
-async function push(facility: Facility, change: WireChange): Promise<{ outcome: string }[]> {
+/** A colleague's workstation in the same facility, signed in like the first one. */
+async function colleagueOf(facility: Facility): Promise<Facility> {
+  const deviceId = randomUUID()
+  const signedIn = await bindDeviceToRole(pool, facility.siteId, deviceId, randomUUID(), 'Physician')
+  return { siteId: facility.siteId, deviceId, ...signedIn }
+}
+
+async function push(facility: Facility, change: WireChange): Promise<PushChangesResponse> {
   const body: PushChangesRequest = {
     siteId: facility.siteId,
     deviceId: facility.deviceId,
@@ -111,7 +120,7 @@ async function push(facility: Facility, change: WireChange): Promise<{ outcome: 
     body: JSON.stringify(body),
   })
   expect(res.status).toBe(200)
-  return ((await res.json()) as { results: { outcome: string }[] }).results
+  return (await res.json()) as PushChangesResponse
 }
 
 async function enrollAnotherWorkstation(facility: Facility): Promise<Partial<ServerIdentity>> {
@@ -133,13 +142,19 @@ async function enrollAnotherWorkstation(facility: Facility): Promise<Partial<Ser
 interface Backup {
   received: unknown[]
   state: { accepted_changes: number }
+  devices: { id: string; accepted_changes: number }[]
 }
 
-/** Last night's backup of the two tables the identity lives in, whole rows as PostgreSQL wrote them. */
+/**
+ * Last night's backup of what the identity lives in: whole rows as PostgreSQL wrote them, and each
+ * workstation's count.
+ */
 async function backUp(facility: Facility): Promise<Backup> {
   const { rows } = await pool.query<Backup>(
     `SELECT (SELECT coalesce(json_agg(r), '[]'::json) FROM sync_received r WHERE r.site_id = $1) AS received,
-            (SELECT row_to_json(s) FROM site_sync_state s WHERE s.site_id = $1) AS state`,
+            (SELECT row_to_json(s) FROM site_sync_state s WHERE s.site_id = $1) AS state,
+            (SELECT coalesce(json_agg(json_build_object('id', d.id, 'accepted_changes', d.accepted_changes)), '[]'::json)
+               FROM devices d WHERE d.site_id = $1) AS devices`,
     [facility.siteId],
   )
   return rows[0]
@@ -157,6 +172,12 @@ async function restore(facility: Facility, backup: Backup): Promise<void> {
     'INSERT INTO site_sync_state SELECT * FROM json_populate_record(NULL::site_sync_state, $1)',
     [JSON.stringify(backup.state)],
   )
+  for (const device of backup.devices) {
+    await pool.query('UPDATE devices SET accepted_changes = $2 WHERE id = $1', [
+      device.id,
+      device.accepted_changes,
+    ])
+  }
 }
 
 describe('server instance identity', () => {
@@ -190,7 +211,7 @@ describe('server instance identity', () => {
     const replay = await push(facility, change)
     const after = await status(facility)
 
-    expect(replay[0]?.outcome).toBe('duplicate')
+    expect(replay.results[0]?.outcome).toBe('duplicate')
     expect(before.acceptedChanges).toBe(1)
     expect(after.acceptedChanges).toBe(before.acceptedChanges)
   })
@@ -252,5 +273,98 @@ describe('server instance identity', () => {
 
     expect(after.siteEpoch).not.toBe(remembered.siteEpoch)
     expect(compareServerIdentity(remembered, after)).toBe('replaced')
+  })
+})
+
+/** The facility's last change number, read from the database. */
+async function lastNumber(facility: Facility): Promise<number> {
+  const { rows } = await pool.query<{ n: string }>(
+    'SELECT max(change_seq)::text AS n FROM entities WHERE site_id = $1',
+    [facility.siteId],
+  )
+  return Number(rows[0]?.n)
+}
+
+describe('a restored server cannot hide what it lost (ADR 0020)', () => {
+  it('answers a push with the counts that include its own changes', async () => {
+    const facility = await newFacility()
+
+    const answer = await push(facility, patientCreate(facility, 1))
+    const current = await status(facility)
+
+    expect(answer).toMatchObject({
+      siteEpoch: current.siteEpoch,
+      acceptedChanges: 1,
+      deviceAcceptedChanges: 1,
+    })
+    expect(current.deviceAcceptedChanges).toBe(1)
+  })
+
+  it('counts the changes of each workstation apart', async () => {
+    const facility = await newFacility()
+    const colleague = await colleagueOf(facility)
+
+    await push(colleague, patientCreate(colleague, 1))
+    await push(colleague, patientCreate(colleague, 2))
+    await push(facility, patientCreate(facility, 3))
+
+    expect(await status(facility)).toMatchObject({ acceptedChanges: 3, deviceAcceptedChanges: 1 })
+    expect(await status(colleague)).toMatchObject({ acceptedChanges: 3, deviceAcceptedChanges: 2 })
+  })
+
+  it('shows a workstation what a restore lost, after a colleague pushed the count back up', async () => {
+    const facility = await newFacility()
+    const colleague = await colleagueOf(facility)
+    await push(facility, patientCreate(facility, 1))
+    const backup = await backUp(facility)
+    // The last push before the disk was lost: the workstation records the counts it answered.
+    const answer = await push(facility, patientCreate(facility, 2))
+    const remembered = {
+      siteEpoch: String(answer.siteEpoch),
+      maxAcceptedChanges: Number(answer.acceptedChanges),
+      maxDeviceAcceptedChanges: Number(answer.deviceAcceptedChanges),
+    }
+
+    await restore(facility, backup)
+    // The colleague syncs first and brings the facility's count back to where it was.
+    await push(colleague, patientCreate(colleague, 3))
+    const after = await status(facility)
+
+    expect(after.acceptedChanges).toBe(remembered.maxAcceptedChanges)
+    // The facility's count alone sees nothing; this workstation's own count does.
+    const { maxDeviceAcceptedChanges: _own, ...facilityOnly } = remembered
+    expect(compareServerIdentity(facilityOnly, after)).toBe('ok')
+    expect(after.deviceAcceptedChanges).toBeLessThan(remembered.maxDeviceAcceptedChanges)
+    expect(compareServerIdentity(remembered, after)).toBe('rollback')
+  })
+
+  it('never gives a change number twice, even after a restore', async () => {
+    const facility = await newFacility()
+    await push(facility, patientCreate(facility, 1))
+    const backup = await backUp(facility)
+    await push(facility, patientCreate(facility, 2))
+    // How far a workstation's cursor had read before the loss.
+    const cursor = await lastNumber(facility)
+
+    await restore(facility, backup)
+    // A restore takes minutes; here, the database clock passes the last number given.
+    await pool.query(
+      `DO $$ BEGIN
+         WHILE floor(extract(epoch FROM clock_timestamp()) * 1000) <= ${cursor} LOOP
+           PERFORM pg_sleep(0.001);
+         END LOOP;
+       END $$`,
+    )
+    const late = patientCreate(facility, 3)
+    const answer = await push(facility, late)
+    const pulled = await createApp(pool).request(`/api/v1/sync/entities/Patient?sinceSeq=${cursor}`, {
+      headers: syncAuthHeaders(facility.token, facility.personSession),
+    })
+
+    expect(answer.results[0]?.outcome).toBe('applied')
+    expect(await lastNumber(facility)).toBeGreaterThan(cursor)
+    expect(pulled.status).toBe(200)
+    const { entities } = (await pulled.json()) as { entities: { id: string }[] }
+    expect(entities.map((e) => e.id)).toEqual([late.entityId])
   })
 })

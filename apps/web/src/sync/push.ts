@@ -22,6 +22,7 @@ import {
   type SyncClientOptions,
 } from './config'
 import { toWireChange } from './enroll'
+import { recordPushedIdentity } from './serverIdentity'
 import { shouldPushAttachmentChange } from './attachmentSync'
 
 const BATCH_SIZE = 50
@@ -142,7 +143,7 @@ async function applyPushResult(
   const resultById = new Map(response.results.map((r) => [r.changeId, r]))
   const ackSet = new Set(response.acked)
 
-  await db.transaction('rw', db.changeLog, async () => {
+  await db.transaction('rw', [db.changeLog, db.singletons], async () => {
     for (const entry of entries) {
       if (entry.seq == null) continue
       const result = resultById.get(entry.changeId)
@@ -173,6 +174,7 @@ async function applyPushResult(
       })
       report.errors++
     }
+    await recordPushedIdentity(db, response)
   })
 
   return report
