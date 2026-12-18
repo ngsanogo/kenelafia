@@ -5,11 +5,17 @@
  * role prefix. Screen ids only — never a patient id (history, autocomplete, screenshots).
  *
  * Doors: `/pro/compte`, `/pro/platform`. Shell screens: `/pro/home`, `/pro/settings`, …
+ *
+ * The person account has a second address, `/patient`, for patients: same document and same
+ * screen, without « pro » in what they read. Staff reach it from the clinical app at `/pro/compte`.
  */
 
 import { legacyBookingPath } from '@/booking/publicRoute'
 
 export const CLINICAL_BASE = '/pro'
+
+/** The person account as patients reach it, from the public pages. */
+const PATIENT_ACCOUNT_PATH = '/patient'
 
 const ACCOUNT_SEG = 'compte'
 const PLATFORM_SEG = 'platform'
@@ -37,6 +43,11 @@ export function accountHref(): string {
   return `${CLINICAL_BASE}/${ACCOUNT_SEG}`
 }
 
+/** The person account for a patient: linked from the public pages, the booking and messages. */
+export function patientAccountHref(): string {
+  return PATIENT_ACCOUNT_PATH
+}
+
 export function platformHref(): string {
   return `${CLINICAL_BASE}/${PLATFORM_SEG}`
 }
@@ -52,6 +63,7 @@ export function workspacePath(tab: string): string {
 }
 
 export function isAccountPath(pathname: string = window.location.pathname): boolean {
+  if ((pathname.replace(/\/+$/, '') || '/') === PATIENT_ACCOUNT_PATH) return true
   return parseProPath(pathname)?.door === 'compte'
 }
 
@@ -91,10 +103,11 @@ export function migrateLegacyProHash(
   const target = `${CLINICAL_BASE}/${seg}`
   const onClinical = pathname === CLINICAL_BASE || pathname.startsWith(`${CLINICAL_BASE}/`)
 
-  // Same document: drop the hash. Elsewhere (e.g. `/#/compte` on patient.html): leave for /pro/.
+  // Same document: drop the hash. Elsewhere (e.g. `/#/compte` on patient.html): leave for the
+  // account a patient reaches, or for /pro/.
   if (onClinical) {
     window.history.replaceState(window.history.state, '', target)
     return null
   }
-  return target
+  return seg === ACCOUNT_SEG ? PATIENT_ACCOUNT_PATH : target
 }

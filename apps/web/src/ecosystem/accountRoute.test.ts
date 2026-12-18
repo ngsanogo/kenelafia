@@ -12,6 +12,8 @@ describe('isAccountRoute', () => {
     expect(isAccountRoute()).toBe(true)
     window.history.replaceState(null, '', '/pro/compte/')
     expect(isAccountRoute()).toBe(true)
+    window.history.replaceState(null, '', '/patient')
+    expect(isAccountRoute()).toBe(true)
     window.history.replaceState(null, '', '/rdv/site-1')
     expect(isAccountRoute()).toBe(false)
     window.history.replaceState(null, '', '/pro/')
@@ -29,6 +31,13 @@ describe('leaving the account door', () => {
     window.history.replaceState(null, '', '/pro/compte')
     closeAccount()
     expect(window.location.pathname).toBe('/pro/')
+  })
+
+  it('enters a facility from /patient on the same page', () => {
+    window.history.replaceState(null, '', '/patient')
+    closeAccount()
+    expect(window.location.pathname).toBe('/pro/')
+    expect(isAccountRoute()).toBe(false)
   })
 
   it('returns to the public home when the person closes the door', () => {

@@ -17,7 +17,7 @@ whole repository: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | `patient/` | The patient pages — booking `/rdv/<siteId>`, a manage link `/r/<token>`, a facility's public page `/cabinet/<siteId>`, the directory `/annuaire`, the legal pack `/legal`…, the page for professionals `/professionnels`: their own entry (`patient.html`) and build (`vite.patient.config.ts`), with no local database and its own strings (`packages/i18n/src/patient/`) |
 | `legal/` | Shared addresses of the public legal pack (`/legal` …), used by the patient pages and the clinical footer |
 | `booking/` | The desk's side of online bookings: attaching one to a chart, and the page's address |
-| `ecosystem/` | Patient account `/pro/compte` |
+| `ecosystem/` | Person account: `/patient`, `/pro/compte` from the clinical app |
 | `api/` | HTTP clients of the server outside the sync engine: `/api/v1/facility/*` and the operator console `/api/v1/platform/*` |
 | `sms/` | Worklist recalls by text: the station names who is due; the server texts those who consent |
 | `clinical/` | Clinical catalogs and programme forms (signed content pack); medical-certificate templates and seal |

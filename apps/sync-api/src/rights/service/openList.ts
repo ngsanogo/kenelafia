@@ -73,7 +73,7 @@ export async function openStaffSubjectRequest(
 }
 
 /**
- * Person files from `/pro/compte`; refuse `ecosystem.not_linked` when the site has no link or
+ * Person files from `/patient`; refuse `ecosystem.not_linked` when the site has no link or
  * membership. A copy or an erasure is asked of the person's whole file: one request per record the
  * establishment linked to the account, since staff answer record by record. The request returned is
  * the first filed now, or the one already open.

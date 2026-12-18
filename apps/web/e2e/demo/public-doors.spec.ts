@@ -15,7 +15,7 @@ function demoEnv(name: string): string {
 }
 
 /**
- * The public doors — `/` (patient home), `/pro/compte`, `/rdv/<siteId>`,
+ * The public doors — `/` (patient home), `/patient`, `/rdv/<siteId>`,
  * `/cabinet/<siteId>`, `/annuaire`, `/pro/platform` — open on their own, before any facility
  * sign-in, as a fresh visitor sees them, and under the production Content-Security-Policy (the
  * fixture fails a spec on any violation).
@@ -54,7 +54,7 @@ test('/ is the patient home with search and the two doors, never the clinical sh
   // exact: the empty-cities CTA is « Créer mon compte », which otherwise matches « Mon compte ».
   await expect(page.getByRole('link', { name: patientFr.home.patient, exact: true })).toHaveAttribute(
     'href',
-    '/pro/compte',
+    '/patient',
   )
   await expect(
     page.getByRole('link', { name: patientFr.home.professional, exact: true }),
@@ -101,15 +101,24 @@ test('/pro/ opens the facility door (clinical app)', async ({ page }) => {
   })
 })
 
-test('/pro/compte opens the patient account sign-in, outside the clinical shell', async ({ page }) => {
-  await page.goto('/pro/compte')
-  await expect(page).toHaveURL(/\/pro\/compte\/?$/)
+test('/patient opens the patient account sign-in, outside the clinical shell', async ({ page }) => {
+  await page.goto('/patient')
+  await expect(page).toHaveURL(/\/patient$/)
   await expect(page.getByRole('heading', { name: fr.ecosystem.title })).toBeVisible()
   await expect(field(page, fr.ecosystem.login)).toBeVisible()
   await expect(field(page, fr.ecosystem.password)).toBeVisible()
   await expect(page).toHaveTitle(new RegExp(`^${escape(fr.ecosystem.title)}`))
   // The clinical shell is not behind it: no patient list.
   await expect(page.getByRole('button', { name: 'Patients', exact: true })).toHaveCount(0)
+})
+
+test('/compte leads to /patient, and staff still find the account at /pro/compte', async ({ page }) => {
+  await page.goto('/compte')
+  await expect(page).toHaveURL(/\/patient$/)
+  await expect(page.getByRole('heading', { name: fr.ecosystem.title })).toBeVisible()
+  await page.goto('/pro/compte')
+  await expect(page).toHaveURL(/\/pro\/compte\/?$/)
+  await expect(page.getByRole('heading', { name: fr.ecosystem.title })).toBeVisible()
 })
 
 test('a legacy /pro/#/compte bookmark becomes /pro/compte', async ({ page }) => {
@@ -198,8 +207,8 @@ test('Bamako home search finds the live demo cabinet with a bookable opening', a
   await expect(page.getByRole('link', { name: patientFr.profile.book }).first()).toBeVisible()
 })
 
-test('/pro/compte leaves for the public home, not the facility login', async ({ page }) => {
-  await page.goto('/pro/compte')
+test('/patient leaves for the public home, not the facility login', async ({ page }) => {
+  await page.goto('/patient')
   await expect(page.getByRole('heading', { name: fr.ecosystem.title })).toBeVisible()
   await page.getByRole('button', { name: fr.topBar.publicHome }).click()
   await expect(page).toHaveURL(/\/$/)
@@ -251,6 +260,6 @@ test('the manage page shares the public chrome', async ({ page }) => {
   ).toHaveAttribute('href', '/professionnels')
   await expect(page.getByRole('link', { name: patientFr.home.patient, exact: true })).toHaveAttribute(
     'href',
-    '/pro/compte',
+    '/patient',
   )
 })

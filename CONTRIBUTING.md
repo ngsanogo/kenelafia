@@ -68,7 +68,7 @@ app is at `http://demo.kenelafia.localhost/pro/` ("Professionnel" on the home). 
 `admin` or as `medecin`, `sagefemme`, `infirmier`, `secretaire`, `caissier`, all with the password
 `DemoClinic2024!`; `stagiaire` is a temporary account whose access ends five days after the demo is
 set up (Settings › Users shows the day, and she is told when she signs in —
-`apps/web/e2e/demo/access-end.spec.ts`). Patient account (`/pro/compte`): `aissata` / same password (Konaté’s chart and
+`apps/web/e2e/demo/access-end.spec.ts`). Patient account (`/patient`): `aissata` / same password (Konaté’s chart and
 appointments). `pnpm demo:clean` then `pnpm demo` starts over. The demo is the product: same UI as
 production, with exhaustive synthetic usage already seeded and one shared password. The
 directory lists the demo cabinet and a fictional showcase of facilities, every one bookable

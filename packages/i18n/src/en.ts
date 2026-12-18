@@ -2528,7 +2528,7 @@ export const helpCentre: Strings['helpCentre'] = {
           'By default you only see what was done in the organisation where you work. The rest stays where it was produced.',
         card: 'On the patient’s record, the “Sharing across organisations” card shows what they already opened for you, and lets you ask them to open another organisation.',
         answer:
-          'The patient answers on My account (`/pro/compte`): they tick what they open, for how long, and can withdraw access. Their colleagues do not see what they opened for you.',
+          'The patient answers on My account (`/patient`): they tick what they open, for how long, and can withdraw access. Their colleagues do not see what they opened for you.',
         open: 'The patient can also open an organisation for a doctor without waiting for a request, still from My account.',
       },
     },

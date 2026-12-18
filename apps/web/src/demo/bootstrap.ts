@@ -134,7 +134,7 @@ export async function bootstrapDemoFacility(facility: DemoFacilityDef): Promise<
     // What this browser created reaches the facility now, not at the first sign-in.
     if (serverBacked) {
       await syncWithFacility(rt, site.siteId)
-      // Person account `aissata` exists on the server; attach Konaté's chart so `/pro/compte` is full.
+      // Person account `aissata` exists on the server; attach Konaté's chart so `/patient` is full.
       const { ensureDemoPatientLink } = await import('./personAccount')
       await ensureDemoPatientLink(rt.repos, site.siteId)
     }

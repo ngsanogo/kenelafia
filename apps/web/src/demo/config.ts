@@ -97,7 +97,7 @@ export const DEMO_CREDENTIALS = {
 } as const
 
 /**
- * Patient person-account (`/pro/compte`) — same password as staff. The server provisions the `persons`
+ * Patient person-account (`/patient`) — same password as staff. The server provisions the `persons`
  * row; the workstation bootstrap links Konaté's chart after sync.
  */
 export const DEMO_PERSON_CREDENTIALS = {

@@ -30,7 +30,7 @@ function describeStatusError(err: unknown): string {
 }
 
 /**
- * Account-door MFA on `/pro/compte`. Same UX as the facility profile card; secret on `persons`,
+ * Account-door MFA on `/patient`. Same UX as the facility profile card; secret on `persons`,
  * challenge gates `/ecosystem/login`.
  */
 export function AccountMfaCard({ client }: { client: EcosystemClient }) {

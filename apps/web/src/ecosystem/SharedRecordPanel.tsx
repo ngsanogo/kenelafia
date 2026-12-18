@@ -7,7 +7,7 @@ import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { ChartFactList } from './ChartFactList'
 
 /**
- * Other establishments' facts granted to this clinician; otherwise ask (patient answers on `/pro/compte`).
+ * Other establishments' facts granted to this clinician; otherwise ask (patient answers on `/patient`).
  */
 export function SharedRecordPanel({
   load,

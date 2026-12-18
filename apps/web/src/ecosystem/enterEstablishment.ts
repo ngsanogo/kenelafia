@@ -1,5 +1,5 @@
 /**
- * Enter an establishment from `/pro/compte`: same server mint and local vault open as a facility
+ * Enter an establishment from `/patient`: same server mint and local vault open as a facility
  * login (`completeRemoteLogin`, MFA via `/facility/mfa/complete`).
  *
  * A NEW vault is sealed with the account password. An existing vault sealed with another

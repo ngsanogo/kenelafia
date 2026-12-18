@@ -58,10 +58,10 @@ describe('patientPageOf', () => {
 })
 
 describe('public doors', () => {
-  it('names the clinical app and the account under /pro', () => {
+  it('names the clinical app under /pro, and the account a patient reads as /patient', () => {
     expect(CLINICAL_APP_PATH).toBe('/pro')
     expect(clinicalAppHref()).toBe('/pro/')
-    expect(accountPath()).toBe('/pro/compte')
+    expect(accountPath()).toBe('/patient')
   })
 
   it('builds a shareable directory address from a search', () => {

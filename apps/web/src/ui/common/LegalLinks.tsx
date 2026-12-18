@@ -8,7 +8,7 @@ const LABEL: Record<LegalDoc, () => string> = {
   cgu: () => S.privacy.legalTerms,
 }
 
-/** Links to the public legal pack on the patient bundle — used from clinical doors and `/pro/compte`. */
+/** Links to the public legal pack on the patient bundle — used from clinical doors and the account. */
 export function LegalLinks({ className = '' }: { className?: string }) {
   return (
     <nav aria-label={S.privacy.legalNav} className={className}>

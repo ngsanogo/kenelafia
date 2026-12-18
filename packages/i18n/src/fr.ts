@@ -2605,7 +2605,7 @@ export const fr = {
             'Par défaut, vous ne voyez que ce qui a été fait dans l’établissement où vous travaillez. Le reste reste dans l’établissement qui l’a produit.',
           card: 'Sur le dossier du patient, la carte « Partage entre établissements » montre ce qu’il vous a déjà ouvert, et vous permet de lui demander d’ouvrir un autre établissement.',
           answer:
-            'Le patient répond sur Mon compte (`/pro/compte`) : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Ses collègues ne voient pas ce qu’il vous a ouvert.',
+            'Le patient répond sur Mon compte (`/patient`) : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Ses collègues ne voient pas ce qu’il vous a ouvert.',
           open: 'Le patient peut aussi ouvrir un établissement à un médecin sans attendre une demande, toujours depuis Mon compte.',
         },
       },

@@ -188,7 +188,7 @@ export async function insertOrFindOpen(
     )
     const existing = rows[0]?.request_id
     if (existing) {
-      // Link the account on an existing staff-opened request so it appears on `/pro/compte`.
+      // Link the account on an existing staff-opened request so it appears on `/patient`.
       if (input.ecosystemAccountId && input.patientId) {
         await client.query(
           `UPDATE subject_requests SET ecosystem_account_id = $3

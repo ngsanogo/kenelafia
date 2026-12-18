@@ -21,7 +21,7 @@ import './patient.css'
 // Same appearance storage as the clinical app.
 watchThemePreference()
 
-// Legacy `#/rdv/…` → booking path; `#/compte` / `#/home` → `/pro/…`. `/compte` path → account door.
+// Legacy `#/rdv/…` → booking path; `#/home` → `/pro/…`; `#/compte` and `/compte` → `/patient`.
 const leave =
   migrateLegacyProHash() ??
   (patientPageOf(window.location.pathname) === 'account' ? accountPath() : null)

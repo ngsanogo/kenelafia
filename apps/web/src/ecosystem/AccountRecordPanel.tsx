@@ -12,7 +12,7 @@ import { formatRecordedDate, formatTime } from '@/ui/agenda/agendaFormat'
 import { ChartFactList } from './ChartFactList'
 import type { EcosystemClient } from './ecosystemClient'
 
-/** Chart view on `/pro/compte`: facts, grants, shared reads, unlink. */
+/** Chart view on `/patient`: facts, grants, shared reads, unlink. */
 export function AccountRecordPanel({
   chart,
   busy,

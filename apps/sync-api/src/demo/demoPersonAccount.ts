@@ -1,5 +1,5 @@
 /**
- * Demo patient person account for `/pro/compte` in `pnpm demo`. Direct `hashPassword` INSERT (not
+ * Demo patient person account for `/patient` in `pnpm demo`. Direct `hashPassword` INSERT (not
  * `registerPerson` / HIBP); chart link comes later once the Patient UUID exists after sync.
  * Only while `demoSecretsAccepted`.
  */

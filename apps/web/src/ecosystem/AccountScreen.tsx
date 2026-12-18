@@ -28,8 +28,9 @@ function enterByDefault(intent: EntryIntent): void {
 }
 
 /**
- * Person account on `/pro/compte`: appointments, people, record, grants; staff also see memberships
- * to enter from here. Record replaces the account view (answered where the person is looking).
+ * Person account on `/patient` (staff: `/pro/compte`): appointments, people, record, grants; staff
+ * also see memberships to enter from here. Record replaces the account view (answered where the
+ * person is looking).
  */
 export function AccountScreen({
   client,

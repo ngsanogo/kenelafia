@@ -242,7 +242,7 @@ test('a parent keeps their child in their account, books for them, and finds the
   expect(registered.ok(), await registered.text()).toBe(true)
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/pro/compte')
+  await page.goto('/patient')
   await page.getByLabel(fr.ecosystem.login).fill(login)
   // Field name also reads its required mark; the eye button's starts otherwise.
   await page.getByRole('textbox', { name: new RegExp(`^${fr.ecosystem.password}`) }).fill(password)
@@ -270,7 +270,7 @@ test('a parent keeps their child in their account, books for them, and finds the
   await page.getByRole('button', { name: P.confirm }).click()
   await expect(page.getByRole('heading', { name: P.doneTitle })).toBeVisible()
 
-  await page.goto('/pro/compte')
+  await page.goto('/patient')
   await expect(
     page.getByText(fr.ecosystem.appointmentFor.replace('{name}', `Fanta ${family}`)),
   ).toBeVisible()
