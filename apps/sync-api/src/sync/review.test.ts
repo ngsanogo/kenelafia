@@ -6,6 +6,7 @@ import { ensurePlatformOperator } from '../platform/bootstrap.js'
 import { SERVER_ENC_MARKER } from '../crypto/payloadCrypto.js'
 import { requireDatabase, assertReady } from '../test/support.js'
 import { mintPersonSession, PERSON_SESSION_HEADER } from '../auth/personSession.js'
+import { parkedBeforeDeferral } from '../test/parkedEarlier.js'
 import { seedFacilityAccount } from './testHelpers.js'
 import { randomUUID } from 'node:crypto'
 import type { EntityKind, PushChangesRequest, WireChange } from '@kenelafia/api-contract'
@@ -71,6 +72,11 @@ describe('sync review queue — requeue', () => {
       body: JSON.stringify({ siteId, deviceId, changes } satisfies PushChangesRequest),
     })
     return (await res.json()) as { acked: string[]; results: { outcome: string; reason?: string }[] }
+  }
+
+  /** The edit waits in the queue, as a server before ADR 0020 left it. */
+  async function parkedEarlier(edit: WireChange): Promise<void> {
+    await parkedBeforeDeferral(pool, siteId, deviceId, edit)
   }
 
   async function requeue(changeId: string) {
@@ -154,13 +160,56 @@ describe('sync review queue — requeue', () => {
     await pool.end()
   })
 
+  it('defers an edit of a record it does not hold: nothing parked, nothing recorded', async () => {
+    assertReady(token, 'token')
+    const patientId = '00000000-0000-4000-8000-0000000000a6'
+    const edit = change({
+      changeId: '00000000-0000-4000-8000-0000000000a7',
+      entityType: 'Patient',
+      entityId: patientId,
+      op: 'update',
+      version: 2,
+      baseVersion: 1,
+      hlc: hlcAt(20),
+      patch: { familyName: 'CORRECTED' },
+    })
+
+    const early = await push(edit)
+
+    expect(early.results).toEqual([
+      { changeId: edit.changeId, outcome: 'deferred', reason: 'update_without_base' },
+    ])
+    expect(early.acked).toEqual([])
+    const parked = await pool.query('SELECT 1 FROM sync_review WHERE change_id = $1', [edit.changeId])
+    const received = await pool.query('SELECT 1 FROM sync_received WHERE change_id = $1', [
+      edit.changeId,
+    ])
+    expect(parked.rowCount).toBe(0)
+    expect(received.rowCount).toBe(0)
+
+    // The record arrives; the workstation sends the edit again, and it applies.
+    await push(
+      change({
+        changeId: '00000000-0000-4000-8000-0000000000a8',
+        entityType: 'Patient',
+        entityId: patientId,
+        hlc: hlcAt(10),
+        patch: { familyName: 'ORIGINAL' },
+      }),
+    )
+    const late = await push(edit)
+
+    expect(late.results[0]?.outcome).toBe('applied')
+    expect(late.acked).toEqual([edit.changeId])
+    expect((await readEntity('Patient', patientId))?.familyName).toBe('CORRECTED')
+  })
+
   it('requeue applies a change once its missing base has arrived', async () => {
     assertReady(token, 'token')
     const patientId = '00000000-0000-4000-8000-0000000000a1'
     const updateId = '00000000-0000-4000-8000-0000000000a2'
 
-    // The update races ahead of the create → parked.
-    const first = await push(
+    await parkedEarlier(
       change({
         changeId: updateId,
         entityType: 'Patient',
@@ -172,8 +221,6 @@ describe('sync review queue — requeue', () => {
         patch: { familyName: 'CORRECTED' },
       }),
     )
-    expect(first.results[0]?.outcome).toBe('review')
-    expect(first.results[0]?.reason).toBe('update_without_base')
 
     // The create finally lands.
     await push(
@@ -210,7 +257,7 @@ describe('sync review queue — requeue', () => {
     assertReady(token, 'token')
     const patientId = '00000000-0000-4000-8000-000000000ab1'
     const updateId = '00000000-0000-4000-8000-000000000ab2'
-    const parked = await push(
+    await parkedEarlier(
       change({
         changeId: updateId,
         entityType: 'Patient',
@@ -222,7 +269,6 @@ describe('sync review queue — requeue', () => {
         patch: { familyName: 'CORRECTED' },
       }),
     )
-    expect(parked.results[0]?.reason).toBe('update_without_base')
     await push(
       change({
         changeId: '00000000-0000-4000-8000-000000000ab3',
@@ -264,7 +310,7 @@ describe('sync review queue — requeue', () => {
       hlc: hlcAt(20),
       patch: { familyName: 'FIXED' },
     })
-    await push(update)
+    await parkedEarlier(update)
     await push(
       change({
         changeId: '00000000-0000-4000-8000-0000000000b3',
@@ -289,7 +335,7 @@ describe('sync review queue — requeue', () => {
     const patientId = '00000000-0000-4000-8000-0000000000c1'
     const updateId = '00000000-0000-4000-8000-0000000000c2'
 
-    await push(
+    await parkedEarlier(
       change({
         changeId: updateId,
         entityType: 'Patient',
@@ -425,8 +471,8 @@ describe('sync review queue — requeue', () => {
     const encId = '00000000-0000-4000-8000-0000000000cb'
     const updId = '00000000-0000-4000-8000-0000000000cc'
 
-    // Clinical update racing ahead of its create → parked as a retryable ordering race.
-    const first = await push(
+    // Clinical update that raced ahead of its create, parked as a retryable ordering race.
+    await parkedEarlier(
       change({
         changeId: updId,
         entityType: 'Observation',
@@ -440,7 +486,6 @@ describe('sync review queue — requeue', () => {
         patch: { note: 'REWRITE' },
       }),
     )
-    expect(first.results[0]?.reason).toBe('update_without_base')
 
     await push(
       change({
@@ -475,18 +520,18 @@ describe('sync review queue — requeue', () => {
     const patientId = '00000000-0000-4000-8000-0000000000f1'
     const updateId = '00000000-0000-4000-8000-0000000000f2'
 
-    await push(
+    // Parked by the push itself: its author is not known to the server, nor ever made known here.
+    const parked = await push(
       change({
         changeId: updateId,
         entityType: 'Patient',
         entityId: patientId,
-        op: 'update',
-        version: 2,
-        baseVersion: 1,
+        authorId: '00000000-0000-4000-8000-0000000000e3',
         hlc: hlcAt(20),
         patch: { familyName: 'SECRET-NAME' },
       }),
     )
+    expect(parked.results[0]?.reason).toBe('unknown_author')
 
     const { rows } = await pool.query<{ payload: Record<string, unknown> }>(
       'SELECT payload FROM sync_review WHERE change_id = $1',
@@ -501,6 +546,6 @@ describe('sync review queue — requeue', () => {
       [updateId],
     )
     expect(meta.rows[0]?.entity_type).toBe('Patient')
-    expect(meta.rows[0]?.op).toBe('update')
+    expect(meta.rows[0]?.op).toBe('create')
   })
 })

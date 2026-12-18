@@ -123,11 +123,12 @@ docker compose … run --rm --entrypoint node sync-api dist/sites/erasureLedgerR
 docker compose … up -d
 ```
 
-After step 5 every workstation stops its sync and says the server went back in time. On
-each one, a person who may administer sync presses the banner's button that sends the workstation's
-data to the restored server: the workstation sends back every change it still holds — the server
-ignores those it already has — and pulls everything again. Do not wipe a workstation after a restore: it may hold the
-only copy of what the backup lacks. A workstation keeps an accepted change for
+After step 5 a workstation whose work the backup lacks stops its sync and says the server went back
+in time, even when colleagues have synced since (ADR 0020). On each one, a person who may administer
+sync presses the banner's button that sends the workstation's data to the restored server: the
+workstation sends back every change it still holds — the server ignores those it already has — and
+pulls everything again. The other workstations carry on and receive what is sent back. Do not wipe
+a workstation after a restore: it may hold the only copy of what the backup lacks. A workstation keeps an accepted change for
 `CHANGELOG_ACK_RETENTION_DAYS` (`apps/web/src/sync/constants.ts`), so a change the server accepted
 longer ago than that before the restore point is lost with the backup.
 

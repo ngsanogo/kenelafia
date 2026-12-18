@@ -206,13 +206,26 @@ export type SkipReason = 'hlc_stale' | 'already_absent'
 /** Every reason `applyChange` can attach to a non-applied outcome. */
 export type ApplyReason = SkipReason | ReviewReason
 
+/**
+ * What a push answers for one change: a verdict the server recorded, or `deferred` — nothing
+ * recorded. A deferred change updates a record the server does not hold yet: after a restore, a
+ * colleague's creation can come back after an edit of it (ADR 0020). The workstation keeps it and
+ * sends it again later. A workstation that predates `deferred` does the same with any outcome it
+ * does not know.
+ */
+export type PushOutcome = ApplyOutcome | 'deferred'
+
 export interface ChangeResult {
   changeId: string
-  outcome: ApplyOutcome
+  outcome: PushOutcome
   reason?: ApplyReason
 }
 
-export interface PushChangesResponse {
+/**
+ * The identity fields answer for the facility and the pushing workstation once this batch is in
+ * (ADR 0020). Absent from a server that predates them.
+ */
+export interface PushChangesResponse extends Partial<ServerIdentity> {
   acked: string[]
   results: ChangeResult[]
   serverTime: string

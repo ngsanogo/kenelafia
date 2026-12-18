@@ -178,6 +178,54 @@ describe('pushPendingChanges — mid-flight failure matrix', () => {
     expect((await selectPendingChanges(db)).length).toBe(0)
   })
 
+  it('keeps a deferred change to send again: the server holds no record for it to change yet', async () => {
+    const kp = await sessionKey()
+    const { seq, changeId } = await seedPendingPatient(kp)
+    const response: PushChangesResponse = {
+      acked: [],
+      results: [{ changeId, outcome: 'deferred', reason: 'update_without_base' }],
+      serverTime: nowIso(),
+    }
+    const fetchFn = vi.fn(() => Promise.resolve(jsonResponse(response)))
+
+    await pushPendingChanges(db, ctx.siteId, ctx.deviceId, pushOpts(kp, fetchFn))
+
+    const entry = await db.changeLog.get(seq)
+    expect(entry?.syncState).toBe('error')
+    expect(entry?.errorHash).toBe('update_without_base')
+    expect(entry?.nextAttemptAt).toBeTruthy()
+  })
+
+  it('records the counts a push answered, with the acknowledgement of its changes', async () => {
+    const kp = await sessionKey()
+    const { seq, changeId } = await seedPendingPatient(kp)
+    await db.singletons.put({
+      key: SINGLETON.syncServerIdentity,
+      siteEpoch: 'epoch-1',
+      maxAcceptedChanges: 40,
+      maxDeviceAcceptedChanges: 6,
+      verdict: 'ok',
+    })
+    const response: PushChangesResponse = {
+      acked: [changeId],
+      results: [{ changeId, outcome: 'applied' }],
+      serverTime: nowIso(),
+      siteEpoch: 'epoch-1',
+      acceptedChanges: 41,
+      deviceAcceptedChanges: 7,
+    }
+    const fetchFn = vi.fn(() => Promise.resolve(jsonResponse(response)))
+
+    await pushPendingChanges(db, ctx.siteId, ctx.deviceId, pushOpts(kp, fetchFn))
+
+    expect(await stateOf(seq)).toBe('acked')
+    expect(await db.singletons.get(SINGLETON.syncServerIdentity)).toMatchObject({
+      maxAcceptedChanges: 41,
+      maxDeviceAcceptedChanges: 7,
+      verdict: 'ok',
+    })
+  })
+
   it('moves a change to review (terminal, no backoff) when the server returns a review outcome', async () => {
     const kp = await sessionKey()
     const { seq, changeId } = await seedPendingPatient(kp)

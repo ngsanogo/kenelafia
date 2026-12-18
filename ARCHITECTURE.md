@@ -169,12 +169,21 @@ counter. The access log goes one way, `POST /sync/audit`.
 **Pull order** (ADR 0006): each change the server accepts takes the facility's next number
 (`change_seq`), under a lock that also makes the facility's pushes run one at a time. A workstation
 asks for what comes after the last number it received, so a change sent late still reaches it. The
-clock decides which edit wins, never who receives it.
+clock decides which edit wins, never who receives it. A number is at least the server's clock in
+milliseconds, so a server restored from a backup never gives one twice (ADR 0020).
+
+**A restored server** (ADR 0020): the server counts the changes it accepted, for the facility and for
+each workstation, and every push answers both counts. A workstation records them with the
+acknowledgement; a count below its mark means the server lost what it had sent. It stops, and stays
+stopped until a person sends its changes back from the banner. What the server merged then wins
+over the local copy of any record with no change left to send.
 
 **Merge** (`packages/api-contract/src/merge.ts`, the same code on both sides): last writer wins per
 field by `fieldMeta[field].hlc`. A field the stored record carries without a clock of its own is
 compared with the record's clock; one it has never carried takes the first value that arrives, however
-late. An in-place change to an append-only kind goes to review. Push is idempotent by `changeId`.
+late. An in-place change to an append-only kind goes to review. An edit of a record the server does
+not hold yet is `deferred`: nothing is recorded, and the workstation sends it again later. Push is
+idempotent by `changeId`.
 
 **Review queue.** The server never drops a change it rejects: it sets it aside in `sync_review`.
 The queue is shared per facility (the person who arbitrates is often on another workstation, so the

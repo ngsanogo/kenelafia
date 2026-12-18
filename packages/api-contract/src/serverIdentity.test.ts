@@ -123,3 +123,49 @@ describe('adoptServerIdentity', () => {
     expect(adoptServerIdentity({ acceptedChanges: 5 })).toBeNull()
   })
 })
+
+describe("the workstation's own count (ADR 0020)", () => {
+  const mine = (own: number) => remembered({ maxDeviceAcceptedChanges: own })
+
+  it('reports a rollback when this workstation lost changes, though the facility count is back up', () => {
+    // A colleague pushed the facility's count back above the mark after the restore.
+    const observed = { siteEpoch: EPOCH_A, acceptedChanges: 120, deviceAcceptedChanges: 7 }
+
+    expect(compareServerIdentity(remembered(), observed)).toBe('ok')
+    expect(compareServerIdentity(mine(9), observed)).toBe('rollback')
+  })
+
+  it('accepts its own count standing still or moving forward', () => {
+    const at = (own: number) => ({
+      siteEpoch: EPOCH_A,
+      acceptedChanges: 100,
+      deviceAcceptedChanges: own,
+    })
+
+    expect(compareServerIdentity(mine(9), at(9))).toBe('ok')
+    expect(compareServerIdentity(mine(9), at(12))).toBe('ok')
+  })
+
+  it('reads the facility count alone from a server that does not report the own one', () => {
+    expect(compareServerIdentity(mine(9), { siteEpoch: EPOCH_A, acceptedChanges: 100 })).toBe('ok')
+    expect(compareServerIdentity(mine(9), { siteEpoch: EPOCH_A, acceptedChanges: 99 })).toBe('rollback')
+  })
+
+  it('adopts the own count the first time a server reports it, then keeps its high-water mark', () => {
+    const first = rememberServerIdentity(remembered(), {
+      siteEpoch: EPOCH_A,
+      acceptedChanges: 100,
+      deviceAcceptedChanges: 4,
+    })
+    const later = rememberServerIdentity(first, { siteEpoch: EPOCH_A, acceptedChanges: 110 })
+
+    expect(first).toEqual(mine(4))
+    expect(later).toEqual({ ...mine(4), maxAcceptedChanges: 110 })
+  })
+
+  it('takes the own count with the rest when adopting', () => {
+    expect(
+      adoptServerIdentity({ siteEpoch: EPOCH_B, acceptedChanges: 3, deviceAcceptedChanges: 1 }),
+    ).toEqual({ siteEpoch: EPOCH_B, maxAcceptedChanges: 3, maxDeviceAcceptedChanges: 1 })
+  })
+})

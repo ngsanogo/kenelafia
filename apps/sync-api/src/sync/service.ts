@@ -355,10 +355,11 @@ export async function getSyncStatus(
       reviewCount = Number(review.rows[0]?.count ?? 0)
     }
     // `devices` carries no RLS: the site predicate is what keeps this read on the tenant's own row.
-    const lastSync = await client.query<{ last_sync_at: Date | null }>(
-      'SELECT last_sync_at FROM devices WHERE id = $1 AND site_id = $2',
+    const device = await client.query<{ last_sync_at: Date | null; accepted_changes: string }>(
+      'SELECT last_sync_at, accepted_changes FROM devices WHERE id = $1 AND site_id = $2',
       [deviceId, siteId],
     )
+    const own = device.rows[0]?.accepted_changes
 
     // Instance identity — read inside the tenant transaction, so it reflects the same
     // snapshot as the device row rather than a value another batch has already moved.
@@ -368,9 +369,10 @@ export async function getSyncStatus(
       siteId,
       entityCounts,
       reviewCount,
-      lastSyncAt: lastSync.rows[0]?.last_sync_at?.toISOString() ?? null,
+      lastSyncAt: device.rows[0]?.last_sync_at?.toISOString() ?? null,
       serverTime: new Date().toISOString(),
       ...identity,
+      ...(own === undefined ? {} : { deviceAcceptedChanges: Number(own) }),
     } satisfies SyncStatusResponse
   })
 }

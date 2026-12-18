@@ -61,6 +61,10 @@ subject (AGENTS.md, CONTRIBUTING.md, docs/testing.md) and leaves this file. Keep
   the pull: when a later kind failed, the next edit of that record carried an older stamp than the
   value it replaced, and the server kept that value without a word. Only a simulation of several
   workstations under random cuts found it (`sync/syncSimulation.test.ts`).
+- A restore is seen only by a count the workstation reads with the acknowledgement of its own
+  changes. Read before the push, or for the whole facility, it missed the last pushes, and a
+  colleague's pushes brought it back up. A restored server also gave change numbers twice. Only a
+  simulation that restores the server found them (ADR 0020).
 - What is written in the background may not be there yet when something else reads it. A push could
   read a creation's journal before its seal and send the record without its fields. A test that
   failed only on a busy computer showed it: hold the write at that point to prove such a cause.

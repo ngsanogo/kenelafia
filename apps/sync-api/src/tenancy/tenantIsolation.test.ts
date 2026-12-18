@@ -49,8 +49,9 @@ const RLS_ALLOWLIST: Record<string, string> = {
  */
 const NON_RLS_COLUMN_GRANTS: Record<string, { select: readonly string[]; update: readonly string[] }> = {
   devices: {
-    select: ['id', 'label', 'last_sync_at', 'site_id'],
-    update: ['last_sync_at'],
+    // `accepted_changes` (ADR 0020): bumped by a push under `WHERE id AND site_id`, as `last_sync_at`.
+    select: ['accepted_changes', 'id', 'label', 'last_sync_at', 'site_id'],
+    update: ['accepted_changes', 'last_sync_at'],
   },
 }
 
