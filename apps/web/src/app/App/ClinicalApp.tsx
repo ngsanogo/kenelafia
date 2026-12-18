@@ -10,7 +10,6 @@ import { GlobalRuntimeErrorBanner } from '@/ui/shell/GlobalRuntimeErrorBanner'
 import { LockOverlay } from '@/ui/shell/LockOverlay'
 import { InactivityWarningBanner } from '@/ui/shell/InactivityWarningBanner'
 import { PwaUpdater } from '@/app/PwaUpdater'
-import { InstallBanner } from '@/ui/shell/InstallBanner'
 import type { EcosystemClient } from '@/ecosystem/ecosystemClient'
 import { takePendingEntry, type EntryIntent } from '@/ecosystem/entryIntent'
 import { S } from '@/i18n'
@@ -128,11 +127,6 @@ function ClinicalApp({ ecosystemClient }: { ecosystemClient: EcosystemClient }) 
           fallback={<ChromeErrorFallback message={S.errors.generic} />}
         >
           <DbLifecycleNotice kind={clinicalSession.dbNotice} />
-        </ErrorBoundary>
-      ) : null}
-      {boot.runtime ? (
-        <ErrorBoundary resetKey={boot.runtime.device.deviceId} fallback={<ChromeErrorFallback />}>
-          <InstallBanner storage={boot.storage} />
         </ErrorBoundary>
       ) : null}
       <ErrorBoundary fallback={<ChromeErrorFallback />}>

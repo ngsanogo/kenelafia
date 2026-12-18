@@ -217,7 +217,6 @@ function ProgrammePathway({
             <th className={TH_CLASS}>{S.pathway.colWorkflow}</th>
             <th className={TH_CLASS}>{S.pathway.colState}</th>
             <th className={TH_CLASS}>{S.pathway.colSince}</th>
-            <th className={TH_CLASS}>{S.pathway.colOrigin}</th>
             {canWrite && !closed ? (
               <th className={TH_CLASS}>
                 <span className="sr-only">{S.common.columnActions}</span>
@@ -232,16 +231,16 @@ function ProgrammePathway({
               <td className={TD_CLASS}>
                 <span className="font-medium text-ink">{stateDef?.frLabel ?? state.stateCode}</span>
                 {state.terminal && <span className="text-muted"> ({S.pathway.terminal})</span>}
+                {bySystem ? (
+                  <div className="mt-1 text-sm">
+                    <StatusMark icon={Sparkles} tone="muted">
+                      {S.pathway.bySystem}
+                    </StatusMark>
+                  </div>
+                ) : null}
               </td>
               <td className={`${TD_CLASS} whitespace-nowrap tabular-nums text-muted`}>
                 {formatRecordedDate(state.since)}
-              </td>
-              <td className={TD_CLASS}>
-                {bySystem ? (
-                  <StatusMark icon={Sparkles} tone="muted">
-                    {S.pathway.bySystem}
-                  </StatusMark>
-                ) : null}
               </td>
               {canWrite && !closed ? (
                 <td className={`${TD_CLASS} text-right`}>

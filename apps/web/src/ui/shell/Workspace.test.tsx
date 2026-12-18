@@ -116,6 +116,26 @@ describe('Workspace — modular shell (step 1.1)', () => {
     expect(screen.queryByRole('button', { name: /Recherche/ })).not.toBeInTheDocument()
   })
 
+  it('asks to install the app in a line above the screen, never over it, and remembers “Later”', async () => {
+    const { rt, site, session } = await setup()
+    const storage = { supported: true, persisted: false }
+    const view = render(
+      <Workspace rt={rt} site={site} session={session} storage={storage} onLogout={() => {}} />,
+    )
+    expect(await findHome()).toBeInTheDocument()
+    const main = screen.getByRole('main')
+    const note = within(main).getByText(S.install.body)
+    expect(note.closest('.fixed')).toBeNull()
+
+    fireEvent.click(within(main).getByRole('button', { name: S.install.later }))
+    expect(screen.queryByText(S.install.body)).toBeNull()
+    view.unmount()
+    render(<Workspace rt={rt} site={site} session={session} storage={storage} onLogout={() => {}} />)
+    expect(await findHome()).toBeInTheDocument()
+    expect(screen.queryByText(S.install.body)).toBeNull()
+    localStorage.removeItem('kenelafia:install-dismissed')
+  })
+
   it('Settings hosts workstation IT chrome (foundations, backup, durability)', async () => {
     const { rt, site, session } = await setup()
     render(<Workspace rt={rt} site={site} session={session} storage={null} onLogout={() => {}} />)

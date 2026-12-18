@@ -128,6 +128,19 @@ describe('ChartOverview — problems, treatments, last visit', () => {
     expect(within(list).queryByText(/Paracétamol/)).toBeNull()
   })
 
+  it('names a medication renewed while it runs once, with how many prescriptions carry it', async () => {
+    const { rt, session, patient } = await setup()
+    const amoxicillin = { label: 'Amoxicilline gélule 500 mg', dosage: '1 gél x3 pendant 7 jours' }
+    for (let i = 0; i < 3; i++) {
+      await prescribe(rt.db, rt.repos, { patientId: patient.id, lines: [amoxicillin] }, session.ctx)
+    }
+    render(<ChartOverview rt={rt} session={session} patient={patient} />)
+
+    const list = await screen.findByRole('list', { name: S.summary.treatmentsTitle })
+    expect(within(list).getAllByText(amoxicillin.label)).toHaveLength(1)
+    expect(within(list).getByText(/^sur 3 ordonnances en cours/)).toBeInTheDocument()
+  })
+
   it('names the last finished visit: date, type, clinician, motive, conclusion and plan', async () => {
     const { rt, session, patient } = await setup()
     await finishedVisit(rt, session, patient, '2026-09-01', { 'motif-consultation': 'Ancienne visite' })

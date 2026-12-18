@@ -33,12 +33,14 @@ export function SyncStatusBadge({
   const persisted = storage?.persisted ?? false
   const { label, tone, Icon } = resolveSyncLabel(sync)
   const shortLabel = shortSyncLabel(sync, label)
+  const sentence = syncChipAriaLabel(sync, label, shortLabel)
 
   return (
     <div className="flex items-center gap-3 text-sm">
       <span
         role="status"
-        aria-label={syncChipAriaLabel(sync, label, shortLabel)}
+        aria-label={sentence}
+        title={sentence}
         className={`inline-flex items-center gap-1 whitespace-nowrap ${TONE_TEXT[tone]}`}
       >
         {sync.phase === 'syncing' ? (
@@ -47,9 +49,7 @@ export function SyncStatusBadge({
           <Icon size={16} aria-hidden />
         )}
         <span className="hidden sm:inline lg:hidden 2xl:inline">{shortLabel}</span>
-        {sync.enrolled && sync.pendingCount > 0 && sync.phase !== 'syncing' ? (
-          <span className="tabular-nums">({sync.pendingCount})</span>
-        ) : null}
+        {pendingShown(sync) ? <span className="tabular-nums">({sync.pendingCount})</span> : null}
         {sync.lastSuccessAt ? (
           <span className="text-muted tabular-nums">{formatTime(sync.lastSuccessAt)}</span>
         ) : null}
@@ -66,6 +66,16 @@ export function SyncStatusBadge({
       ) : null}
     </div>
   )
+}
+
+/**
+ * The count of changes still to send, beside the icon only when they are held back: offline, the
+ * server out of reach, or a send that failed. Connected, they leave on their own, and a number
+ * that rises and falls with each save tells the clinician nothing.
+ */
+export function pendingShown(sync: SyncEngineSnapshot): boolean {
+  if (!sync.enrolled || sync.pendingCount === 0 || sync.phase === 'syncing') return false
+  return !sync.live || sync.lastError != null
 }
 
 export function shortSyncLabel(sync: SyncEngineSnapshot, full: string): string {
@@ -127,7 +137,8 @@ export function resolveSyncLabel(sync: SyncEngineSnapshot): {
     return { label: S.syncStatus.liveSynced, tone: 'primary', Icon: Cloud }
   }
   if (sync.live && sync.pendingCount > 0) {
-    return { label: S.syncStatus.livePending, tone: 'warn', Icon: Cloud }
+    // Connected, a save waits only for the next send: the ordinary course, not a warning.
+    return { label: S.syncStatus.livePending, tone: 'default', Icon: Cloud }
   }
   return { label: S.syncStatus.checking, tone: 'default', Icon: Cloud }
 }

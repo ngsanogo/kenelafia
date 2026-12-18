@@ -716,6 +716,39 @@ describe('clinical screens — main path (#74)', () => {
     }
   })
 
+  it('says once, in a build without checks, that nothing is checked, and nothing to the contrary', async () => {
+    vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'true')
+    listActivePrescriptions.mockResolvedValue([])
+    listActivePatientAllergies.mockRejectedValue(new Error('IndexedDB read failed'))
+    patientsById[keita.id] = { ...keita, allergiesSummary: 'Pénicilline (choc)' }
+    try {
+      render(
+        <PrescriptionScreen
+          {...screenProps}
+          intent={{ kind: 'new-prescription', patientId: keita.id }}
+        />,
+      )
+      expect(await screen.findByText(S.prescription.allergiesUnread)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /^\+ Paracétamol comprimé 500 mg$/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^\+ Ibuprofène/ }))
+      for (const dosage of screen.getAllByLabelText(S.prescription.dosage)) {
+        fireEvent.change(dosage, { target: { value: '1 cp x3' } })
+      }
+      expect(screen.getAllByText(S.prescription.safetyDisabledTitle)).toHaveLength(1)
+      for (const contrary of [
+        S.prescription.safetyScopeTitle,
+        S.prescription.safetyReadAllergiesFailed,
+        S.prescription.safetyInteractionSilence,
+        fmt(S.prescription.safetyFreeTextAllergy, { allergy: 'Pénicilline (choc)' }),
+      ]) {
+        expect(screen.queryByText(contrary)).toBeNull()
+      }
+    } finally {
+      patientsById[keita.id] = keita
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('holds issuing while the allergy read has failed, and releases it after a successful retry', async () => {
     listActivePrescriptions.mockResolvedValue([])
     listActivePatientAllergies.mockRejectedValue(new Error('IndexedDB read failed'))
@@ -763,12 +796,12 @@ describe('clinical screens — main path (#74)', () => {
     expect(screen.queryByText(S.prescription.sealIntact)).toBeNull()
   })
 
-  it('shows the safety scope on the board and marks a revision on the active list', async () => {
+  it('marks a revision on the active list, and leaves what is checked to the form', async () => {
     const revision = { ...(await sealedRxFor(keita.id)), supersedes: 'rx-previous' }
     listActivePrescriptions.mockResolvedValue([revision])
     render(<PrescriptionScreen {...screenProps} />)
-    expect(await screen.findByText(S.prescription.safetyScopeTitle)).toBeInTheDocument()
     expect(await screen.findByText(S.prescription.revisionBadge)).toBeInTheDocument()
+    expect(screen.queryByText(S.prescription.safetyScopeTitle)).toBeNull()
   })
 
   it('ImagingScreen marks an exam acquired, then signs the report', async () => {

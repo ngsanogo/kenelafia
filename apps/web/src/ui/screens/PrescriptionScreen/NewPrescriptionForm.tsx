@@ -165,6 +165,19 @@ export function NewPrescriptionForm({
     [allergyRead, weightRead, pregnancyRead, activeTreatmentsRead].some(
       (r) => r.data === null && r.loadError === null,
     )
+  // With no check in this build, a read that failed matters only for what the page then cannot
+  // show: the allergies of the band. A message about a check that never runs would contradict it.
+  const safetyOff = clinicalSafetyDisabled()
+  const unreadNotes = safetyOff
+    ? failedReads.allergies
+      ? [S.prescription.allergiesUnread]
+      : []
+    : [
+        failedReads.allergies && S.prescription.safetyReadAllergiesFailed,
+        failedReads.weight && S.prescription.safetyReadWeightFailed,
+        failedReads.pregnancy && S.prescription.safetyReadPregnancyFailed,
+        failedReads.activeTreatments && S.prescription.safetyReadActiveTreatmentsFailed,
+      ].filter((note): note is string => typeof note === 'string')
   function retrySafetyReads() {
     if (failedReads.allergies) void allergyRead.reload()
     if (failedReads.weight) void weightRead.reload()
@@ -354,18 +367,12 @@ export function NewPrescriptionForm({
 
           <MedReconciliationPanel rt={rt} patientId={selected.id} draftLines={completeLines} />
 
-          {failedReads.allergies ||
-          failedReads.weight ||
-          failedReads.pregnancy ||
-          failedReads.activeTreatments ? (
+          {unreadNotes.length > 0 ? (
             <Alert tone="error" role="alert" icon={<AlertTriangle size={16} aria-hidden />}>
               <ul className="flex flex-col gap-1">
-                {failedReads.allergies ? <li>{S.prescription.safetyReadAllergiesFailed}</li> : null}
-                {failedReads.weight ? <li>{S.prescription.safetyReadWeightFailed}</li> : null}
-                {failedReads.pregnancy ? <li>{S.prescription.safetyReadPregnancyFailed}</li> : null}
-                {failedReads.activeTreatments ? (
-                  <li>{S.prescription.safetyReadActiveTreatmentsFailed}</li>
-                ) : null}
+                {unreadNotes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
               </ul>
               <Button className="mt-2" onPress={retrySafetyReads}>
                 <RefreshCw size={16} aria-hidden /> {S.prescription.safetyReadRetry}
@@ -373,7 +380,7 @@ export function NewPrescriptionForm({
             </Alert>
           ) : null}
 
-          {uncheckedAllergy ? (
+          {uncheckedAllergy && !safetyOff ? (
             <Alert tone="warn" icon={<AlertTriangle size={16} aria-hidden />}>
               {fmt(S.prescription.safetyFreeTextAllergy, { allergy: uncheckedAllergy })}
             </Alert>
@@ -385,8 +392,7 @@ export function NewPrescriptionForm({
             overrideReason={overrideReason}
             onOverrideReason={setOverrideReason}
             prescriberRole={ctx.role ?? undefined}
-            clinicalSafetyOff={clinicalSafetyDisabled()}
-            showInteractionSilence={completeLines.length >= 2 && !clinicalSafetyDisabled()}
+            showInteractionSilence={completeLines.length >= 2 && !safetyOff}
           />
 
           <label className="flex flex-col gap-2">

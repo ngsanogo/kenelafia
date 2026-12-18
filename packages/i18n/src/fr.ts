@@ -76,7 +76,6 @@ export const fr = {
     demoReset: 'Recommencer la démonstration',
   },
   install: {
-    title: 'Installer l’application',
     body: 'Installez Kéné Lafia sur cet appareil. Sans installation, le navigateur peut effacer après quelques jours les données enregistrées ici.',
     install: 'Installer l’application',
     iosHint: 'Sur iPad : touchez Partager, puis « Sur l’écran d’accueil ».',
@@ -954,26 +953,25 @@ export const fr = {
   pathway: {
     title: 'Parcours de soins',
     none: 'Aucun parcours ouvert.',
-    colWorkflow: 'Axe de suivi',
+    colWorkflow: 'Suivi',
     colState: 'État',
     colSince: 'Depuis',
-    colOrigin: 'Origine',
     enrolledSince: (d: string) => `inscrite le ${d}`,
     closed: 'Parcours clos',
     outcome: 'Issue',
     history: 'Historique',
     historyEmpty: 'Aucun changement enregistré.',
-    change: 'Changer',
+    change: 'Modifier',
     changeState: 'Nouvel état',
     reason: 'Motif (facultatif)',
     save: 'Enregistrer',
     cancel: 'Annuler',
     terminal: 'état final',
-    bySystem: 'décidé par le système',
+    bySystem: 'proposé par le protocole',
     bySystemHint:
       'Cet état a été proposé par une règle du protocole, pas saisi par un soignant. Vous pouvez le corriger.',
     defectAfterTerminal: 'Changement enregistré après un état final',
-    defectUnknownWorkflow: 'Axe de suivi inconnu du protocole actuel',
+    defectUnknownWorkflow: 'Suivi absent du protocole actuel',
     defectUnknownState: 'État inconnu du protocole actuel',
     defectBeforeEnrollment: "Changement antérieur à l'inscription",
     duplicateWarning:
@@ -2338,6 +2336,7 @@ export const fr = {
     treatmentsTitle: 'Traitements en cours',
     treatmentsNone: 'Aucune ordonnance en cours.',
     prescribedOn: 'prescrite le {date}',
+    prescribedTimes: 'sur {n} ordonnances en cours, la dernière le {date}',
     externalTitle: 'Pris en dehors de nos ordonnances',
     externalNone: 'Aucun traitement extérieur noté.',
     externalAdd: 'Noter un traitement extérieur',
@@ -2500,8 +2499,7 @@ export const fr = {
     /** Under an empty required field: what to do, not only what is wrong. */
     fieldRequired: 'À renseigner pour terminer la consultation.',
     alertsLabel: 'Alertes cliniques',
-    decisionSupportOff:
-      'Les mesures sont enregistrées sans interprétation : aucun seuil n’est appliqué sur cette installation.',
+    decisionSupportOff: 'Pas d’alerte automatique sur les valeurs saisies.',
     entryChecksLabel: 'Contrôle de la saisie',
     entryCheckLine: '{field} : {message}',
     /** The word beside a value an alert rule or an entry check flagged (never colour alone). */
@@ -3957,13 +3955,10 @@ export const fr = {
     headCircMacrocephaly: 'Macrocrânie possible (z > +2 DS)',
   },
   allergy: {
-    panelTitle: 'Allergies (structurées)',
-    panelHint:
-      'Allergènes codés avec statut actif/résolu. Le texte libre du dossier (identité) reste en complément.',
-    empty: 'Aucune allergie structurée enregistrée.',
+    panelTitle: 'Allergies',
+    empty: 'Aucune allergie enregistrée.',
     addBtn: 'Signaler une allergie',
-    freeTextNotChecked:
-      'Texte libre : la prescription ne le vérifie pas. Enregistrez l’allergie dans la liste ci-dessus.',
+    freeTextNotChecked: 'Notée en texte libre, hors de la liste des allergies.',
     recordFromFreeText: 'Enregistrer dans la liste des allergies',
     saveBtn: 'Enregistrer l’allergie',
     resolveBtn: 'Marquer comme résolue',
@@ -3999,8 +3994,8 @@ export const fr = {
     statusInactive: 'Inactive',
   },
   history: {
-    title: 'Antécédents structurés',
-    hint: 'Projection des antécédents codés enregistrés lors des consultations — complète le texte libre.',
+    title: 'Antécédents',
+    hint: 'Relevés au fil des consultations.',
     colItem: 'Antécédent',
     loadError:
       'Impossible de charger les antécédents. Réessayez ; l’absence de panneau ne signifie pas « aucun antécédent ».',
@@ -4047,9 +4042,9 @@ export const fr = {
     safetyOverrideHint:
       'Une ordonnance émise malgré un blocage est tracée nominativement dans le journal d’accès, avec ce motif.',
     safetyBlocked: 'Saisissez un motif pour émettre malgré ce blocage.',
-    safetyDisabledTitle: 'Contrôle de sécurité clinique désactivé',
+    safetyDisabledTitle: 'Pas de vérification automatique de l’ordonnance',
     safetyDisabledBody:
-      'Cette image a été construite sans moteur d’aide à la prescription (réglage choisi par l’opérateur). Aucune allergie, dose, grossesse ni interaction n’est vérifiée ici. Le prescripteur reste seul responsable.',
+      'Le logiciel ne contrôle ni les allergies, ni les doses, ni la grossesse, ni les interactions. Relisez l’ordonnance au regard des allergies et des traitements en cours affichés sur cette page.',
     safetyInteractionSilence:
       'L’absence d’alerte d’interaction ne signifie pas que la combinaison est sûre : la liste embarquée est un sous-ensemble volontairement tronqué (alerte seulement).',
     safetyScopeTitle: 'Contrôle assisté — ce que l’application vérifie',
@@ -4137,6 +4132,8 @@ export const fr = {
       'La grossesse en cours n’a pas pu être lue : les contre-indications de grossesse ne peuvent pas être contrôlées.',
     safetyReadActiveTreatmentsFailed:
       'Les traitements déjà en cours n’ont pas pu être lus : les doublons et interactions avec eux ne peuvent pas être contrôlés.',
+    allergiesUnread:
+      'Les allergies de ce patient n’ont pas pu être lues : elles ne sont pas affichées ci-dessus.',
     safetyReadRetry: 'Relire le dossier',
     asNeeded: 'Si besoin',
     asNeededReason: 'Motif',

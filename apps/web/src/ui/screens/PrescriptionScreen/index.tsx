@@ -18,7 +18,6 @@ import { professionalNumber, staffName } from '@/auth/practitioners'
 import { PrintPrescription } from '@/reports/PrintPrescription'
 import { hydratePatientsById } from '@/ui/common/hydratePatients'
 import { resolveMerged, survivorIdOf } from '@/repo/patients'
-import { PrescriptionSafetyScope } from '@/ui/screens/PrescriptionSafetyScope'
 import { ActivePrescriptionsCard } from './ActivePrescriptionsCard'
 import { NewPrescriptionForm } from './NewPrescriptionForm'
 
@@ -221,7 +220,6 @@ export function PrescriptionScreen({ rt, site, session, nav, intent }: ModuleScr
               <Plus size={16} aria-hidden /> {S.prescription.newRx}
             </Button>
           </div>
-          <PrescriptionSafetyScope />
         </>
       ) : null}
 

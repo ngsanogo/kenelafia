@@ -87,6 +87,7 @@ describe('PatientDetail clinical context line', () => {
         onBack={() => {}}
         onOpenPatient={() => {}}
         onStartAppointment={() => {}}
+        onStartProgram={() => {}}
         onOpenEncounter={() => {}}
       />,
     )
@@ -135,6 +136,7 @@ describe('PatientDetail clinical context line', () => {
         onBack={() => {}}
         onOpenPatient={() => {}}
         onStartAppointment={() => {}}
+        onStartProgram={() => {}}
         onOpenEncounter={() => {}}
       />,
     )
@@ -157,6 +159,7 @@ describe('PatientDetail clinical context line', () => {
         onBack={() => {}}
         onOpenPatient={() => {}}
         onStartAppointment={() => {}}
+        onStartProgram={() => {}}
         onOpenEncounter={() => {}}
       />,
     )

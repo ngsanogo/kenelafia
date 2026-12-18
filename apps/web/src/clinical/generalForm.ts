@@ -32,7 +32,7 @@ export const GENERAL_FORM: FormDefinition = {
     {
       linkId: 'g-vitals-ref',
       type: 'group',
-      text: 'Constantes (si non saisies séparément)',
+      text: 'Constantes',
       items: [
         f('poids', { graphable: true }),
         f('taille', { prefillFromPrevious: true }),

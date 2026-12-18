@@ -126,7 +126,6 @@ export function PatientAllergiesPanel({
   const heading = {
     title,
     icon: <AlertTriangle size={16} className="text-alert" />,
-    description: S.allergy.panelHint,
   }
 
   if (loadError)

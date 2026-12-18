@@ -10,6 +10,7 @@ import { formatMedicationLabel } from '@kenelafia/domain/prescription'
 import { listPatientProblems, type PatientProblem } from '@/repo/patientProblems'
 import { recordCondition } from '@/repo/conditions'
 import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
+import { currentTreatments } from './currentTreatments'
 import { lastFinishedVisit } from '@/repo/patientSummary'
 import { encounterListAccessForSession } from '@/repo/clinical'
 import { encounterPractitionerName } from '@/auth/practitioners'
@@ -182,16 +183,19 @@ function TreatmentsPart({
         <p className="text-sm text-muted">{S.summary.treatmentsNone}</p>
       ) : (
         <ul aria-label={S.summary.treatmentsTitle} className="flex flex-col gap-2 text-sm">
-          {prescriptions.map((rx) => (
-            <li key={rx.id} className="flex flex-col">
-              {rx.lines.map((line, i) => (
-                <span key={i} className="text-ink">
-                  <span className="font-semibold">{formatMedicationLabel(line)}</span>
-                  {line.dosage ? <span className="text-muted"> — {line.dosage}</span> : null}
-                </span>
-              ))}
+          {currentTreatments(prescriptions).map(({ key, line, count, lastPrescribedAt }) => (
+            <li key={key} className="flex flex-col">
+              <span className="text-ink">
+                <span className="font-semibold">{formatMedicationLabel(line)}</span>
+                {line.dosage ? <span className="text-muted"> — {line.dosage}</span> : null}
+              </span>
               <span className="text-xs text-muted">
-                {fmt(S.summary.prescribedOn, { date: formatRecordedDate(rx.prescribedAt) })}
+                {count > 1
+                  ? fmt(S.summary.prescribedTimes, {
+                      n: count,
+                      date: formatRecordedDate(lastPrescribedAt),
+                    })
+                  : fmt(S.summary.prescribedOn, { date: formatRecordedDate(lastPrescribedAt) })}
               </span>
             </li>
           ))}
