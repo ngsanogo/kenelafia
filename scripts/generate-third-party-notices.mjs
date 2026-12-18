@@ -141,7 +141,7 @@ function main() {
     const prefix = 'generate-third-party-notices:'
     if (err instanceof LicensesCommandError) {
       console.error(`${prefix} ${err.message}.`)
-      if (err.status !== null && err.status !== undefined) console.error(`  exit status: ${err.status}`)
+      if (err.status != null) console.error(`  exit status: ${err.status}`)
       if (err.stderr.trim()) console.error(err.stderr.trimEnd())
       if (err.stdout.trim()) console.error(err.stdout.trimEnd())
       console.error('  Hint: run `pnpm install` at the repo root, then retry.')

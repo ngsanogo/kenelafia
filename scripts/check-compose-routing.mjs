@@ -24,11 +24,13 @@ export function traefikLabels(text) {
     }
     if (inServices && /^[A-Za-z]/.test(raw)) inServices = false
     if (inServices && /^  [a-zA-Z0-9_-]+:\s*$/.test(raw)) service = raw.trim().slice(0, -1)
-    const m = /^\s+(traefik\.[^:\s]+):\s*(.*)$/.exec(raw)
+    const colon = raw.indexOf(':')
+    const keyPart = colon >= 0 ? raw.slice(0, colon).trim() : ''
+    const m = keyPart.startsWith('traefik.') ? [raw, keyPart, raw.slice(colon + 1).trim()] : null
     if (m) {
       out.push({
         key: m[1],
-        value: m[2].replace(/^'(.*)'$/, '$1'),
+        value: m[2].startsWith("'") && m[2].endsWith("'") && m[2].length >= 2 ? m[2].slice(1, -1) : m[2],
         line: i + 1,
         service,
       })
@@ -43,7 +45,11 @@ export function traefikLabels(text) {
  * @param {string} rule
  */
 export function hostMatchers(rule) {
-  return JSON.stringify([...rule.matchAll(/Host(?:Regexp)?\(`[^`]*`\)/g)].map((m) => m[0]).sort())
+  return JSON.stringify(
+    [...rule.matchAll(/Host(?:Regexp)?\(`[^`]*`\)/g)]
+      .map((m) => m[0])
+      .sort((a, b) => a.localeCompare(b)),
+  )
 }
 
 /**

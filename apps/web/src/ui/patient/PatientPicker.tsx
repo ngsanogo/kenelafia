@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import type { Patient } from '@kenelafia/domain/entities'
 import { formatDisplayReadableId } from '@kenelafia/domain/identity'
@@ -29,17 +29,21 @@ export function PatientPicker({
   /** A line of the caller's own, where some of those found cannot be picked. */
   renderRow?: (p: Patient) => ReactNode
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
   return (
     <div className="flex flex-col gap-2">
       <div className={SEARCH_WELL_CLASS}>
         <Search size={16} className="shrink-0 text-muted" aria-hidden />
         <input
+          ref={inputRef}
           type="search"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           placeholder={label}
           aria-label={label}
-          autoFocus
           className="min-h-10 w-full min-w-0 bg-transparent py-2 text-base text-ink outline-none placeholder:text-muted"
         />
       </div>

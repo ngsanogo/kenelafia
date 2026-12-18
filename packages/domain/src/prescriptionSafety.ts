@@ -10,6 +10,7 @@ import { DRUG_INTERACTIONS, type DrugInteractionDef } from './reference/drugInte
 import { inAnyClass, type DrugClass } from './reference/drugClasses'
 import { MEDICATION_CATALOG, getMedication, type MedicationCatalogItem } from './prescriptionCatalog'
 import type { AllergyIntolerance, MedicationLine } from './entities'
+import { compareText } from './compareText'
 
 /**
  * Prescription safety checks — the barrier that `prescription.ts` documented the absence of.
@@ -651,7 +652,7 @@ export function medicationAllergensWithoutFormularyMatch(
   return allergens
     .filter((a) => a.category === 'medication' && !formularyCanMatch(a, catalog))
     .map((a) => a.code)
-    .sort()
+    .sort(compareText)
 }
 
 /**
@@ -678,7 +679,7 @@ export function interactionPairsWithoutFormularyCoverage(
   return interactions
     .filter((r) => !(covered(r.classesA) && covered(r.classesB)))
     .map((r) => r.code)
-    .sort()
+    .sort(compareText)
 }
 
 /**

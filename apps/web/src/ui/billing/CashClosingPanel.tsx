@@ -72,7 +72,10 @@ export function CashClosingPanel({
   const alreadyClosed = draft?.existing != null
   const lines =
     draft?.existing?.counts ??
-    (draft?.expected ?? []).map((line) => ({ ...line, countedXof: counted[line.method] ?? NaN }))
+    (draft?.expected ?? []).map((line) => ({
+      ...line,
+      countedXof: counted[line.method] ?? Number.NaN,
+    }))
   const countedLines = lines.filter((line) => !Number.isNaN(line.countedXof))
   const hasVariance = cashClosingHasVariance(countedLines)
 

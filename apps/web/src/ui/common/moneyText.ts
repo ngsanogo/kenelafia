@@ -21,8 +21,10 @@ export function currencySymbol(currency: string): string {
  */
 export function moneyText(amount: number, currency: string): string {
   if (!CFA.has(currency)) return formatMoney(amount, currency, getIntlLocaleTag())
-  const digits = Math.abs(Math.trunc(amount))
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-  return `${amount < 0 ? '-' : ''}${digits} FCFA`
+  const raw = Math.abs(Math.trunc(amount)).toString()
+  const groups: string[] = []
+  for (let i = raw.length; i > 0; i -= 3) {
+    groups.unshift(raw.slice(Math.max(0, i - 3), i))
+  }
+  return `${amount < 0 ? '-' : ''}${groups.join(' ')} FCFA`
 }

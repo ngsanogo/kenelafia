@@ -133,7 +133,8 @@ export function permissionOverridesEqual(
   a?: Partial<PermissionOverrides> | null,
   b?: Partial<PermissionOverrides> | null,
 ): boolean {
-  const key = (list: readonly Permission[] | undefined) => [...(list ?? [])].sort().join('\0')
+  const key = (list: readonly Permission[] | undefined) =>
+    [...(list ?? [])].sort((a, b) => a.localeCompare(b)).join('\0')
   return key(a?.grant) === key(b?.grant) && key(a?.revoke) === key(b?.revoke)
 }
 

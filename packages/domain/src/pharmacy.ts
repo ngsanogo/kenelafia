@@ -1,4 +1,5 @@
 import type { StockItem, StockMovement } from './entities'
+import { compareText } from './compareText'
 
 /**
  * PURE stock functions (SSOT, no I/O). Alerts (low stock / expiry) are comparisons of entered data —
@@ -108,7 +109,7 @@ export function nextExpiry(batches: readonly StockBatchView[]): string | undefin
   return batches
     .map((b) => b.expiryDate)
     .filter((d): d is string => d != null)
-    .sort()[0]
+    .sort(compareText)[0]
 }
 
 /** Collapses whitespace and lowercases — for matching a prescription line to a stock label, not for display. */

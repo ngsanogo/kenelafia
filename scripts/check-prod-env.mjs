@@ -10,10 +10,33 @@
  *   CHECK_PROD_ENV_FILE=/path/to/.env node scripts/check-prod-env.mjs
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { ROOT, isEntryPoint } from './lib/entry.mjs'
 
 const LABEL = 'check-prod-env'
+
+/**
+ * Resolve the env file path. Relative paths must stay under the repository root so a crafted
+ * `../…` argument cannot read arbitrary files. Absolute paths are allowed for operators who
+ * keep the production env outside the tree.
+ *
+ * @param {string} arg
+ * @returns {string}
+ */
+export function resolveProdEnvPath(arg) {
+  const trimmed = arg.trim()
+  if (!trimmed) {
+    throw new Error(`${LABEL}: empty env file path`)
+  }
+  const resolved = resolve(ROOT, trimmed)
+  if (!isAbsolute(trimmed)) {
+    const rel = relative(ROOT, resolved)
+    if (rel.startsWith(`..${sep}`) || rel === '..' || isAbsolute(rel)) {
+      throw new Error(`${LABEL}: relative env path must stay under the repository root`)
+    }
+  }
+  return resolved
+}
 
 /** @param {string} text */
 export function parseEnv(text) {
@@ -115,7 +138,13 @@ export function inspectProdEnv(env) {
 
 function main() {
   const arg = process.argv[2] ?? process.env.CHECK_PROD_ENV_FILE ?? '.env.prod'
-  const path = arg.startsWith('/') ? arg : join(ROOT, arg)
+  let path
+  try {
+    path = resolveProdEnvPath(arg)
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err))
+    process.exit(2)
+  }
   if (!existsSync(path)) {
     console.error(`${LABEL}: missing ${path}`)
     console.error('Pass a path or set CHECK_PROD_ENV_FILE. Template: .env.prod.example')

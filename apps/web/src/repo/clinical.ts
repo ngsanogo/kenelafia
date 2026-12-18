@@ -532,7 +532,7 @@ export function concurrentActiveConceptCodes(
   return [...counts.entries()]
     .filter(([, n]) => n > 1)
     .map(([code]) => code)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
 }
 
 /** All active Observations for a pregnancy (longitudinal flowsheet). */

@@ -1,6 +1,5 @@
 import {
   TELEMETRY_NONE,
-  type BrowserEngine,
   type DurationBucket,
   type ErrorNameBucket,
   type ModuleId,
@@ -60,16 +59,36 @@ export function telemetryKey(p: TelemetryKeyParts): string {
  * Browser engine as `${engine}-${major}`. Never store the raw UA (fingerprint; some ROMs put the
  * device name in it). Most-specific probe first — Samsung/Edge claim Chrome; iOS browsers claim Safari.
  */
+function majorAfter(userAgent: string, markers: readonly string[]): string | null {
+  for (const marker of markers) {
+    const at = userAgent.indexOf(marker)
+    if (at < 0) continue
+    let i = at + marker.length
+    let digits = ''
+    while (i < userAgent.length) {
+      const ch = userAgent.charAt(i)
+      if (ch < '0' || ch > '9') break
+      digits += ch
+      i += 1
+    }
+    if (digits) return digits
+  }
+  return null
+}
+
 export function browserEngine(userAgent: string): string {
-  const probes: readonly [BrowserEngine, RegExp][] = [
-    ['samsung', /SamsungBrowser\/(\d+)/],
-    ['firefox', /(?:Firefox|FxiOS)\/(\d+)/],
-    ['chromium', /(?:Chrome|Chromium|CriOS)\/(\d+)/],
-    ['webkit', /Version\/(\d+)[^)]*Safari/],
-  ]
-  for (const [engine, probe] of probes) {
-    const m = probe.exec(userAgent)
-    if (m) return `${engine}-${m[1]}`
+  const samsung = majorAfter(userAgent, ['SamsungBrowser/'])
+  if (samsung) return `samsung-${samsung}`
+  const firefox = majorAfter(userAgent, ['Firefox/', 'FxiOS/'])
+  if (firefox) return `firefox-${firefox}`
+  const chromium = majorAfter(userAgent, ['Chrome/', 'Chromium/', 'CriOS/'])
+  if (chromium) return `chromium-${chromium}`
+  // Safari / WebKit: Version/N … Safari (avoid a quantified regex between the two tokens).
+  const versionAt = userAgent.indexOf('Version/')
+  const safariAt = userAgent.indexOf('Safari')
+  if (versionAt >= 0 && safariAt > versionAt) {
+    const major = majorAfter(userAgent.slice(versionAt), ['Version/'])
+    if (major) return `webkit-${major}`
   }
   return 'other-0'
 }

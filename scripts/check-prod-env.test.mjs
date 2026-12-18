@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { inspectProdEnv, parseEnv } from './check-prod-env.mjs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { inspectProdEnv, parseEnv, resolveProdEnvPath } from './check-prod-env.mjs'
+import { ROOT } from './lib/entry.mjs'
 
 describe('check-prod-env', () => {
   it('parses KEY=value and ignores comments', () => {
     const env = parseEnv(`# comment\nCORS_ORIGIN=https://a.example\nEMPTY=\n`)
     assert.equal(env.CORS_ORIGIN, 'https://a.example')
     assert.equal(env.EMPTY, '')
+  })
+
+  it('keeps relative env paths under the repository root', () => {
+    assert.equal(resolveProdEnvPath('.env.prod'), join(ROOT, '.env.prod'))
+    assert.equal(resolveProdEnvPath('infra/.env.prod'), join(ROOT, 'infra/.env.prod'))
+    assert.throws(() => resolveProdEnvPath('../outside.env'), /repository root/)
+    assert.throws(() => resolveProdEnvPath(''), /empty/)
+  })
+
+  it('allows an absolute env path outside the tree for operators', () => {
+    const absolute = join(dirname(fileURLToPath(import.meta.url)), 'fixture.env')
+    assert.equal(resolveProdEnvPath(absolute), absolute)
   })
 
   it('accepts a clean production-like env', () => {

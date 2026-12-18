@@ -51,7 +51,11 @@ export type ChartMismatch = 'given' | 'gender' | 'birthDate'
 const SAME_GIVEN = 0.85
 
 function sortedTokens(name: string): string {
-  return normalizeName(name).split(' ').filter(Boolean).sort().join(' ')
+  return normalizeName(name)
+    .split(' ')
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .join(' ')
 }
 
 /**

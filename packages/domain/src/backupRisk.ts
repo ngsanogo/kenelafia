@@ -48,9 +48,10 @@ export function assessBackupRisk(input: BackupRiskInput): BackupRisk {
     ? input.pendingChangeTimes.filter((t) => t > input.lastBackupAt!)
     : [...input.pendingChangeTimes]
 
-  if (atRisk.length === 0) return { level: 'ok', atRiskCount: 0, atRiskDays: 0 }
+  const [firstAtRisk, ...restAtRisk] = atRisk
+  if (firstAtRisk === undefined) return { level: 'ok', atRiskCount: 0, atRiskDays: 0 }
 
-  const atRiskSince = atRisk.reduce((min, t) => (t < min ? t : min))
+  const atRiskSince = restAtRisk.reduce((min, t) => (t < min ? t : min), firstAtRisk)
   const atRiskDays = wholeDaysBetween(atRiskSince, input.now)
   const level: BackupRiskLevel =
     atRiskDays >= DANGER_AFTER_DAYS ? 'danger' : atRiskDays >= WARN_AFTER_DAYS ? 'warn' : 'ok'
