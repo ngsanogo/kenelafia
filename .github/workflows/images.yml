@@ -1,7 +1,8 @@
 # Images — prove the product stack, then publish its four images to GHCR.
 #
 #   plan                    which commit is built; refuses a publish asked from anywhere but main
-#   smoke + restore-drill   build, boot, Playwright, then back up / lose / restore a record
+#   smoke + restore-drill   build, boot, Playwright, then back up / lose / restore a record, and a
+#                           workstation sends back what the restore lost
 #   publish                 multi-arch by digest, Trivy per platform, tags (vX.Y.Z + sha-<commit>
 #                           for a release tag, else sha-<commit> + edge), keyless cosign. Never `latest`.
 #
@@ -118,6 +119,9 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
+      # The drill's workstation is the product's own sync code, run from the checkout.
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
       - run: bash scripts/restore-drill.sh
 
   publish:
