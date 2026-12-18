@@ -27,7 +27,17 @@ const MODULES: (string | RegExp)[] = [
 async function open(page: Page, name: string | RegExp) {
   await openWorkspaceNav(page, name)
   await page.waitForLoadState('networkidle')
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  // A failed lazy chunk shows the module-load well with no h1 — fail on that text instead of
+  // waiting the expect timeout for a heading that will never arrive.
+  const heading = page.getByRole('heading', { level: 1 }).first()
+  const moduleFailed = page.getByText(fr.errors.moduleLoadTitle)
+  await Promise.race([
+    heading.waitFor({ state: 'visible', timeout: 60_000 }),
+    moduleFailed.waitFor({ state: 'visible', timeout: 60_000 }).then(async () => {
+      throw new Error(`module failed to load while opening ${String(name)}`)
+    }),
+  ])
+  await expect(heading).toBeVisible()
 }
 
 function findings(where: string, violations: AxeViolation[]): string[] {
