@@ -139,6 +139,11 @@ When the inputs form a space rather than a list (a day, opening hours, busy inte
 **property test** states the invariant once and lets fast-check search the space, boundaries
 included: `packages/api-contract/src/bookingSlots.property.test.ts` is the model.
 
+When the space is a schedule (who writes, who syncs, which request is lost, whose clock is off), a
+**simulation** draws it from a seed and checks the end state against a record kept beside the code
+under test: `apps/web/src/sync/syncSimulation.test.ts`. A failure names its seed, and `-t "seed
+<n>:"` replays it. `KENELAFIA_SYNC_SIM_RUNS=5000` draws more seeds than the 100 every run checks.
+
 ---
 
 ## 4. Assertions that notice a change
@@ -187,6 +192,7 @@ pass empty.
 | Integration, server | a use case from the HTTP route to PostgreSQL | `apps/sync-api/src/**/*.test.ts` |
 | Integration, workstation | a repository against IndexedDB, under a real key | `apps/web/src/repo/*.test.ts` |
 | Concurrency | two requests at the same moment | `booking/booking.concurrency.test.ts` |
+| Simulation | several workstations converge whatever the schedule, cuts and clocks | `sync/syncSimulation.test.ts` |
 | Access | every route × every role; every route from another facility | `auth/routePermissions.test.ts`, `tenancy/` |
 | Migrations | once only, under concurrency, refusals, a failed migration leaves nothing | `db/db.test.ts` |
 | Component | a screen, rendered in jsdom | `apps/web/src/**/*.test.tsx` |
