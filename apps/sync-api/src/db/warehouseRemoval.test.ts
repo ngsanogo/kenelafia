@@ -4,7 +4,8 @@
  * purge trigger are gone, nothing would erase a person from them any more.
  *
  * The suite's own database already holds 016, so this one builds a database of its own at 015, under
- * the harness's name shape (the run's teardown drops it if this file does not).
+ * the harness's name shape: the run's teardown drops it with the run's other databases. A drop here
+ * waits for a checkpoint, which under the whole suite's load can take longer than a hook may.
  */
 import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -27,7 +28,8 @@ function withDatabase(url: string, name: string): string {
 
 describe(`${REMOVAL}`, () => {
   const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? databaseUrl()
-  const name = `${process.env.KENELAFIA_TEST_DB_PREFIX ?? 'kenelafia_warehouse'}_f${randomBytes(4).toString('hex')}_test`
+  const harness = process.env.KENELAFIA_TEST_DB_PREFIX
+  const name = `${harness ?? 'kenelafia_warehouse'}_f${randomBytes(4).toString('hex')}_test`
   const site = randomUUID()
   let admin: pg.Client
   let pool: pg.Pool
@@ -45,17 +47,17 @@ describe(`${REMOVAL}`, () => {
       copyFileSync(join(SHIPPED, file), join(before, file))
     }
     await runMigrations(pool, before)
-  })
+  }, 120_000)
 
   afterAll(async () => {
     await pool?.end()
     if (before) rmSync(before, { recursive: true, force: true })
     if (admin) {
       if (reader) await admin.query(`DROP ROLE IF EXISTS "${reader}"`)
-      await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+      if (!harness) await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
       await admin.end()
     }
-  })
+  }, 120_000)
 
   it('drops each analytic schema and its reader role, then the landing zone and its trigger', async () => {
     await pool.query(`INSERT INTO sites (id, name, code_prefix) VALUES ($1, 'warehouse', 'WHS')`, [site])
