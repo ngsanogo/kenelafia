@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setActiveLocale } from '@/i18n/locale'
 import { S } from '@/i18n'
 import { COVERAGE_TYPES } from '@kenelafia/domain/coverage'
 import { coverageShortLabel, coverageTypeLabel, describeCoverage } from './coverageLabels'
 import { moneyText } from '@/ui/common/moneyText'
 
 describe('coverage labels (moved from @kenelafia/domain)', () => {
+  afterEach(() => setActiveLocale('fr'))
+
   it('every catalog type resolves to real text, never the raw code', () => {
     // Parity oracle: adding a CoverageType without a label is a compile error (Record is
     // exhaustive), and a blank/echoed label goes red here.
@@ -30,6 +33,13 @@ describe('coverage labels (moved from @kenelafia/domain)', () => {
     expect(s).toContain('70 %')
     expect(s).toContain(S.coverage.directBillingShort) // direct billing actually shown
     expect(s).toContain(S.coverage.declaredBadge) // not verified → « Déclaré (à vérifier) »
+  })
+
+  it('describeCoverage: writes the rate in the language of the screen', () => {
+    setActiveLocale('fr')
+    expect(describeCoverage({ type: 'amo', ratePercent: 80.5 }, 'XOF')).toContain('80,5 %')
+    setActiveLocale('en')
+    expect(describeCoverage({ type: 'amo', ratePercent: 80.5 }, 'XOF')).toContain('80.5 %')
   })
 
   it('describeCoverage: formats the ceiling with the product money formatter', () => {
