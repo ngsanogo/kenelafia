@@ -72,3 +72,18 @@ export function focusUnreadNumber(within: ParentNode | null): boolean {
   field?.focus()
   return field != null
 }
+
+/**
+ * A latitude or a longitude. Both marks are the decimal one: `12.639` and `12,639` are the same
+ * point. The grouped-number reader refuses `12.639` on a French screen, where it could be twelve
+ * thousand — a coordinate never is.
+ */
+export function parseCoordinate(text: string): number | undefined {
+  const compact = text
+    .trim()
+    .replace(/[\s'’]/g, '')
+    .replace(',', '.')
+  if (!/^[+-]?\d+(?:\.\d+)?$/.test(compact)) return undefined
+  const n = Number(compact)
+  return Number.isFinite(n) ? n : undefined
+}

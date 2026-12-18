@@ -1,4 +1,5 @@
 import {
+  currencyDigits,
   formatMoney,
   toMajorUnits,
   toMinorUnits,
@@ -8,6 +9,7 @@ import {
 import { S, fmt } from '@/i18n'
 import { getIntlLocaleTag } from '@/i18n/locale'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { parseTypedNumber } from '@/ui/common/typedNumber'
 
 /** A price in the plan's minor units, for this screen's reader (`60 000 F CFA`). */
 export function planPrice(amount: number, currency: string): string {
@@ -19,11 +21,15 @@ export function typedPrice(amount: number, currency: string): string {
   return String(toMajorUnits(amount, currency))
 }
 
-/** What the operator typed, back to minor units; `null` when it is not a price. */
+/**
+ * What the operator typed, back to minor units; `null` when it is not a price.
+ * Read like every other typed number: `60.000` on a French screen is sixty thousand, not sixty.
+ */
 export function readPrice(typed: string, currency: string): number | null {
-  const text = typed.trim().replace(/\s/g, '').replace(',', '.')
-  if (!/^\d+(\.\d+)?$/.test(text)) return null
-  return toMinorUnits(Number(text), currency)
+  const written = parseTypedNumber(typed, currencyDigits(currency))
+  if (written === undefined || written < 0) return null
+  const amount = toMinorUnits(written, currency)
+  return toMajorUnits(amount, currency) === written ? amount : null
 }
 
 /** An optional module by the name the console and Settings give it. */

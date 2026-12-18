@@ -15,6 +15,7 @@ import type { AppRuntime } from '@/app/runtime'
 import { S } from '@/i18n'
 import { completeDelivery, openLabor } from '@/repo/deliveries'
 import { listPartogramObservations, recordPartogramEntry } from '@/repo/partogram'
+import * as partogramRepo from '@/repo/partogram'
 import { PatientIndex } from '@/repo/patientIndex'
 import { PartogramPanel } from './PartogramPanel'
 
@@ -203,6 +204,21 @@ describe('PartogramPanel', () => {
     add()
     expect(screen.getByRole('textbox', { name })).toBeInvalid()
     expect(await recorded()).toEqual([])
+  })
+
+  it('records nothing on a confirmation while a measure it could not read is on screen', async () => {
+    // A form's submit is stopped by the browser while a field is invalid; the confirmation that
+    // follows a plausibility question is a button outside that path.
+    await show()
+    type(/Rythme cardiaque/, '14')
+    add()
+    expect(await screen.findByText(S.encounter.plausibilityConfirm)).toBeInTheDocument()
+    type(/Dilatation/, '4,5')
+    const write = vi.spyOn(partogramRepo, 'recordPartogramEntry')
+    fireEvent.click(screen.getByRole('button', { name: S.common.confirm }))
+    expect(write).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: /Dilatation/ })).toBeInvalid()
+    expect(screen.getByRole('textbox', { name: /Dilatation/ })).toHaveFocus()
   })
 
   it('withdraws a recording entered by mistake, once confirmed', async () => {
