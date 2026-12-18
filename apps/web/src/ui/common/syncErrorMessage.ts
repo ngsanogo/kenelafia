@@ -11,7 +11,7 @@ import { DEVICE_REVOKED_CODE } from '@/app/revocation'
  * Maps SyncEngine `lastError` tokens to a caregiver-facing sentence.
  *
  * The engine stores stable machine tokens (`sync_timeout`, HTTP problem codes) — never free-form
- * `err.message` — so the badge tooltip and the banner can share one i18n path without leaking
+ * `err.message` — so the bar's status and the note under it share one i18n path without leaking
  * internals to screen readers.
  */
 export function userFacingSyncError(lastError: string | null | undefined): string | null {
@@ -23,7 +23,25 @@ export function userFacingSyncError(lastError: string | null | undefined): strin
   if (lastError === USER_ACCESS_ENDED_CODE) return S.syncStatus.accountAccessEnded
   if (lastError === ACCOUNT_INACTIVE_CODE) return S.syncStatus.accountInactive
   if (lastError === DEVICE_REVOKED_CODE) return S.syncStatus.workstationRevoked
-  return S.syncStatus.errorBanner
+  return S.syncStatus.failureDetail
+}
+
+/** A refusal about the person or the workstation: no further cycle lifts it, someone must act. */
+const NEEDS_ACTION: ReadonlySet<string> = new Set([
+  USER_DEACTIVATED_CODE,
+  USER_ACCESS_ENDED_CODE,
+  ACCOUNT_INACTIVE_CODE,
+  DEVICE_REVOKED_CODE,
+])
+
+/**
+ * Whether the person at the screen has something to do about this fault: confirm the password, or
+ * see the administrator. Everything else (a slow network, a send that did not all land, a document
+ * still to transfer) lifts by itself at the next cycle, so the bar's status says it and no note does.
+ */
+export function syncFaultNeedsAction(lastError: string | null | undefined): boolean {
+  if (lastError == null) return false
+  return isPersonSessionSyncError(lastError) || NEEDS_ACTION.has(lastError)
 }
 
 /**

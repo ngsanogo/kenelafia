@@ -31,11 +31,6 @@ export interface AttachmentSyncOptions extends SyncClientOptions {
    * bound exists without waiting for it.
    */
   blobTimeoutMs?: number
-  /**
-   * Count the rows parked at `error` (default). A cycle runs this stage twice, before the push and
-   * after the pull; the second pass leaves them out, or each one would be reported twice.
-   */
-  countParked?: boolean
 }
 
 export interface AttachmentSyncReport {
@@ -43,7 +38,16 @@ export interface AttachmentSyncReport {
   uploadsCompleted: number
   downloadsAttempted: number
   downloadsCompleted: number
+  /** The documents that did not transfer, each counted once: the person reads this number. */
   errors: number
+}
+
+/**
+ * One pass, with the ids behind `errors`. A cycle runs two passes (before the push, after the pull)
+ * and a document that fails in both is still one document.
+ */
+export interface AttachmentPassReport extends AttachmentSyncReport {
+  failed: readonly string[]
 }
 
 function isReadyForMetadataPush(status: AttachmentUploadStatus | undefined): boolean {
@@ -313,25 +317,24 @@ export async function syncAttachmentBlobs(
   siteId: string,
   deviceId: string,
   opts: AttachmentSyncOptions = {},
-): Promise<AttachmentSyncReport> {
-  const report: AttachmentSyncReport = {
+): Promise<AttachmentPassReport> {
+  const report = {
     uploadsAttempted: 0,
     uploadsCompleted: 0,
     downloadsAttempted: 0,
     downloadsCompleted: 0,
-    errors: 0,
   }
+  const failed = new Set<string>()
+  const done = (): AttachmentPassReport => ({ ...report, errors: failed.size, failed: [...failed] })
 
-  if (!objectStorageConfigured()) return report
+  if (!objectStorageConfigured()) return done()
 
   return asAttachmentSync(opts.readGuard, async () => {
     // A row parked at `error` (local blob gone) matches none of the transfer-state queries below, so
     // it must be counted here, each cycle, or the outcome would read `full_success` while the
-    // attachment never reached the server. Counted before the loop so a row that errors this cycle
-    // is not counted twice.
-    if (opts.countParked !== false) {
-      report.errors += await db.attachments.where('[del+uploadStatus]').equals([0, 'error']).count()
-    }
+    // attachment never reached the server.
+    const parked = await db.attachments.where('[del+uploadStatus]').equals([0, 'error']).primaryKeys()
+    for (const id of parked) failed.add(id)
 
     // The `[del+uploadStatus]` compound index fetches exactly the rows in each transfer state. The
     // three states below are all local (uploading or marked for download), so `uploadStatus` is
@@ -351,7 +354,7 @@ export async function syncAttachmentBlobs(
       report.uploadsAttempted++
       const outcome = await transferIsolated(() => uploadOne(db, repos, att, siteId, deviceId, opts))
       if (outcome === true) report.uploadsCompleted++
-      else if (outcome === false) report.errors++
+      else if (outcome === false) failed.add(att.id)
     }
 
     const pendingDownload = await db.attachments
@@ -365,16 +368,16 @@ export async function syncAttachmentBlobs(
           await patchAttachmentStatus(db, repos, att, deviceId, { uploadStatus: 'synced' })
           return true
         })
-        if (marked === false) report.errors++
+        if (marked === false) failed.add(att.id)
         continue
       }
       report.downloadsAttempted++
       const outcome = await transferIsolated(() => downloadOne(db, repos, att, siteId, deviceId, opts))
       if (outcome === true) report.downloadsCompleted++
-      else if (outcome === false) report.errors++
+      else if (outcome === false) failed.add(att.id)
     }
 
-    return report
+    return done()
   })
 }
 

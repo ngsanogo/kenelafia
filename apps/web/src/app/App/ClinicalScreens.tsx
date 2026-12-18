@@ -52,8 +52,6 @@ export type ClinicalScreensProps = {
   workspaceActivity: { locked: boolean; resumed: number }
   locked: boolean
   resuming: boolean
-  unlockServerSessionPending: boolean
-  setUnlockServerSessionPending: Dispatch<SetStateAction<boolean>>
   setWorkspaces: (ws: WorkspaceEntry[]) => void
   setSite: (site: SiteSingleton) => void
   setEntry: (entry: EntryIntent | null) => void
@@ -89,8 +87,6 @@ export function ClinicalScreens(props: ClinicalScreensProps): {
     workspaceActivity,
     locked,
     resuming,
-    unlockServerSessionPending,
-    setUnlockServerSessionPending,
     setWorkspaces,
     setSite,
     setEntry,
@@ -162,8 +158,6 @@ export function ClinicalScreens(props: ClinicalScreensProps): {
             session={session}
             storage={storage}
             syncPaused={locked || resuming}
-            unlockServerSessionPending={unlockServerSessionPending}
-            onDismissUnlockServerSessionPending={() => setUnlockServerSessionPending(false)}
             onLogout={() => {
               void endSession()
             }}

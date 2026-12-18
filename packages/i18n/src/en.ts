@@ -546,8 +546,6 @@ export const lock: Strings['lock'] = {
   unlock: 'Unlock',
   wrongPassword: 'Incorrect password. {left} attempt(s) before sign-out.',
   inactivityWarning: 'Inactivity detected — session will lock in {sec} s.',
-  serverSessionPending:
-    'Unlocked locally, but the server did not renew your session — sync may stay blocked. Try again when online, or confirm your password from the sync alert.',
 }
 
 export const patient: Strings['patient'] = {
@@ -2202,18 +2200,20 @@ export const syncStatus: Strings['syncStatus'] = {
   storageWarnShort: 'Storage',
   storageWarnTitle:
     'Install the app: without installation, the browser may clear the data stored on this workstation.',
-  errorBanner: 'Sync failed. Local changes are kept; retry when the network allows.',
-  timeoutError: 'Sync timed out (slow network). Try again shortly.',
+  failureDetail:
+    'The last sync did not go through. Your entries stay on this workstation; sync resumes on its own.',
+  timeoutError:
+    'The network is too slow to sync. Your entries stay on this workstation; sync resumes on its own.',
   partialFailure: 'Incomplete sync',
   partialFailureShort: 'Incomplete',
   attachmentsDegraded: 'Records synced · files pending',
   attachmentsDegradedShort: 'Files pending',
   partialFailureDetail:
-    'Sync did not transfer everything (changes, documents, or the access journal). Local data is kept; retry.',
+    'Part of it has not reached the server yet. Your entries stay on this workstation; sending resumes on its own.',
   attachmentErrors: (n: number) =>
     n === 1
-      ? '1 document could not be synced (image or PDF). Retry; the text record is still up to date.'
-      : `${n} documents could not be synced (images or PDFs). Retry; the text record is still up to date.`,
+      ? '1 document (image or PDF) has not transferred yet. The rest of the record is up to date.'
+      : `${n} documents (images or PDFs) have not transferred yet. The rest of the record is up to date.`,
   retry: 'Retry',
   personSessionExpired:
     'Sync is paused until you confirm it is still you. Your local changes are kept on this workstation.',
@@ -2231,10 +2231,6 @@ export const syncStatus: Strings['syncStatus'] = {
     'This workstation’s clock is {n} min ahead of the server. Fix the device’s date and time: consultations are dated with it.',
   clockBehind:
     'This workstation’s clock is {n} min behind the server. Fix the device’s date and time: consultations are dated with it.',
-  offlineBannerTitle: 'Offline',
-  offlineBannerBody:
-    'No network connection. You can keep working: your entries are saved on this workstation and sync automatically once the network is back.',
-  offlineBannerDismiss: 'Dismiss',
   reviewQueue: 'Changes need review',
   reviewQueueShort: 'Review',
   reviewBannerTitle: (n: number) =>

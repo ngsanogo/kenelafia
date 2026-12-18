@@ -1,5 +1,5 @@
 import { Suspense, useMemo, useState, useEffect, useReducer, useRef, useCallback } from 'react'
-import { AlertTriangle, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { useLoadEffect } from '../common/useLoadEffect'
 import { Alert, Button } from '../common/primitives'
 import { TopBar, type WorkspaceTabId } from './TopBar'
@@ -11,7 +11,6 @@ import { CommandPalette, buildCommandPaletteItems, useCommandPaletteKey } from '
 import { NoteAction, NoteLine } from '../common/NoteAction'
 import { SyncErrorBanner } from './SyncErrorBanner'
 import { SyncDivergenceBanner } from './SyncDivergenceBanner'
-import { OfflineBanner } from './OfflineBanner'
 import { SyncReviewBanner } from './SyncReviewBanner'
 import { focusSettingsSection } from '../settings/SettingsView'
 import { ClockSkewBanner } from './ClockSkewBanner'
@@ -62,8 +61,6 @@ export function Workspace({
   session: signedIn,
   storage,
   syncPaused = false,
-  unlockServerSessionPending = false,
-  onDismissUnlockServerSessionPending,
   onLogout,
   onReauthenticate,
   onSessionUpdate,
@@ -74,8 +71,6 @@ export function Workspace({
   session: Session
   storage: StorageStatus | null
   syncPaused?: boolean
-  unlockServerSessionPending?: boolean
-  onDismissUnlockServerSessionPending?: () => void
   onLogout: () => void | Promise<void>
   /** Locks the screen so its unlock re-proves the person (lapsed person session). */
   onReauthenticate?: () => void
@@ -494,30 +489,6 @@ export function Workspace({
                     requestAnimationFrame(() => focusSettingsSection('sync'))
                   }}
                 />
-              ) : null}
-              {/* Offline is the one connectivity state SyncErrorBanner deliberately hides (it is about sync
-              failures). On a phone the bar's status folds to a bare icon, so this note is the strong
-              offline affordance. Suppressed under divergence, which must own the connectivity
-              message alone. */}
-              {!syncSnapshot.divergence && <OfflineBanner sync={syncSnapshot} />}
-              {unlockServerSessionPending ? (
-                <Alert
-                  tone="warn"
-                  role="alert"
-                  icon={<AlertTriangle size={16} className="text-warn" aria-hidden />}
-                >
-                  <NoteLine
-                    action={
-                      onDismissUnlockServerSessionPending ? (
-                        <NoteAction onPress={onDismissUnlockServerSessionPending}>
-                          {S.common.dismiss}
-                        </NoteAction>
-                      ) : undefined
-                    }
-                  >
-                    {S.lock.serverSessionPending}
-                  </NoteLine>
-                </Alert>
               ) : null}
               <ClockSkewBanner sync={syncSnapshot} />
               <InstallBanner storage={storage} />

@@ -244,7 +244,7 @@ describe("syncAttachmentBlobs — another workstation's attachment is its author
 })
 
 describe('syncAttachmentBlobs — a parked row is counted once per cycle', () => {
-  it('leaves the parked count out when the caller has already counted it', async () => {
+  it('names the parked row by id in every pass, so the cycle can count it once', async () => {
     vi.stubEnv('VITE_OBJECT_STORAGE', 'true')
     const kp = new SessionKeyProvider()
     kp.setDek(await importDek(generateDek()))
@@ -273,14 +273,11 @@ describe('syncAttachmentBlobs — a parked row is counted once per cycle', () =>
     )
     await db.attachments.update(att.id, { uploadStatus: 'error' })
 
-    const counted = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, { keyProvider: kp })
-    const again = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, {
-      keyProvider: kp,
-      countParked: false,
-    })
+    const first = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, { keyProvider: kp })
+    const second = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, { keyProvider: kp })
 
-    expect(counted.errors).toBe(1)
-    expect(again.errors).toBe(0)
+    expect(first).toMatchObject({ errors: 1, failed: [att.id] })
+    expect(second).toMatchObject({ errors: 1, failed: [att.id] })
   })
 })
 

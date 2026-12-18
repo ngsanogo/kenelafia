@@ -462,13 +462,16 @@ export class SyncEngine {
     extra: Partial<SyncEngineSnapshot> = {},
   ): void {
     const partial = syncCycleOutcome(report) === 'partial_failure'
+    // Documents still to transfer are their own state (`lastAttachmentErrors`): the record itself
+    // went through, and calling the whole sync incomplete would say what it is not.
+    const recordsPartial = report.push.errors > 0 || report.auditFailed
     this.patch({
       ...extra,
       phase: 'idle',
       pendingCount,
       reviewCount,
       lastSuccessAt: partial ? this.snapshot.lastSuccessAt : new Date().toISOString(),
-      lastError: partial ? 'sync_partial' : null,
+      lastError: recordsPartial ? 'sync_partial' : null,
       lastAttachmentErrors: report.attachments.errors,
       // A cycle whose summary carried no time keeps the last measure rather than forgetting it.
       clockSkewMs: report.pull.clockSkewMs ?? this.snapshot.clockSkewMs,
