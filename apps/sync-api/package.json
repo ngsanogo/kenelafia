@@ -33,7 +33,7 @@
     "@kenelafia/omop-cdm": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
     "hono": "4.13.23",
-    "jose": "6.2.19",
+    "jose": "6.3.0",
     "pg": "8.23.1",
     "zod": "catalog:"
   },
