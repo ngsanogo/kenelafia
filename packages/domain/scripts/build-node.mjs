@@ -62,9 +62,9 @@ function rewriteSpecifiers(source) {
   let next = source
   next = next.replace(/(\bfrom\s*)(['"])(\.[^'"]+)\2/g, extend)
   next = next.replace(/(\bimport\s*\(\s*)(['"])(\.[^'"]+)\2/g, extend)
-  next = next.replace(/(^|\n)(\s*import\s+)(['"])(\.[^'"]+)\3/g, (full, nl, stmt, quote, spec) =>
-    extend(full, `${nl}${stmt}`, quote, spec),
-  )
+  // A side-effect import at the start of a line. `[ \t]*`, not `\s*`: a line break before it
+  // would give the engine two ways to read the same newlines.
+  next = next.replace(/^([ \t]*import\s+)(['"])(\.[^'"]+)\2/gm, extend)
   return { next, rewritten }
 }
 

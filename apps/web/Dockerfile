@@ -37,9 +37,10 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Node 25 and later ship no corepack, so pnpm is installed by name at the exact version
 # package.json `packageManager` and `mise.toml` pin -> no version drift, and no self-download.
-# `--ignore-scripts`: do not run lifecycle scripts from the npm registry while placing pnpm.
-# The published pnpm package runs as plain JS without a postinstall for this pin.
-RUN npm install -g --ignore-scripts pnpm@12.16.1
+# `--allow-scripts=pnpm`: the one install script that runs is pnpm's own, and it is what puts its
+# native binary in place. Without it `pnpm` stays a shell placeholder: a shell runs it, but the
+# package builds start `pnpm exec tsc` from Node, which cannot (ENOEXEC), and the image does not build.
+RUN npm install -g --allow-scripts=pnpm pnpm@12.16.1
 WORKDIR /app
 
 # -----------------------------------------------------------------------------

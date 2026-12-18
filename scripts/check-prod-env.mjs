@@ -10,15 +10,15 @@
  *   CHECK_PROD_ENV_FILE=/path/to/.env node scripts/check-prod-env.mjs
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { ROOT, isEntryPoint } from './lib/entry.mjs'
 
 const LABEL = 'check-prod-env'
 
 /**
- * Resolve the env file path. Relative paths must stay under the repository root so a crafted
- * `../…` argument cannot read arbitrary files. Absolute paths are allowed for operators who
- * keep the production env outside the tree.
+ * The env file to read: relative to the repository root, or absolute for an operator who keeps it
+ * outside the tree (`docs/runbooks/go-live-ops.md`). Its name must start with `.env`, so the gate
+ * reads env files and nothing else a caller might name (`/etc/passwd`, a key file).
  *
  * @param {string} arg
  * @returns {string}
@@ -29,11 +29,8 @@ export function resolveProdEnvPath(arg) {
     throw new Error(`${LABEL}: empty env file path`)
   }
   const resolved = resolve(ROOT, trimmed)
-  if (!isAbsolute(trimmed)) {
-    const rel = relative(ROOT, resolved)
-    if (rel.startsWith(`..${sep}`) || rel === '..' || isAbsolute(rel)) {
-      throw new Error(`${LABEL}: relative env path must stay under the repository root`)
-    }
+  if (!basename(resolved).startsWith('.env')) {
+    throw new Error(`${LABEL}: not an env file (its name must start with .env)`)
   }
   return resolved
 }

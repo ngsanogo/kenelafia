@@ -30,16 +30,25 @@ describe('pgbackrest.conf — the repository cannot be silently weakened (#257)'
   const settings = new Map()
   /** @type {string[]} */
   const valueLines = []
+  /** @type {string[]} */
+  const malformed = []
 
   before(() => {
     for (const raw of conf.split('\n')) {
       const line = raw.trim()
       if (!line || line.startsWith('#') || line.startsWith('[')) continue
       const eq = line.indexOf('=')
-      assert.ok(eq > 0, `non key=value config line: ${JSON.stringify(line)}`)
+      if (eq <= 0) {
+        malformed.push(line)
+        continue
+      }
       settings.set(line.slice(0, eq).trim(), line.slice(eq + 1).trim())
       valueLines.push(line)
     }
+  })
+
+  it('holds only sections, comments and key=value settings', () => {
+    assert.deepEqual(malformed, [], 'a line pgBackRest would not read as a setting')
   })
 
   it('encrypts the repository at rest (aes-256)', () => {

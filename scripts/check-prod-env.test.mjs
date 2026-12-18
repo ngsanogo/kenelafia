@@ -12,16 +12,18 @@ describe('check-prod-env', () => {
     assert.equal(env.EMPTY, '')
   })
 
-  it('keeps relative env paths under the repository root', () => {
+  it('reads an env file, relative to the repository root or absolute', () => {
     assert.equal(resolveProdEnvPath('.env.prod'), join(ROOT, '.env.prod'))
     assert.equal(resolveProdEnvPath('infra/.env.prod'), join(ROOT, 'infra/.env.prod'))
-    assert.throws(() => resolveProdEnvPath('../outside.env'), /repository root/)
-    assert.throws(() => resolveProdEnvPath(''), /empty/)
+    const absolute = join(dirname(fileURLToPath(import.meta.url)), '.env.host')
+    assert.equal(resolveProdEnvPath(absolute), absolute)
   })
 
-  it('allows an absolute env path outside the tree for operators', () => {
-    const absolute = join(dirname(fileURLToPath(import.meta.url)), 'fixture.env')
-    assert.equal(resolveProdEnvPath(absolute), absolute)
+  it('refuses a path that does not name an env file, wherever it points', () => {
+    assert.throws(() => resolveProdEnvPath('/etc/passwd'), /not an env file/)
+    assert.throws(() => resolveProdEnvPath('../../etc/passwd'), /not an env file/)
+    assert.throws(() => resolveProdEnvPath('.env.prod/../package.json'), /not an env file/)
+    assert.throws(() => resolveProdEnvPath(''), /empty/)
   })
 
   it('accepts a clean production-like env', () => {

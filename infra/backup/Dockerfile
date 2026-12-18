@@ -31,6 +31,9 @@ RUN chmod 755 /usr/local/bin/pg-backup.sh /usr/local/bin/pg-restore.sh \
       /usr/local/bin/attachments-restore.sh \
       /usr/local/bin/backup-all.sh /usr/local/bin/backup-entrypoint.sh
 
+# The sidecar runs as postgres (uid 70 on Alpine), the owner of what it writes: compose and the
+# restore drill already start it so, and the image says it too for any other way it is started.
+USER 70:70
 ENTRYPOINT ["/usr/local/bin/backup-entrypoint.sh"]
 CMD []
 
