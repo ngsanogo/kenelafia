@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import pg from 'pg'
-import { runMigrations } from './db.js'
+import { databaseUrl, runMigrations } from './db.js'
 import { requireDatabase } from '../test/support.js'
 
 const REMOVAL = '016_analytic_warehouse_removed.sql'
@@ -26,7 +26,7 @@ function withDatabase(url: string, name: string): string {
 }
 
 describe(`${REMOVAL}`, () => {
-  const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL
+  const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? databaseUrl()
   const name = `${process.env.KENELAFIA_TEST_DB_PREFIX ?? 'kenelafia_warehouse'}_f${randomBytes(4).toString('hex')}_test`
   const site = randomUUID()
   let admin: pg.Client
