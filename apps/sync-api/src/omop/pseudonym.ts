@@ -1,5 +1,5 @@
 /**
- * Keyed OMOP pseudonyms and date shifts for `/data/omop` and the dbt analytic schema.
+ * Keyed OMOP pseudonyms and date shifts for `/data/omop`.
  * HMAC under `OMOP_PSEUDONYM_SECRET` (not a digest of care UUIDs, not derived from the payload
  * keyring). Same shape as the PWA research pseudonym (`PSN-` + Crockford, 1–365 day shift) but a
  * different key (facility DEK vs server secret), so the two recipients cannot correlate.

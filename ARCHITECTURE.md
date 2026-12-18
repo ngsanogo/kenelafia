@@ -43,7 +43,6 @@ packages/omop-cdm/      OMOP CDM builders, conformance checks, coding coverage, 
                         the PWA's pseudonymised research export and the server's pseudonymised site export
 packages/config/        Shared TypeScript bases, Tailwind tokens, Vitest presets, the root `.env` loader
 
-analytics/              Data-engineering tooling run against the dev database (dbt, OMOP DDL) — not a product service
 infra/                  Image configuration: nginx, postgres, pgbackrest, the `backup` sidecar, restore entry points
 scripts/                Dev, demo, image and licence tooling
 docker-compose.yml      The product stack; `pnpm demo` runs it with `--profile local`

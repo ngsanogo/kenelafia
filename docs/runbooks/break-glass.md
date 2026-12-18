@@ -61,7 +61,7 @@ violation.
 
 | Trail | Where | Covers |
 |---|---|---|
-| Central journal (`access_audit` + `access_audit_digest`) | Server PostgreSQL | Views, searches, prints, exports, logins and failed logins, break-glass, safety overrides, re-identification, policy changes and merges, pushed by workstations through `POST /sync/audit`; creates, updates and deletes of `Patient`, `FormDefinition` and `FormResponse`, written in the sync apply's transaction; reads and exports of the journal itself; FHIR disclosures, one row per patient; warehouse-feed and OMOP pages; the analytic extract (actor `system`); subject requests and erasures; account, MFA and integration administration |
+| Central journal (`access_audit` + `access_audit_digest`) | Server PostgreSQL | Views, searches, prints, exports, logins and failed logins, break-glass, safety overrides, re-identification, policy changes and merges, pushed by workstations through `POST /sync/audit`; creates, updates and deletes of `Patient`, `FormDefinition` and `FormResponse`, written in the sync apply's transaction; reads and exports of the journal itself; FHIR disclosures, one row per patient; warehouse-feed and OMOP pages; subject requests and erasures; account, MFA and integration administration |
 | Local access log | Each workstation | The same workstation events before they are pushed |
 | `platform_audit_log` | Server PostgreSQL | Platform operator acts: site creation, suspension, purge |
 

@@ -136,7 +136,7 @@ Everything else — commands, the quality gate, commits and releases — is in
 | Privacy and compliance drafts             | [docs/compliance/](docs/compliance/)                                                       |
 | Medical logic awaiting clinician sign-off | [docs/medical-logic-registry.md](docs/medical-logic-registry.md), [docs/clinical-content-to-validate.md](docs/clinical-content-to-validate.md) |
 | FHIR export and read API                  | [docs/fhir/conformance-profile.md](docs/fhir/conformance-profile.md)                      |
-| Research data: OMOP, dbt, vocabularies    | [analytics/README.md](analytics/README.md)                                                 |
+| Research data: OMOP, warehouse feed, vocabularies | [docs/data.md](docs/data.md)                                                 |
 | What changed in each version              | [CHANGELOG.md](CHANGELOG.md)                                                               |
 | Release, key rotation, break-glass review | [docs/runbooks/](docs/runbooks/)                                                           |
 | Backup and restore contract               | [infra/scripts/README.md](infra/scripts/README.md)                                         |

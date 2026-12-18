@@ -16,9 +16,7 @@
  * WHAT IS REMOVED, AND WHAT IS DELIBERATELY KEPT.
  *   - `entities` (the sealed patient records), the identity vault (`identity.patient_identity`, which
  *     holds every patient's name and contacts OUTSIDE `entities`) and `attachment_objects` (+ their
- *     bytes in the object store) ARE removed. That is the PHI the issue is about. So are the
- *     facility's warehouse rows: its `ops_extract.entities` snapshot, its `omop_<site>` analytic
- *     schema and that schema's reader role (`ops_extract.forget_site`).
+ *     bytes in the object store) ARE removed. That is the PHI the issue is about.
  *   - `access_audit` is NOT removed here. It records who read which chart, and the schema forbids
  *     the application role from deleting rows younger than a 90-day floor — the blast radius of a
  *     compromised role, not a retention choice. Once `entities` are gone its `target_id`s are opaque
@@ -172,10 +170,6 @@ export async function purgeOffboardedSite(
   // `sites` is not tenant-scoped and the app role holds only SELECT on it, so the
   // mark + journal run as the login role via `withTransaction`, not `withTenant`.
   await withTransaction(pool, async (client) => {
-    // The warehouse copy goes with the records: the landing rows, the `omop_<site>`
-    // analytic schema and its reader role. Owner-only — the tenant role holds no grant there — and
-    // before the mark, so a failure leaves the site unmarked and the next sweep retries.
-    await client.query('SELECT ops_extract.forget_site($1)', [siteId])
     // The patients' manage links are control plane, outside the tenant purge above.
     await client.query('DELETE FROM manage_links WHERE site_id = $1', [siteId])
     await client.query('UPDATE sites SET purged_at = now() WHERE id = $1', [siteId])

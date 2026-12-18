@@ -78,9 +78,8 @@ updates:
           - minor
           - patch
 
-  # Compose image pins: root compose files. Analytics compose builds local Dockerfiles (docker
-  # entries below). RustFS stays ignored; PostgreSQL majors are ignored here too — the
-  # docker-postgres group moves the shared tag, and compose stays in step by hand.
+  # Compose image pins: root compose files. RustFS stays ignored; PostgreSQL majors are ignored
+  # here too — the docker-postgres group moves the shared tag, and compose stays in step by hand.
   - package-ecosystem: docker-compose
     directories:
       - /
@@ -143,12 +142,11 @@ updates:
           - version-update:semver-minor
           - version-update:semver-patch
 
-  # Server, backup sidecar (same PostgreSQL as the server it backs up), and OMOP DDL image in one PR.
+  # Server and backup sidecar (same PostgreSQL as the server it backs up) in one PR.
   - package-ecosystem: docker
     directories:
       - /infra/postgres
       - /infra/backup
-      - /analytics/omop
     schedule:
       interval: weekly
       day: monday
@@ -174,50 +172,3 @@ updates:
       - dependency-name: postgres
         update-types:
           - version-update:semver-major
-
-  # dbt image: Python base via `docker`, hashed packages via `pip` on the same directory.
-  - package-ecosystem: docker
-    directory: /analytics/dbt
-    schedule:
-      interval: weekly
-      day: monday
-      time: '05:00'
-    open-pull-requests-limit: 2
-    labels:
-      - dependencies
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: chore
-      prefix-development: chore
-      include: scope
-    groups:
-      docker-dbt:
-        patterns:
-          - '*'
-        update-types:
-          - minor
-          - patch
-
-  - package-ecosystem: pip
-    directory: /analytics/dbt
-    schedule:
-      interval: weekly
-      day: monday
-      time: '05:00'
-    open-pull-requests-limit: 2
-    labels:
-      - dependencies
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: chore
-      prefix-development: chore
-      include: scope
-    groups:
-      pip-dbt:
-        patterns:
-          - '*'
-        update-types:
-          - minor
-          - patch

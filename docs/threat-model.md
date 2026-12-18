@@ -37,7 +37,7 @@
 | --- | --- | --- |
 | PWA (`apps/web`) | UI, sealed IndexedDB, outbox, sync engine | Workstation |
 | `sync-api` | API, merge, RBAC, sessions, MFA, booking, account, platform, warehouse feed, FHIR | Application server |
-| PostgreSQL | Multi-tenant store with forced RLS, identity vault, analytic schemas | Internal network |
+| PostgreSQL | Multi-tenant store with forced RLS, identity vault | Internal network |
 | RustFS | Attachments, S3 API | Internal network |
 | Backup sidecar | Encrypted database and attachment backups | Internal network |
 | `web` (nginx) | Serves the PWA; generates the CSP at start | Behind the edge |
@@ -132,7 +132,7 @@ POST body, the server logs route patterns, never paths, and journals every discl
 ([`fhir/conformance-profile.md`](fhir/conformance-profile.md#server-read-api)). The warehouse mount (`/api/v1/data`) runs on the bearer of a
 `warehouse:read` account and journals every page in the transaction that read it; `GET /data/omop`
 serves a pseudonymised, date-shifted archive of consenting patients, refused without
-`OMOP_PSEUDONYM_SECRET` or under five persons ([`analytics/README.md`](../analytics/README.md)).
+`OMOP_PSEUDONYM_SECRET` or under five persons ([`data.md`](data.md)).
 
 **CSRF does not apply, because of the model.** The API sets and reads no cookie; every credential is
 an explicit header the PWA's own `fetch` adds (`Authorization`, `X-Person-Session`,
@@ -154,16 +154,6 @@ That is the declared processor model, written into the processor agreement
 operator surface: secrets generated, never hand-written; the env file mode 600; no health data in
 logs (deny-by-default redaction, `apps/sync-api/src/runtime/observability.ts`); metrics off unless a
 token is set.
-
-The analytic copy decrypts on purpose, within bounds. `analytics:extract`
-(`apps/sync-api/src/analytics/loadOpsExtractCli.ts`), run by the operator, refuses
-`NODE_ENV=production` without `--allow-production`, journals itself as a system read, and writes a
-minimised per-site snapshot into `ops_extract.entities`: research-permit patients, an allow-list of
-fields, shifted dates, a keyed person key. dbt projects it into `omop_<site>`. Both sit in the same
-cluster **outside the at-rest envelope**, so a stolen dump carries that snapshot. `ops_extract` is
-owner-only; analysts read `omop_<site>` through one reader role per site; a purge removes the person
-from both in its own transaction, and offboarding drops the rows, the schema and the role. Run the
-extract only where that warehouse is a declared processing.
 
 ### B4 — Tenant ↔ tenant
 
@@ -241,7 +231,6 @@ A facility administrator registers a webhook; the server POSTs integration event
 | Shared database, not one per tenant | Product decision | Forced RLS, architectural sweep, cross-tenant probes; one database per tenant only if the product reverses that decision |
 | The care perimeter is the facility's shared charts | Practice model, no personal caseload | Access journal |
 | A `fhir:read` holder, or a stolen warehouse bearer, reads the whole site | FHIR reads by role; the warehouse feed is headless by design | Per-patient and per-page journal; revocation. An edge access log that records paths records a FHIR resource id |
-| The analytic copy sits outside the at-rest envelope | `ops_extract` and `omop_<site>` are plain tables | Pseudonymised, research-permit only, owner-only landing table, per-site reader role, forgotten on purge (`compliance/dpia.md` R13) |
 | Whoever holds the server keyring can sign webhooks a receiver trusts | Webhook secrets are encrypted under it | Keyring custody. A retry waiting in memory is lost on restart; receivers reconcile from the feed |
 | `main` is unprotected on the forge | Until branch protection requires CI, a force-push or a deletion is possible | Work through pull requests; images published only from an attested commit |
 | A Sigstore outage blocks a publish | Signing fails closed | Retry; verify with `cosign verify` at deploy |
@@ -276,5 +265,3 @@ Against a local or staging stack only; never production, never a third-party sys
    `?patient=`, a bulk export escaping its bound, a read that leaves no journal row.
 10. Warehouse mount and `GET /data/omop`: a bearer of another role or site, a page with no journal
     row, a field the facility did not expect to leave.
-11. The analytic copy: who can connect to `ops_extract` and `omop_<site>`, whether one site's reader
-    sees another's rows, whether an erased patient survives there.

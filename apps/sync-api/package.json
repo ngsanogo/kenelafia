@@ -18,9 +18,7 @@
     "site:export": "tsx src/sites/siteExportCli.ts",
     "site:purge": "tsx src/sites/sitePurgeCli.ts",
     "test": "vitest run --coverage",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "analytics:extract": "tsx src/analytics/loadOpsExtractCli.ts",
-    "analytics:seed-synthetic": "tsx src/analytics/seedSyntheticCli.ts"
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1185.0",

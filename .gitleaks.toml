@@ -26,7 +26,7 @@ Known false positives (SYNTHETIC test/dev data, NEVER real secrets — the healt
    in `apps/sync-api/src/mfa/totp.test.ts` — the standard's own published example, which the test asserts
    to prove the implementation against it. Caught by entropy via `generic-api-key`.
 5. The OMOP warehouse-export unit fixture `test-omop-pseudonym-secret-with-32-characters` in
-   `apps/sync-api/src/omop/*.test.ts` and `analytics/opsExtract.test.ts` — a self-describing
+   `apps/sync-api/src/omop/*.test.ts` — a self-describing
    SYNTHETIC HMAC key for person_source_value tests, never read from the environment. Caught by
    entropy via `generic-api-key`.
 

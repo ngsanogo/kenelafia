@@ -33,10 +33,10 @@ Data flows (detail in [`ARCHITECTURE.md`](../../ARCHITECTURE.md#synchronization)
   people share an age band, sex and region); OMOP from the workstation (pseudonymised, minimum cohort
   size). → R7
 - **Warehouse and analytics**: the identified feed `/api/v1/data/*` for the facility's own pipeline
-  (`warehouse:read`, every page journalled); the OMOP site archive `GET /api/v1/data/omop`; the
-  per-site analytic schema `omop_<site>` built from `ops_extract.entities`. Both OMOP surfaces carry
-  patients with a research permit only, under keyed pseudonyms, with shifted dates, the birth year
-  only, no free text and no ICD-10 code. → R13
+  (`warehouse:read`, every page journalled); the OMOP site archive `GET /api/v1/data/omop`, which
+  carries patients with a research permit only, under keyed pseudonyms, with shifted dates, the
+  birth year only, no free text and no ICD-10 code. The product keeps no analytic copy on the server
+  (ADR 0019). → R13
 - **Telemetry**: aggregated counters from a closed vocabulary (`packages/api-contract/src/telemetry.ts`),
   keyed `site + device + role + day`. → R9
 - **Backups**: database and attachments, encrypted by the backup scripts; the restore drill and the
@@ -69,7 +69,7 @@ re-scores them with counsel for the deployment, and the controller accepts or re
 | R10 | **Public doors**: booking and account registration take identity data from anyone; a taken-over account shows the person's records across establishments | Medium–High | Per-IP rate limits; booking answers carry no chart; the booker's identity is encrypted; passwords hashed (Argon2id) and checked against breached lists; a lockout shared with the other doors; the account session is its own token, refused by facility routes; another establishment opens only by a grant to one clinician; an optional, journalled account TOTP | Reduced. The account's second factor is optional. Re-score with counsel |
 | R11 | **Data leaving through integrations**: webhooks go to a URL an administrator types; an API key reads the event feed | Medium | Ids and times only; public HTTPS addresses only, no redirect followed; HMAC-signed; switched off after repeated failures; secrets encrypted, keys hashed, both revocable | Proposed as acceptable at that shape; the controller decides. A new event kind carrying a chart field is a new processing |
 | R12 | Second-factor and request-queue records about staff and patients | Low | TOTP secrets encrypted; challenges expire; request rows hold kinds, states and ids, not the data; row-level security | Retention of fulfilled requests: `TODO (legal)` |
-| R13 | **A whole site's pseudonymised research data inside the facility database**: whoever holds `OMOP_PSEUDONYM_SECRET` and the care store can link it back, and in a small site shifted dates and rare facts can single a person out | Medium | Strict research opt-in; an allow-list of fields; keyed HMAC pseudonyms under their own secret; a secret 1–365-day shift per patient; birth year only; the landing table is read by the extract only; one reader role per site; purge, erasure and the ledger re-apply forget the person in both tables in the same transaction; a withdrawn consent leaves at the next extract; offboarding drops the schema and its role; the extract refuses `NODE_ENV=production` without `--allow-production` and journals itself; the archive refuses fewer than five persons | Open until the legal review decides the basis for this analytic use, whether the shift and the five-person floor suffice for the population, and who may hold `OMOP_PSEUDONYM_SECRET` |
+| R13 | **A whole site's pseudonymised research data in the site archive**: whoever holds `OMOP_PSEUDONYM_SECRET` and the care store can link it back, and in a small site shifted dates and rare facts can single a person out | Medium | Strict research opt-in; an allow-list of fields; keyed HMAC pseudonyms under their own secret; a secret 1–365-day shift per patient; birth year only; every download journalled; the archive refuses fewer than five persons; the warehouse that loads it applies `/data/purges` on every load | Open until the legal review decides the basis for this analytic use, whether the shift and the five-person floor suffice for the population, and who may hold `OMOP_PSEUDONYM_SECRET` |
 
 ## 4. Privacy-engineering controls
 
