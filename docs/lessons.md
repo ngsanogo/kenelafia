@@ -57,6 +57,10 @@ subject (AGENTS.md, CONTRIBUTING.md, docs/testing.md) and leaves this file. Keep
   record at the same time kept one edit out of two, and both were accepted.
 - What a workstation reads must be what the server merged. It read a copy sealed by one workstation,
   which the server could only replace whole, and colleagues' corrections disappeared (ADR 0007).
+- The clock learns a received record in the transaction that writes it. It learned at the end of
+  the pull: when a later kind failed, the next edit of that record carried an older stamp than the
+  value it replaced, and the server kept that value without a word. Only a simulation of several
+  workstations under random cuts found it (`sync/syncSimulation.test.ts`).
 - What is written in the background may not be there yet when something else reads it. A push could
   read a creation's journal before its seal and send the record without its fields. A test that
   failed only on a busy computer showed it: hold the write at that point to prove such a cause.

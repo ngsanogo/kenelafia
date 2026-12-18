@@ -11,7 +11,7 @@ import Dexie from 'dexie'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { SINGLETON, type HlcSingleton } from '@kenelafia/domain/identity'
 import { SCHEMA_VERSION } from '@kenelafia/domain/syncMeta'
-import { pullEntityType } from './pull'
+import { pullAll, pullEntityType } from './pull'
 
 let db: KenelafiaDB
 let dbName: string
@@ -88,6 +88,41 @@ describe('pull advances the local logical clock', () => {
 
     const after = await localHlc()
     expect(after.lastMillis).toBeGreaterThanOrEqual(9_000_000_000_000)
+  })
+
+  /**
+   * The record is on the disk once its page is written. A clock that learned it only at the end of
+   * the cycle forgot it when a later kind failed: the next edit of that record carried an older
+   * stamp than the value it replaced, and the server kept the old value without a word.
+   */
+  it('has learned a written page even when the pull is cut further on', async () => {
+    const ahead = Date.now() + 2 * 60 * 60 * 1000
+    const hlc = `${String(ahead).padStart(15, '0')}:00007:dev-remote`
+    const answer = (body: unknown) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(body),
+      } as unknown as Response)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input.includes('/summary')) {
+          return answer({
+            maxHlcByType: { Patient: hlc, Pregnancy: hlc },
+            maxPurgeSeq: 0,
+            serverTime: new Date().toISOString(),
+          })
+        }
+        if (input.includes('/entities/Patient')) return answer({ entities: [remotePatient(hlc)] })
+        return Promise.reject(new TypeError('network'))
+      }),
+    )
+
+    await expect(pullAll(db)).rejects.toThrow('network')
+
+    expect(await db.patients.count()).toBe(1)
+    expect((await localHlc()).lastMillis).toBeGreaterThanOrEqual(ahead)
   })
 
   it('a malformed remote HLC is skipped, never fatal to the page', async () => {

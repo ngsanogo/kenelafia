@@ -146,18 +146,14 @@ describe('clock folding — one HLC, never the entities', () => {
     expect(laterHlc(null, null)).toBeNull()
   })
 
-  it('folds a page into a running maximum without keeping the page', () => {
-    const first = foldRemoteHlcMax([pregnancy(1), pregnancy(5)], now, null)
-    const second = foldRemoteHlcMax([pregnancy(2), pregnancy(9)], now, first)
-    expect(second?.lastMillis).toBe(1700000 + 9)
+  it('keeps the latest stamp of a page', () => {
+    expect(foldRemoteHlcMax([pregnancy(2), pregnancy(9), pregnancy(5)], now)?.lastMillis).toBe(
+      1700000 + 9,
+    )
   })
 
   it('ignores an unparseable stamp instead of dropping the whole page', () => {
-    const folded = foldRemoteHlcMax(
-      [pregnancy(1, { updatedAtHlc: 'not-an-hlc' }), pregnancy(4)],
-      now,
-      null,
-    )
+    const folded = foldRemoteHlcMax([pregnancy(1, { updatedAtHlc: 'not-an-hlc' }), pregnancy(4)], now)
     expect(folded?.lastMillis).toBe(1700000 + 4)
   })
 
@@ -166,6 +162,6 @@ describe('clock folding — one HLC, never the entities', () => {
     const wild = pregnancy(1, {
       updatedAtHlc: `${String(now + 30 * 24 * 3600 * 1000).padStart(15, '0')}:00001:d-wild`,
     })
-    expect(foldRemoteHlcMax([wild], now, null)).toBeNull()
+    expect(foldRemoteHlcMax([wild], now)).toBeNull()
   })
 })

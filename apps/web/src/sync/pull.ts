@@ -268,12 +268,6 @@ export async function pullEntityType(
   db: KenelafiaDB,
   entityType: EntityKind,
   opts: SyncClientOptions & { readGuard?: ReadGuard; keyProvider?: KeyProvider } = {},
-  /**
-   * Running clock maximum, supplied by `pullAll` so the merge happens only once per cycle. Absent
-   * (isolated call, test harnesses) ⇒ this type merges on its own: the clock advances in both
-   * cases, only the granularity changes. A single HLC, not the entities that produced it.
-   */
-  remoteClock?: { max: HlcState | null },
 ): Promise<PullTypeReport> {
   let sinceHlc = await readPullCursor(db, entityType)
   // Without the facility key, what the server merged cannot be sealed. Such a pull stays on the
@@ -288,12 +282,6 @@ export async function pullEntityType(
   let held = 0
   let incompatible = 0
   let usernameRenames: UsernameRename[] = []
-  /**
-   * Running max of the plausible remote HLCs seen — all the clock merge ever needs. Keeping only
-   * the max, not every entity, matters on a workstation enrolling into a site with years of data:
-   * holding every entity in memory (times ~28 types in `pullAll`) would exhaust it.
-   */
-  let remoteHlcMax: HlcState | null = null
   /**
    * HLC of the oldest record this cycle did not write — the ceiling the pull cursor must not cross.
    *
@@ -323,7 +311,10 @@ export async function pullEntityType(
         : page.entities
     const ceilingBeforePage = oldestUnwrittenHlc
 
-    await db.transaction('rw', [table, db.changeLog], async () => {
+    // The clock learns the page in the transaction that writes it. A record on the disk that the
+    // clock has not seen would let the next local edit carry an older stamp than the value it
+    // replaces: the server would keep that value and the edit would be lost without a word.
+    await db.transaction('rw', [table, db.changeLog, db.singletons], async () => {
       const pending = await pendingEntityIds(db, entityType)
       // One batched read of the page's existing rows, not one `table.get` per entity: 500
       // sequential IndexedDB round trips inside the write transaction would lengthen it and starve
@@ -371,9 +362,8 @@ export async function pullEntityType(
       }
 
       if (rowsToPut.length > 0) await table.bulkPut(rowsToPut)
+      await learnRemoteHlc(db, foldRemoteHlcMax(page.entities, nowMillis()))
     })
-
-    remoteHlcMax = foldRemoteHlcMax(page.entities, nowMillis(), remoteHlcMax)
 
     /**
      * Progress is committed per page, not once the whole type is drained, so an interrupted
@@ -417,11 +407,6 @@ export async function pullEntityType(
    * without this protection.
    */
   // The watermark itself is enforced inside the page loop above, where progress is committed.
-  // Merging the clock per type would open one read-modify-write transaction on the same singleton
-  // per type every cycle; `pullAll` folds one maximum instead and commits a single time.
-  if (remoteClock) remoteClock.max = laterHlc(remoteClock.max, remoteHlcMax)
-  else await commitRemoteHlc(db, remoteHlcMax)
-
   if (entityType === 'User' && applied > 0) {
     const syncCtx = await syncHousekeepingContext(db)
     if (syncCtx) {
@@ -544,13 +529,9 @@ export async function pullAll(
     : skippedPurgeReport(await readPurgeCursor(db))
 
   const types: PullTypeReport[] = []
-  // Clock merged once for the whole cycle, on the max across all types (see `commitRemoteHlc`):
-  // one transaction instead of one per type, and a single HLC rather than holding every entity of
-  // every type in memory.
-  const remoteClock: { max: HlcState | null } = { max: null }
   for (const entityType of targets.types) {
     try {
-      types.push(await pullEntityType(db, entityType, opts, remoteClock))
+      types.push(await pullEntityType(db, entityType, opts))
     } catch (err) {
       // Server RBAC: 403 = this role may not read this type. Not an outage — least privilege. Skip
       // the type and continue others; 403 must never bubble to the engine (it would treat it as a
@@ -564,7 +545,6 @@ export async function pullAll(
       throw err
     }
   }
-  await commitRemoteHlc(db, remoteClock.max)
   return {
     types,
     fetched: types.reduce((n, t) => n + t.fetched, 0),
@@ -587,16 +567,9 @@ export function laterHlc(a: HlcState | null, b: HlcState | null): HlcState | nul
   return a
 }
 
-/**
- * Folds one page into the running clock maximum. Pure, and deliberately so: it is what lets the
- * pull keep a single HLC instead of every entity it ever saw.
- */
-export function foldRemoteHlcMax(
-  entities: readonly EntityPayload[],
-  now: number,
-  current: HlcState | null,
-): HlcState | null {
-  let remoteMax = current
+/** The latest plausible stamp of one page: all the clock needs to learn from it. Pure. */
+export function foldRemoteHlcMax(entities: readonly EntityPayload[], now: number): HlcState | null {
+  let remoteMax: HlcState | null = null
   for (const entity of entities) {
     // A row whose HLC is unreadable is ignored, never fatal: it comes off the network, and a whole
     // page must not fall over for one malformed string.
@@ -604,8 +577,8 @@ export function foldRemoteHlcMax(
     if (!parsed) continue
     // Same treatment for an HLC that parses but is implausible: a workstation whose clock restarted
     // in the future would contaminate every other one permanently (see `isPlausibleRemoteHlc`). The
-    // row is dropped from the max computation only — the entity itself has already been written;
-    // it is the logical clock that refuses to learn from it.
+    // row is dropped from the max computation only — the entity itself is written; it is the
+    // logical clock that refuses to learn from it.
     if (!isPlausibleRemoteHlc(parsed, now)) continue
     remoteMax = laterHlc(remoteMax, parsed)
   }
@@ -613,32 +586,27 @@ export function foldRemoteHlcMax(
 }
 
 /**
- * Merges a remote HLC (called after the page loop, outside the write transaction). Without it the
- * physical component is only `Date.now()`, so a workstation whose clock lags would silently lose
- * every field race. Kept outside the transaction since advancing the clock need not be atomic with
- * the received rows.
+ * Merges a remote HLC into the local clock, inside the transaction that writes the page it comes
+ * from. Without it the physical component is only `Date.now()`, so a workstation whose clock lags
+ * would lose every field race to its peers.
  */
-/** Writes the folded maximum into the local clock, if it teaches us anything. */
-async function commitRemoteHlc(db: KenelafiaDB, remoteMax: HlcState | null): Promise<void> {
+async function learnRemoteHlc(db: KenelafiaDB, remoteMax: HlcState | null): Promise<void> {
   if (!remoteMax) return
+  const rec = (await db.singletons.get(SINGLETON.hlc)) as HlcSingleton | undefined
+  const prev = rec?.state ?? HLC_ZERO
 
-  await db.transaction('rw', db.singletons, async () => {
-    const rec = (await db.singletons.get(SINGLETON.hlc)) as HlcSingleton | undefined
-    const prev = rec?.state ?? HLC_ZERO
+  // We merge only if the remote teaches us something. `hlcReceive` takes `max(prev, remote, now)`,
+  // so merging unconditionally on every pull would drift the logical clock at each poll. It is
+  // `hlcSend`'s role, at the moment of a write, to account for physical time; here we only learn
+  // what the other workstations have seen.
+  const remoteAhead =
+    remoteMax.lastMillis > prev.lastMillis ||
+    (remoteMax.lastMillis === prev.lastMillis && remoteMax.counter > prev.counter)
+  if (!remoteAhead) return
 
-    // We merge only if the remote teaches us something. `hlcReceive` takes `max(prev, remote, now)`,
-    // so merging unconditionally on every pull would drift the logical clock at each poll. It is
-    // `hlcSend`'s role, at the moment of a write, to account for physical time; here we only learn
-    // what the other workstations have seen.
-    const remoteAhead =
-      remoteMax.lastMillis > prev.lastMillis ||
-      (remoteMax.lastMillis === prev.lastMillis && remoteMax.counter > prev.counter)
-    if (!remoteAhead) return
-
-    const singleton: HlcSingleton = {
-      key: SINGLETON.hlc,
-      state: hlcReceive(prev, remoteMax, nowMillis()),
-    }
-    await db.singletons.put(singleton)
-  })
+  const singleton: HlcSingleton = {
+    key: SINGLETON.hlc,
+    state: hlcReceive(prev, remoteMax, nowMillis()),
+  }
+  await db.singletons.put(singleton)
 }
