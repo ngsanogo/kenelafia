@@ -40,4 +40,5 @@ curated `concept_mapping`. Their documentation moves to `docs/data.md`.
 A facility that wants OMOP tables in a database loads the `/data/omop` archive, or maps the
 `/data/entities` feed itself, and applies `/data/purges` on every load. An erasure and an offboarding
 no longer touch any schema but the care store's. A database that ran dbt loses those schemas when
-016 is applied: back it up first if anyone still reads them.
+016 is applied: back it up first if anyone still reads them. The tooling is in the history, in the
+parent of the commit that removed it, for the day a facility asks for research tables again.
