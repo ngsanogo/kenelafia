@@ -36,7 +36,7 @@
     "@kenelafia/domain": "workspace:*",
     "@kenelafia/i18n": "workspace:*",
     "@kenelafia/omop-cdm": "workspace:*",
-    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/browser": "14.2.0",
     "dexie": "4.4.7",
     "jsep": "1.6.0",
     "leaflet": "1.9.4",
