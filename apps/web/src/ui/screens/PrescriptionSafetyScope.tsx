@@ -5,14 +5,13 @@ import { S } from '@/i18n'
 
 /**
  * What the prescription form checks, said once, above the lines: either the scope of the barrier,
- * never implying that an unlisted pair is safe, or that nothing is checked by the software at all.
+ * never implying that an unlisted pair is safe, or, in one sentence, that nothing is checked at all.
  */
 export function PrescriptionSafetyScope() {
   if (clinicalSafetyDisabled()) {
     return (
       <Alert tone="warn" icon={<AlertTriangle size={16} aria-hidden />}>
-        <p className="text-sm font-semibold text-ink">{S.prescription.safetyDisabledTitle}</p>
-        <p className="mt-1 text-sm text-ink">{S.prescription.safetyDisabledBody}</p>
+        <p className="text-sm font-medium text-ink">{S.prescription.safetyDisabled}</p>
       </Alert>
     )
   }
