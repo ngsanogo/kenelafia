@@ -107,26 +107,30 @@ export function ClinicalProgramsSection({
                     {prog.specialty}
                     {blocked ? <span className="block text-xs">{S.encounter.needPregnancy}</span> : null}
                   </td>
-                  <td className={`${TD_CLASS} space-x-1 whitespace-nowrap text-right`}>
-                    {canBook ? (
+                  <td className={TD_CLASS}>
+                    {/* Side by side when the row has room; stacked on a tablet held upright, rather
+                        than past the edge. The gap makes up for the buttons' negative margins. */}
+                    <div className="flex flex-wrap justify-end gap-x-1 gap-y-5">
+                      {canBook ? (
+                        <Button
+                          variant="quiet"
+                          className={ROW_ACTION_CLASS}
+                          aria-describedby={nameId}
+                          onPress={() => setBooking(prog)}
+                        >
+                          {S.appointment.book}
+                        </Button>
+                      ) : null}
                       <Button
                         variant="quiet"
                         className={ROW_ACTION_CLASS}
                         aria-describedby={nameId}
-                        onPress={() => setBooking(prog)}
+                        isDisabled={blocked}
+                        onPress={() => onStartProgram(prog.id, pregnancy ?? undefined)}
                       >
-                        {S.appointment.book}
+                        {S.encounter.new}
                       </Button>
-                    ) : null}
-                    <Button
-                      variant="quiet"
-                      className={ROW_ACTION_CLASS}
-                      aria-describedby={nameId}
-                      isDisabled={blocked}
-                      onPress={() => onStartProgram(prog.id, pregnancy ?? undefined)}
-                    >
-                      {S.encounter.new}
-                    </Button>
+                    </div>
                   </td>
                 </tr>
               )

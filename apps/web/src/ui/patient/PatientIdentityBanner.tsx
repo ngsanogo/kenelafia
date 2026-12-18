@@ -36,7 +36,9 @@ export function PatientIdentityBanner({
       className={`border-b border-line bg-page py-4 ${sticky ? 'sticky top-14 z-20 lg:top-0' : ''}`}
     >
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1">
+        {/* The identity keeps 16rem before the buttons may sit beside it; on a narrow screen they
+            go under it instead of squeezing the name a word a line. */}
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Heading className="text-lg font-semibold break-words text-ink">
               {formatPatientName(patient)}
