@@ -20,7 +20,7 @@ import { makeRepositories, type Repositories } from '@/repo/repositories'
 import { SessionKeyProvider } from '@/repo/keyProvider'
 import { generateDek, importDek } from '@/core/keyvault'
 import { PatientIndex } from '@/repo/patientIndex'
-import { seedDemoData } from './demoSeed'
+import { adoptDemoCohortIfPresent, seedDemoData } from './demoSeed'
 import { listPatientInvoices } from '@/repo/billing'
 import {
   DEMO_BACKGROUND_PATIENTS,
@@ -153,6 +153,29 @@ describe('Demo data — patient records (step 0.7)', () => {
       expect(p.readableId.startsWith('CSK-')).toBe(true)
       expect(isValidReadableId(p.readableId)).toBe(true)
     }
+  })
+
+  it('does not write the cohort as a secretary (the server would park it as forbidden_role)', async () => {
+    const secretary: WriteContext = { ...physician, role: 'MedicalSecretary' }
+    const result = await seedDemoData(db, repos, index, secretary, { proceduralCount: 0 })
+
+    expect(result.added).toBe(0)
+    expect(result.alreadyPresent).toBe(false)
+    expect(await db.changeLog.count()).toBe(0)
+  })
+
+  it('adopts a pulled cohort so a later secretary sign-in does not reseed', async () => {
+    await seedDemoData(db, repos, index, physician, { proceduralCount: 0 })
+    await db.singletons.delete(SINGLETON.demoSeed)
+    const before = await db.changeLog.count()
+    const secretary: WriteContext = { ...physician, role: 'MedicalSecretary' }
+
+    expect(await adoptDemoCohortIfPresent(db, index)).toBe(true)
+    const result = await seedDemoData(db, repos, index, secretary, { proceduralCount: 0 })
+
+    expect(result.alreadyPresent).toBe(true)
+    expect(result.added).toBe(0)
+    expect(await db.changeLog.count()).toBe(before)
   })
 
   it('is idempotent: clicking again does not duplicate the cohort', async () => {

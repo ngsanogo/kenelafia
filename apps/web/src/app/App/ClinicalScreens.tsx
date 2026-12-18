@@ -60,7 +60,7 @@ export type ClinicalScreensProps = {
   openWorkspace: (dbName: string, isNew: boolean) => void
   goToSelector: () => void
   openAuthenticatedSession: (auth: AuthenticatedSession, siteId?: string) => void
-  endSession: () => void
+  endSession: () => void | Promise<void>
   lockScreen: () => void
   setSession: Dispatch<SetStateAction<Session | null>>
   onWorkstationRevoked: () => void
@@ -164,7 +164,9 @@ export function ClinicalScreens(props: ClinicalScreensProps): {
             syncPaused={locked || resuming}
             unlockServerSessionPending={unlockServerSessionPending}
             onDismissUnlockServerSessionPending={() => setUnlockServerSessionPending(false)}
-            onLogout={endSession}
+            onLogout={() => {
+              void endSession()
+            }}
             onReauthenticate={lockScreen}
             onSessionUpdate={setSession}
             onWorkstationRevoked={onWorkstationRevoked}

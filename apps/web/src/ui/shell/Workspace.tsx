@@ -76,7 +76,7 @@ export function Workspace({
   syncPaused?: boolean
   unlockServerSessionPending?: boolean
   onDismissUnlockServerSessionPending?: () => void
-  onLogout: () => void
+  onLogout: () => void | Promise<void>
   /** Locks the screen so its unlock re-proves the person (lapsed person session). */
   onReauthenticate?: () => void
   /** Propagates hot-reloaded UserPolicy into App state. */
@@ -122,7 +122,9 @@ export function Workspace({
         }
       : undefined,
   })
-  useDeactivationSignOut(syncSnapshot.lastError, site.siteId, session.user.id, onLogout)
+  useDeactivationSignOut(syncSnapshot.lastError, site.siteId, session.user.id, () => {
+    void onLogout()
+  })
   useWorkstationRevocation(syncSnapshot.lastError, onWorkstationRevoked)
 
   // Memoised so the compiler knows it is not mutated after the hooks below read it.
@@ -413,7 +415,9 @@ export function Workspace({
             onDismissActivePatient={() => setActivePatient(null)}
             onGoHelp={goHelp}
             onGoAccount={goAccount}
-            onLogout={() => onLogout()}
+            onLogout={() => {
+              void onLogout()
+            }}
             onShowShortcuts={openShortcuts}
           />
         ) : null}
@@ -454,7 +458,9 @@ export function Workspace({
               onGoSettings={goSettings}
               onGoAccount={goAccount}
               onGoHelp={goHelp}
-              onLogout={() => onLogout()}
+              onLogout={() => {
+                void onLogout()
+              }}
               onShowShortcuts={openShortcuts}
             />
           )}
