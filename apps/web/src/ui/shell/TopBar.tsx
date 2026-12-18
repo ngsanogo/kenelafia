@@ -73,7 +73,7 @@ export function TopBar({
   onGoSettings: () => void
   onGoAccount: () => void
   onGoHelp: () => void
-  onLogout: () => void
+  onLogout: () => void | Promise<void>
   onShowShortcuts: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -160,7 +160,13 @@ export function TopBar({
           <IconButton label={S.shortcuts.title} onPress={onShowShortcuts} className="self-center">
             <Keyboard size={18} aria-hidden />
           </IconButton>
-          <IconButton label={S.header.logoutAria} onPress={onLogout} className="self-center">
+          <IconButton
+            label={S.header.logoutAria}
+            onPress={() => {
+              void onLogout()
+            }}
+            className="self-center"
+          >
             <LogOut size={18} aria-hidden />
           </IconButton>
         </div>
@@ -212,7 +218,12 @@ export function TopBar({
               <img src="/favicon.svg" alt="" width={20} height={20} className="size-5" />
               {S.nav.publicSite}
             </a>
-            <Button onPress={fromMenu(onLogout)} className="self-start">
+            <Button
+              onPress={fromMenu(() => {
+                void onLogout()
+              })}
+              className="self-start"
+            >
               <LogOut size={16} aria-hidden />
               {S.header.logoutAria}
             </Button>

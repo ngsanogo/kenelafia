@@ -179,11 +179,11 @@ function ClinicalApp({ ecosystemClient }: { ecosystemClient: EcosystemClient }) 
             }}
             onSwitchUser={() => {
               clinicalSession.setLocked(false)
-              clinicalSession.endSession()
+              void clinicalSession.endSession()
             }}
             onForceLogout={() => {
               clinicalSession.setLocked(false)
-              clinicalSession.endSession()
+              void clinicalSession.endSession()
             }}
           />
         </ErrorBoundary>

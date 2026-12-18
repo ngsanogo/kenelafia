@@ -22,6 +22,7 @@ import {
   reattachSyncTokens,
   type SyncTokenSnapshot,
 } from '@/sync/config'
+import { syncNow } from '@/sync/syncNow'
 import { facilityLogout } from '@/api/facility'
 import { useInactivityLock } from '@/ui/shell/useInactivityLock'
 import { followPeerCharts } from '@/app/peerCharts'
@@ -75,7 +76,7 @@ export type ClinicalSessionState = {
   inactivity: ReturnType<typeof useInactivityLock>
   lockScreen: () => void
   openAuthenticatedSession: (auth: AuthenticatedSession, siteId?: string) => void
-  endSession: () => void
+  endSession: () => void | Promise<void>
   clearLockedTokens: () => void
   reattachLockedTokens: () => void
   setTabSessionChecked: Dispatch<SetStateAction<boolean>>
@@ -95,6 +96,8 @@ export function useClinicalSession({
   setEntry,
 }: UseClinicalSessionArgs): ClinicalSessionState {
   const [session, setSession] = useState<Session | null>(null)
+  /** True while logout flushes the outbox — hold the inactivity lock so it cannot overlay sign-in. */
+  const [flushingLogout, setFlushingLogout] = useState(false)
   const [tabSessionChecked, setTabSessionChecked] = useState(false)
   const [indexReady, setIndexReady] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -113,10 +116,10 @@ export function useClinicalSession({
   // Automatic lock on inactivity: warn at 3 min, lock at 5 min. Purges the DEK, narrows the read
   // guard, and pauses sync until re-auth. Armed for any open session, encrypted or not.
   //
-  // `holdWhile` covers the one interval where the user cannot be active: the splash, while the demo
-  // seed runs. Locking there would purge the DEK the seed is using, killing it mid-cohort behind an
-  // unlock prompt. The clock stays armed throughout and the hold is capped, so a hung operation
-  // still locks (§4 fail-closed).
+  // `holdWhile` covers intervals where the user cannot be active: the splash while the demo seed
+  // runs, and logout while the outbox flushes. Locking mid-seed would purge the DEK the seed is
+  // using; locking mid-logout overlays the sign-in door. The clock stays armed and the hold is
+  // capped, so a hung operation still locks (§4 fail-closed).
   const preparingBehindSplash = demoBootstrap && !demoReady
   // One lock, two callers: inactivity, and the sync banner's "confirm with my password" when the
   // person session has lapsed — the unlock is what re-proves the person to the server.
@@ -133,7 +136,7 @@ export function useClinicalSession({
   const inactivity = useInactivityLock(session !== null && !locked, {
     warnAfterMs: INACTIVITY_WARN_MS,
     lockAfterMs: INACTIVITY_LOCK_MS,
-    holdWhile: preparingBehindSplash,
+    holdWhile: preparingBehindSplash || flushingLogout,
     onLock: lockScreen,
   })
   // A logout (null session) clears any lock left pending.
@@ -298,16 +301,14 @@ export function useClinicalSession({
           if (attempt.abandoned) return
           runtime.patientIndex.replaceAll(patients)
         }
-        // Open the desk as soon as the cohort is present: running clinician-hour setup before this
-        // would stall a MedicalSecretary sign-in (they hold agenda:configure) on the splash while
-        // every demo patient is already in IndexedDB.
+        // Open the desk once the cohort is present. Exhaustive setup and today's clinic flush
+        // themselves; logout also flushes so a role switch cannot push another user's outbox.
         setDemoReady(true)
         void demo
           .ensureDemoExhaustive(runtime, session, facility)
           .catch((e) => {
             if (!attempt.abandoned) logFailure('demo.ensureDemoExhaustive', e)
           })
-          // Today's clinic once the accounts exist: a demo opened any day shows a day.
           .then(() => (attempt.abandoned ? undefined : demo.ensureDemoTodayNow(runtime, session)))
           .catch((e) => {
             if (!attempt.abandoned) logFailure('demo.ensureDemoToday', e)
@@ -336,25 +337,38 @@ export function useClinicalSession({
     setLocked(false)
   }
 
-  function endSession() {
-    clearTabSession()
-    // Defence in depth: the device token is bound to the user who just left (`devices.user_id`
-    // server side). `syncTokenBelongsTo` would already refuse it for the next user, but a secret
-    // whose use is over must not outlive the session that obtained it.
+  async function endSession() {
     const siteId = site?.siteId
-    if (siteId) {
-      // Bump the server epoch while credentials still exist locally; then clear them.
-      if (loadSyncToken(siteId) && loadPersonSession(siteId)) {
-        void facilityLogout(siteId).catch(() => undefined)
+    // Flush under THIS role before clearing credentials: `/push` authorises the live session, not
+    // the change's authorId. Hold the inactivity lock so a slow flush cannot overlay sign-in.
+    setFlushingLogout(true)
+    try {
+      if (runtime && siteId && loadSyncToken(siteId) && loadPersonSession(siteId)) {
+        try {
+          await syncNow(runtime.db, siteId, runtime.device.deviceId, {
+            siteId,
+            keyProvider: runtime.keyProvider,
+            readGuard: runtime.readGuard,
+          })
+        } catch {
+          /* still leave */
+        }
       }
-      clearSyncToken(siteId)
+    } finally {
+      clearTabSession()
+      lockedTokens.current = null
+      setUnlockServerSessionPending(false)
+      setResuming(false)
+      setLocked(false)
+      setSession(null)
+      if (siteId) {
+        if (loadSyncToken(siteId) && loadPersonSession(siteId)) {
+          void facilityLogout(siteId).catch(() => undefined)
+        }
+        clearSyncToken(siteId)
+      }
+      setFlushingLogout(false)
     }
-    // A logout reached from the lock overlay (switch user / forced) must not let a later unlock
-    // restore the departed user's credentials.
-    lockedTokens.current = null
-    setUnlockServerSessionPending(false)
-    setResuming(false)
-    setSession(null)
   }
 
   function clearLockedTokens() {

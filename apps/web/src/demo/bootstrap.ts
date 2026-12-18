@@ -287,11 +287,27 @@ export async function ensureDemoSiteAndSession(
 
 export async function ensureDemoPatients(rt: AppRuntime, session: Session): Promise<DemoSeedResult> {
   try {
-    return await seedDemoData(rt.db, rt.repos, rt.patientIndex, session.ctx, {
+    // Another browser (or an earlier Playwright context) may already hold the facility's cohort.
+    // Pull and adopt before writing: reseeding under the signed-in role parks clinical changes as
+    // `forbidden_role` when that role is not a clinician (smoke on a shared server).
+    const serverBacked = demoFacilityId() !== null
+    if (serverBacked) {
+      await syncWithFacility(rt, session.ctx.siteId)
+      const { patients } = await loadActivePatients(rt.db, rt.keyProvider)
+      rt.patientIndex.replaceAll(patients)
+      await adoptDemoCohortIfPresent(rt.db, rt.patientIndex)
+    }
+    const result = await seedDemoData(rt.db, rt.repos, rt.patientIndex, session.ctx, {
       skipPatientMerge: true,
       // The live demo carries a realistic background ANC file behind the curated cases.
       backgroundCohortCount: DEMO_BACKGROUND_PATIENTS,
     })
+    // Push under THIS session before a logout can hand the outbox to a cashier: `/push` authorises
+    // the authenticated role, not the change's authorId (see sync apply/push).
+    if (serverBacked && result.added > 0) {
+      await syncWithFacility(rt, session.ctx.siteId)
+    }
+    return result
   } catch (err) {
     throw new DemoBootstrapError(
       'seed-failed',
@@ -316,6 +332,7 @@ export async function ensureDemoExhaustive(
     await ensureDemoSiteConfig(rt, session, facility)
     await ensureDemoAccounts(rt, session)
     await ensureDemoAgenda(rt, session)
+    if (demoFacilityId()) await syncWithFacility(rt, session.ctx.siteId)
   } catch (err) {
     throw new DemoBootstrapError(
       'accounts-failed',
@@ -331,7 +348,11 @@ export async function ensureDemoExhaustive(
 export async function ensureDemoTodayNow(rt: AppRuntime, session: Session): Promise<void> {
   const { created } = await ensureDemoToday(rt, session, nowLocalDateTimeIso())
   // The screens already on show read before the day was written: tell them, as a pull does.
-  if (created > 0) emitSyncApplied()
+  if (created > 0) {
+    emitSyncApplied()
+    // Same outbox rule as ensureDemoPatients: flush before another role can sign in on this DB.
+    if (demoFacilityId()) await syncWithFacility(rt, session.ctx.siteId)
+  }
 }
 
 /**

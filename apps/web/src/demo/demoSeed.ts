@@ -20,6 +20,7 @@ import {
 } from '@kenelafia/domain/demoData'
 import { seedShowcaseTen } from './demoShowcaseTen'
 import type { DemoSeedDetails, DemoShowcaseTenDeps } from './demoSeedContract'
+import { demoMay } from './demoPermission'
 // v8 exhaustive coverage is intentionally NOT a static import: it is an optional layer the
 // orchestrator loads after the showcase spine (`demoSeedContract` boundary).
 import { seedDemoPractitionerAgenda } from './demoPractitionerAgenda'
@@ -194,6 +195,13 @@ export async function seedDemoData(
   // yet, or a decrypt miss), even though IndexedDB already holds the cohort.
   if (versionOk && !opts.force) {
     return { added: 0, alreadyPresent: true, missingModules: [], details: { ...EMPTY_DETAILS } }
+  }
+
+  // The cohort writes encounters and observations. A secretary or cashier signing in on a fresh
+  // browser must adopt the facility's pulled copy (`adoptDemoCohortIfPresent`), not recreate it:
+  // those roles lack `clinical:write`, and the server parks every such push as `forbidden_role`.
+  if (!demoMay(ctx, 'clinical:write')) {
+    return { added: 0, alreadyPresent: false, missingModules: [], details: { ...EMPTY_DETAILS } }
   }
 
   // The stories book, prescribe, report and bill at every step: without one of these modules they

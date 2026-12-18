@@ -30,6 +30,11 @@ subject (AGENTS.md, CONTRIBUTING.md, docs/testing.md) and leaves this file. Keep
   that `clinic-day.spec.ts` had already used (#166, #171).
 - A journey against a shared server cannot rely on today's clinic: whoever opened the demo first
   seeded it at their own time of day, and in the evening nobody is left to check in.
+- Demo seed and logout must flush sync under the role that wrote: `/push` authorises the live
+  session, not the change's authorId, so an admin or physician outbox handed to a cashier is parked
+  as `forbidden_role` (smoke on a shared server).
+- A fresh browser on a server-backed demo adopts the pulled cohort before reseeding; a secretary
+  must not recreate clinical rows their role cannot push.
 - Type every request body a script sends with its contract type (`CreateSiteRequest`): an
   untyped object let `pnpm sync:simulate` run without the time zone the server came to require,
   and no check noticed for two months.

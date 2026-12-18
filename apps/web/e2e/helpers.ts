@@ -135,6 +135,19 @@ export async function enrollFacility(
 /** Sign out from the workspace header (icon button with accessible label). */
 export async function logoutFromWorkspace(page: Page): Promise<void> {
   await page.getByRole('button', { name: fr.header.logoutAria }).click()
+  // Logout flushes sync under the leaving role before clearing tokens; wait for the sign-in door.
+  const userField = page.getByLabel(fr.login.username)
+  const switchUser = page.getByRole('button', { name: fr.login.switchUser })
+  for (let i = 0; i < 240; i++) {
+    if (await userField.isVisible().catch(() => false)) return
+    if (await switchUser.isVisible().catch(() => false)) {
+      await switchUser.click()
+      await expect(userField).toBeVisible({ timeout: 60_000 })
+      return
+    }
+    await page.waitForTimeout(500)
+  }
+  await expect(userField).toBeVisible({ timeout: 1_000 })
 }
 
 /** Recovery key step after enrollment — checkbox only when a key is shown. */
