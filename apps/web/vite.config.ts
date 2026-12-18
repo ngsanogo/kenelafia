@@ -71,8 +71,9 @@ function productionCsp(): string {
 /**
  * `/` (public home), `/rdv/<siteId>` (booking), `/r/<token>`,
  * `/cabinet/<siteId>`, `/annuaire`, `/legal`… and `/professionnels` are the
- * patient pages (`patient.html`), and so is `/compte`, which redirects to `/pro/compte`
- * (production nginx; Vite via patient.html). The clinical PWA is under `/pro/` (path routes).
+ * patient pages (`patient.html`), and so is `/compte`, which redirects to `/patient`
+ * (production nginx; Vite via patient.html). The clinical PWA is under `/pro/` (path routes);
+ * `/patient`, the person account as patients reach it, is the same document.
  */
 function isPatientPath(url: string): boolean {
   const path = url.split('?')[0] ?? ''
@@ -82,7 +83,7 @@ function isPatientPath(url: string): boolean {
 
 /** SPA fallback for every clinical path; real files under `/pro/` keep their extension. */
 function isClinicalSpaPath(path: string): boolean {
-  if (path === '/pro' || path === '/pro/') return true
+  if (path === '/pro' || path === '/pro/' || path === '/patient' || path === '/patient/') return true
   return path.startsWith('/pro/') && !/\.\w+$/.test(path)
 }
 

@@ -17,7 +17,7 @@ function addressLine(controller: PrivacyController): string | undefined {
 }
 
 /**
- * Patient-facing privacy notice on `/pro/compte`: a heading and its paragraphs in the second ink, at
+ * Patient-facing privacy notice on `/patient`: a heading and its paragraphs in the second ink, at
  * the foot of the page — no box around it. When `controller` is set, the facility name and public
  * contact (already on site settings) identify the controller of the processing, and the notice
  * speaks of that facility; without one — an account no establishment has attached yet — it speaks

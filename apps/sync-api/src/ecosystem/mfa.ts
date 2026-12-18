@@ -1,5 +1,5 @@
 /**
- * TOTP MFA for `/pro/compte` (parity with `../mfa/service.ts`). Facility MFA only covers establishment
+ * TOTP MFA for `/patient` (parity with `../mfa/service.ts`). Facility MFA only covers establishment
  * entry; without this, a stolen account password opens every linked chart/grant.
  *
  * Tickets and TOTP steps succeed once (`DELETE … RETURNING`, `totp_last_counter < n`); wrong codes

@@ -25,9 +25,9 @@ cut.
   is several clinicians, each with an agenda.
 - **The patient books the visit** on `/rdv/<siteId>`: a clinician and a time, never a chart. The
   desk attaches the booking to the patient's record.
-- **One account per person** on `/pro/compte`. It enters each establishment that attached that person.
-  Care stays in the establishment that produced it; another establishment sees it only when the
-  patient grants it.
+- **One account per person** on `/patient` (staff reach it from the clinical app at `/pro/compte`).
+  It enters each establishment that attached that person. Care stays in the establishment that
+  produced it; another establishment sees it only when the patient grants it.
 - **Clinical programmes are data**: the antenatal pathway ships with multi-visit follow-up; other
   programmes become JSON definitions.
 - **Geography-neutral**: the currency is chosen for each facility; identifier schemes, reporting packs

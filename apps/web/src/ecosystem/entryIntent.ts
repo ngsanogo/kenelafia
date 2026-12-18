@@ -1,5 +1,5 @@
 /**
- * In-memory hand-off from `/pro/compte` to the clinical shell (two React trees, one page).
+ * In-memory hand-off from `/patient` to the clinical shell (two React trees, one page).
  * Carries the password that will seal the local DB — never storage; a reload loses it.
  * `take` clears on first read so a stale note cannot replay.
  */

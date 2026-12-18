@@ -53,7 +53,7 @@ describe('HomePage', () => {
   it('offers the patient and professional doors, and paired utility icons, in the chrome', () => {
     render(<HomePage directory={directoryWith([])} />)
     const nav = screen.getByRole('navigation', { name: patientFr.home.nav })
-    expect(nav.querySelector(`a[href="/pro/compte"]`)).toHaveTextContent(patientFr.home.patient)
+    expect(nav.querySelector(`a[href="/patient"]`)).toHaveTextContent(patientFr.home.patient)
     expect(nav.querySelector(`a[href="/professionnels"]`)).toHaveTextContent(patientFr.home.professional)
     // Icon-only: accessible name yes, painted label no.
     expect(within(nav).getByRole('button', { name: patientFr.languageMenu })).toBeInTheDocument()

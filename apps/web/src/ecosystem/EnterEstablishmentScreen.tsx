@@ -28,7 +28,7 @@ function failureMessage(code: string): string {
  * One attempt per intent, whatever React does with the effect. In development StrictMode runs
  * the mount effect twice, and two concurrent `ensureLocalWorkstation` on the same new database would
  * race to insert the site singleton, the second dying with `ConstraintError: Key already exists`.
- * The intent object is created once per press on `/pro/compte`, so it is the right key; a WeakMap lets
+ * The intent object is created once per press on `/patient`, so it is the right key; a WeakMap lets
  * it go when the screen does.
  */
 const attempts = new WeakMap<EntryIntent, Promise<EntryResult>>()
@@ -49,7 +49,7 @@ function attemptOnce(
 
 /**
  * Between the account door and the workstation: opens the establishment the person
- * chose on `/pro/compte`, asks for the verification code when the establishment requires one,
+ * chose on `/patient`, asks for the verification code when the establishment requires one,
  * shows the recovery key when this entry created the vault, and on any refusal hands
  * over to the ordinary sign-in rather than leaving a dead end.
  */

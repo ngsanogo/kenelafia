@@ -19,7 +19,7 @@ test('the clinical app whose code is lost once reloads by itself and opens', asy
     return route.continue()
   })
 
-  await page.goto('/pro/compte')
+  await page.goto('/patient')
 
   await expect(page.getByRole('heading', { name: fr.ecosystem.title })).toBeVisible()
   expect(cut, 'the code was asked for again after the cut').toBeGreaterThan(1)

@@ -13,7 +13,7 @@ geography-neutral (identifier schemes, payment methods and catalogs are data, no
   row-level security. A facility runs the modules its contract names (the chart, the agenda, the
   patient account, prescription, reports, billing, pharmacy, imaging, analytics, research),
   ticked by the platform operator only; a module that is off never breaks the ones that are on.
-- The patient books on `/rdv/<siteId>`; one account per person on `/pro/compte`. Care stays in the
+- The patient books on `/rdv/<siteId>`; one account per person on `/patient`. Care stays in the
   establishment that produced it; another establishment sees it only when the patient grants it.
 - Built for weak networks, power cuts and low-end devices: an entry in progress is saved on the workstation before anything else.
 

@@ -43,7 +43,7 @@ export const MODULE_IDS = [
   'research',
 ] as const satisfies readonly ModuleId[]
 
-/** A module with a workspace tab. The chart lives inside Patients, the account on `/pro/compte`. */
+/** A module with a workspace tab. The chart lives inside Patients, the account on `/patient`. */
 export type TabModuleId = Exclude<ModuleId, 'record' | 'portal'>
 
 /** Not an operator checkbox. Resolved from the modules that need a nominative file. */

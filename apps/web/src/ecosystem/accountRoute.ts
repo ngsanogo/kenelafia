@@ -1,6 +1,6 @@
 import { accountHref, clinicalRootHref, isAccountPath, navigatePro } from '@/app/proRoute'
 
-/** True when the address is the person-account door (`/pro/compte`). */
+/** True when the address is the person-account door (`/patient`, or `/pro/compte` for staff). */
 export function isAccountRoute(pathname: string = window.location.pathname): boolean {
   return isAccountPath(pathname)
 }
@@ -17,7 +17,7 @@ export function closeAccount(): void {
   navigatePro(clinicalRootHref(), 'replace')
 }
 
-/** Leave `/pro/compte` for the public home (`/`), not the facility login. */
+/** Leave the account for the public home (`/`), not the facility login. */
 export function leaveAccount(): void {
   window.location.assign('/')
 }

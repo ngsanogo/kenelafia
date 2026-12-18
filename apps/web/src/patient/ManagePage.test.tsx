@@ -72,7 +72,7 @@ describe('the manage link page', () => {
       'href',
       '/professionnels',
     )
-    expect(screen.getByRole('link', { name: P.home.patient })).toHaveAttribute('href', '/pro/compte')
+    expect(screen.getByRole('link', { name: P.home.patient })).toHaveAttribute('href', '/patient')
   })
 
   it('lets the patient ask to hear of an earlier time, where the facility texts them', async () => {

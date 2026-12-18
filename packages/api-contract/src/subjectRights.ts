@@ -7,7 +7,7 @@ export type SubjectRequestKind = 'access' | 'erasure' | 'account_deletion'
 
 /**
  * Kinds staff may register for a patient. Account deletion is not one of them: the account belongs
- * to the person, who deletes it from `/pro/compte` (or asks an establishment that knows them to).
+ * to the person, who deletes it from `/patient` (or asks an establishment that knows them to).
  */
 export type StaffSubjectRequestKind = Exclude<SubjectRequestKind, 'account_deletion'>
 
@@ -52,7 +52,7 @@ export interface SubjectRequest {
   lastAttemptComplete: boolean | null
 }
 
-/** One request, as the person sees it on `/pro/compte`. No record id, no staff names. */
+/** One request, as the person sees it on `/patient`. No record id, no staff names. */
 export interface PersonSubjectRequest {
   requestId: string
   siteId: string

@@ -1,13 +1,14 @@
 import { parseDirectoryQuery, type DirectoryQuery } from '@kenelafia/api-contract'
-import { accountHref, CLINICAL_BASE, clinicalRootHref } from '@/app/proRoute'
+import { CLINICAL_BASE, clinicalRootHref, patientAccountHref } from '@/app/proRoute'
 
 const SITE_ID = /^[A-Za-z0-9_-]{1,80}$/
 
-/** Clinical PWA base: facility login, `/pro/compte`, `/pro/platform`. */
+/** Clinical PWA base: facility login, `/pro/compte`, `/pro/platform`. Patients use `/patient`. */
 export const CLINICAL_APP_PATH = CLINICAL_BASE
 
 /**
- * `account` → clinical PWA door; `not-found` → anything else (nginx serves this with 404).
+ * `account` → the old `/compte` address, sent on to `/patient`; `not-found` → anything else (nginx
+ * serves this with 404).
  */
 export type PatientPage =
   | 'home'
@@ -57,7 +58,7 @@ export function patientPageOf(pathname: string): PatientPage {
 export const bookingPath = (siteId: string) => `/rdv/${encodeURIComponent(siteId)}`
 export const profilePath = (siteId: string) => `/cabinet/${encodeURIComponent(siteId)}`
 
-export const accountPath = () => accountHref()
+export const accountPath = () => patientAccountHref()
 
 export const clinicalAppHref = () => clinicalRootHref()
 

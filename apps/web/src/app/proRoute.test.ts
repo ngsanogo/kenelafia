@@ -7,6 +7,7 @@ import {
   isPlatformPath,
   migrateLegacyProHash,
   parseProPath,
+  patientAccountHref,
   platformHref,
   workspacePath,
 } from './proRoute'
@@ -39,6 +40,7 @@ describe('parseProPath', () => {
 describe('href builders', () => {
   it('names the doors and a shell screen', () => {
     expect(accountHref()).toBe('/pro/compte')
+    expect(patientAccountHref()).toBe('/patient')
     expect(platformHref()).toBe('/pro/platform')
     expect(clinicalRootHref()).toBe('/pro/')
     expect(workspacePath('agenda')).toBe('/pro/agenda')
@@ -62,6 +64,15 @@ describe('isAccountPath / isPlatformPath', () => {
     window.history.replaceState(null, '', '/pro/platform')
     expect(isPlatformPath()).toBe(true)
     expect(isAccountPath()).toBe(false)
+  })
+
+  it('opens the account at /patient, the address a patient reads, and nowhere below it', () => {
+    expect(isAccountPath('/patient')).toBe(true)
+    expect(isAccountPath('/patient/')).toBe(true)
+    expect(isAccountPath('/patient/x')).toBe(false)
+    expect(isAccountPath('/patients')).toBe(false)
+    expect(isAccountPath('/pro/patients')).toBe(false)
+    expect(isAccountPath('/compte')).toBe(false)
   })
 })
 
@@ -87,7 +98,8 @@ describe('migrateLegacyProHash', () => {
     expect(window.location.pathname).toBe('/pro/settings')
   })
 
-  it('leaves the patient document for /pro/ when the hash names a clinical door', () => {
-    expect(migrateLegacyProHash('#/compte', '/')).toBe('/pro/compte')
+  it('leaves the patient document for the patient account, or /pro/ for a clinical screen', () => {
+    expect(migrateLegacyProHash('#/compte', '/')).toBe('/patient')
+    expect(migrateLegacyProHash('#/home', '/')).toBe('/pro/home')
   })
 })

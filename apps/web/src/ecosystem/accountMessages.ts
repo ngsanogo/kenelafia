@@ -25,7 +25,7 @@ export function mfaChallengeIsGone(code: string): boolean {
 }
 
 /**
- * Account-door problem code → sentence on `/pro/compte`. Unmapped codes become "check what you entered".
+ * Account-door problem code → sentence on `/patient`. Unmapped codes become "check what you entered".
  */
 export function messageFor(code: string): string {
   if (code === 'user.username_taken') return S.ecosystem.taken
