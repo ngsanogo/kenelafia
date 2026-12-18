@@ -85,13 +85,9 @@ export function ProfileMfaCard({ session }: { session: Session }) {
       try {
         const listed = await listOwnWebAuthnCredentials(siteId)
         setPasskeys(listed.credentials)
-      } catch (err) {
-        // 503 when RP env is unset — passkeys simply are not offered.
-        if (err instanceof FacilityHttpError && err.code === 'auth.webauthn_unavailable') {
-          setPasskeys([])
-        } else {
-          setPasskeys([])
-        }
+      } catch {
+        // 503 when RP env is unset, or any other list failure — passkeys are not offered.
+        setPasskeys([])
       }
     } catch {
       setStatus('offline')

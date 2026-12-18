@@ -41,7 +41,10 @@ export function roleSwitch(sql: string, values: readonly unknown[]): 'enter' | '
 }
 
 function endsTransaction(sql: string): boolean {
-  return /^\s*(?:COMMIT|ROLLBACK|END)\s*;?\s*$/i.test(sql)
+  const trimmed = sql.trim()
+  const withoutSemi = trimmed.endsWith(';') ? trimmed.slice(0, -1).trimEnd() : trimmed
+  const upper = withoutSemi.toUpperCase()
+  return upper === 'COMMIT' || upper === 'ROLLBACK' || upper === 'END'
 }
 
 /** Thrown at the offending call, so the suite that reaches it names the file and the function. */

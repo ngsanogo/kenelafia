@@ -48,7 +48,25 @@ if (tsc.status !== 0) {
   process.exit(tsc.status ?? 1)
 }
 
-const specifier = /(?:(\bfrom\s*)|(\bimport\s*\(\s*)|(^|\n)(\s*import\s+))(['"])(\.[^'"]+)\5/g
+/**
+ * Append `.js` to relative import/export specifiers that lack an extension.
+ * Small patterns without nested quantifiers keep the rewrite linear (Sonar S8786).
+ */
+function rewriteSpecifiers(source) {
+  let rewritten = 0
+  const extend = (full, lead, quote, spec) => {
+    if (spec.endsWith('.js') || spec.endsWith('.json')) return full
+    rewritten += 1
+    return `${lead}${quote}${spec}.js${quote}`
+  }
+  let next = source
+  next = next.replace(/(\bfrom\s*)(['"])(\.[^'"]+)\2/g, extend)
+  next = next.replace(/(\bimport\s*\(\s*)(['"])(\.[^'"]+)\2/g, extend)
+  next = next.replace(/(^|\n)(\s*import\s+)(['"])(\.[^'"]+)\3/g, (full, nl, stmt, quote, spec) =>
+    extend(full, `${nl}${stmt}`, quote, spec),
+  )
+  return { next, rewritten }
+}
 
 function walk(dir, out = []) {
   let entries
@@ -76,12 +94,8 @@ function walk(dir, out = []) {
 let rewritten = 0
 for (const file of walk(staging)) {
   const source = readFileSync(file, 'utf8')
-  const next = source.replace(specifier, (full, fromLead, importCall, _nl, importStmt, quote, spec) => {
-    if (spec.endsWith('.js') || spec.endsWith('.json')) return full
-    const lead = fromLead ?? importCall ?? `${_nl}${importStmt}`
-    rewritten += 1
-    return `${lead}${quote}${spec}.js${quote}`
-  })
+  const { next, rewritten: fileRewrites } = rewriteSpecifiers(source)
+  rewritten += fileRewrites
   if (next !== source) writeFileSync(file, next)
 }
 

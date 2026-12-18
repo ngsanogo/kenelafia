@@ -96,11 +96,21 @@ export function satisfiesSpdx(expr, accept) {
  * @returns {string[]}
  */
 export function spdxIds(expr) {
-  return expr
-    .replace(/[()]/g, ' ')
-    .split(/\s+(?:OR|AND)\s+/i)
-    .map((s) => s.trim())
-    .filter(Boolean)
+  const flattened = expr.replace(/[()]/g, ' ')
+  const parts = []
+  let buf = ''
+  for (const token of flattened.split(/\s+/)) {
+    if (!token) continue
+    const upper = token.toUpperCase()
+    if (upper === 'OR' || upper === 'AND') {
+      if (buf.trim()) parts.push(buf.trim())
+      buf = ''
+      continue
+    }
+    buf = buf ? `${buf} ${token}` : token
+  }
+  if (buf.trim()) parts.push(buf.trim())
+  return parts.filter(Boolean)
 }
 
 /**
@@ -285,7 +295,10 @@ export function inspect({ policy, prod, all }) {
     for (const ex of exceptions) {
       if (!ex.used) unusedExceptions.push({ scope, packages: ex.packages, license: ex.license })
     }
-    stats[scope] = { packages: packages.length, families: [...families].sort() }
+    stats[scope] = {
+      packages: packages.length,
+      families: [...families].sort((a, b) => a.localeCompare(b)),
+    }
   }
 
   return { violations, unusedExceptions, stats }

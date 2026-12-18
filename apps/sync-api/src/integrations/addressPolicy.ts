@@ -87,7 +87,7 @@ export function parseIPv6(text: string): Uint8Array | null {
         continue
       }
       if (!/^[0-9a-f]{1,4}$/i.test(piece)) return null
-      out.push(parseInt(piece, 16))
+      out.push(Number.parseInt(piece, 16))
     }
     return out
   }

@@ -8,6 +8,7 @@
  */
 
 import { legacyBookingPath } from '@/booking/publicRoute'
+import { stripTrailingSlashes } from '@/app/stripTrailingSlashes'
 
 export const CLINICAL_BASE = '/pro'
 
@@ -22,7 +23,7 @@ export type ProLocation =
 
 /** `/pro/<seg>` or `/pro/` / `/pro`. */
 export function parseProPath(pathname: string): ProLocation | null {
-  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  const trimmed = stripTrailingSlashes(pathname)
   if (trimmed === CLINICAL_BASE) return { door: 'shell', tab: null }
   if (!trimmed.startsWith(`${CLINICAL_BASE}/`)) return null
   const rest = trimmed.slice(CLINICAL_BASE.length + 1)

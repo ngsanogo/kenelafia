@@ -26,7 +26,7 @@
     "pnpm_settings": "pnpm reads its settings (catalog, overrides, allowBuilds) from pnpm-workspace.yaml."
   },
   "scripts": {
-    "dev": "(test -f .env || cp .env.example .env) && pnpm db:up && DATABASE_URL=postgres://kenelafia:kenelafia@localhost:5433/kenelafia turbo run dev --filter=@kenelafia/web --filter=@kenelafia/sync-api",
+    "dev": "(test -f .env || cp .env.example .env) && pnpm db:up && node --env-file=.env ./scripts/run-turbo.mjs run dev --filter=@kenelafia/web --filter=@kenelafia/sync-api",
     "dev:web": "pnpm --filter @kenelafia/web dev",
     "dev:api": "pnpm --filter @kenelafia/sync-api dev",
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
@@ -48,7 +48,7 @@
     "test": "turbo run test --filter=!@kenelafia/sync-api",
     "test:demo": "turbo run test:demo --filter=@kenelafia/web",
     "test:watch": "pnpm --filter @kenelafia/web test:watch",
-    "test:server": "pnpm db:up && TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://kenelafia:kenelafia@localhost:5433/kenelafia_test} turbo run test --filter=@kenelafia/sync-api",
+    "test:server": "pnpm db:up && node --env-file=.env.example ./scripts/run-turbo.mjs run test --filter=@kenelafia/sync-api",
     "deadcode": "knip --include files,dependencies,exports,types",
     "check:dist": "pnpm --filter @kenelafia/api-contract --filter @kenelafia/omop-cdm --filter @kenelafia/domain --filter @kenelafia/core build && node scripts/check-package-dist-fresh.mjs",
     "check": "pnpm lint && pnpm format:check && pnpm check:compose && pnpm check:dist && pnpm deadcode && pnpm typecheck && pnpm test && pnpm test:scripts",

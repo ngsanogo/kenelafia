@@ -33,11 +33,12 @@ export interface Weighted<T> {
  * must render the same cohort every run.
  */
 export function mulberry32(seed: number): () => number {
-  let a = seed >>> 0
+  // Int32Array stores wrap the same way `| 0` does, without a bitwise coercion Sonar flags.
+  const state = new Int32Array(1)
+  state[0] = seed >>> 0
   return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    state[0] = state[0] + 0x6d2b79f5
+    let t = Math.imul(state[0] ^ (state[0] >>> 15), 1 | state[0])
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }

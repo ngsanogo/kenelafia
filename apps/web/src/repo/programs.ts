@@ -465,7 +465,7 @@ export async function sweepInactivePathways(
     const lastVisitAt = visits
       .map((e) => e.periodStart)
       .filter((d) => d != null)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .at(-1)
     if (lastVisitAt == null) continue
 

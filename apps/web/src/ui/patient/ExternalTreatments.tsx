@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleCheck, Plus } from 'lucide-react'
 import { Button, FIELD_CLASS, FIELD_LABEL_CLASS } from '@/ui/common/primitives'
 import { S, fmt } from '@/i18n'
@@ -189,10 +189,14 @@ function ExternalTreatmentForm({
   const [source, setSource] = useState<MedicationStatementSource>('self-medication')
   const [detail, setDetail] = useState('')
   const [dosage, setDosage] = useState('')
+  const nameRef = useRef<HTMLInputElement>(null)
   const matches = useMemo(
     () => (picked == null && query.trim().length >= 2 ? searchMedications(query, 5) : []),
     [picked, query],
   )
+  useEffect(() => {
+    nameRef.current?.focus()
+  }, [])
 
   return (
     <form
@@ -212,6 +216,7 @@ function ExternalTreatmentForm({
       <label className="flex flex-col gap-1">
         <span className={FIELD_LABEL_CLASS}>{S.summary.externalName}</span>
         <input
+          ref={nameRef}
           type="search"
           value={picked ? catalogMedicationLabel(picked) : query}
           onChange={(e) => {
@@ -220,7 +225,6 @@ function ExternalTreatmentForm({
           }}
           placeholder={S.summary.externalNamePlaceholder}
           className={FIELD_CLASS}
-          autoFocus
         />
       </label>
       {matches.length > 0 ? (

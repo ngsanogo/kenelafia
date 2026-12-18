@@ -71,32 +71,46 @@ export function inspect(text) {
       else if (user[1] === '0') findings.push(`${where}: service ${name} runs as root (user 0).`)
     }
     if (LOCKED_DOWN.includes(name)) {
-      if (!/^ {4}read_only:\s*true\s*$/m.test(body)) {
+      const lines = body.split('\n')
+      if (!lines.some((l) => /^ {4}read_only:\s*true\s*$/.test(l))) {
         findings.push(`${where}: service ${name} lacks \`read_only: true\`.`)
       }
-      if (!/^ {4}cap_drop:\s*\n\s+- ALL\s*$/m.test(body)) {
+      const capDropAt = lines.findIndex((l) => /^ {4}cap_drop:\s*$/.test(l))
+      const dropsAll =
+        capDropAt >= 0 && lines[capDropAt + 1] != null && /^\s+- ALL\s*$/.test(lines[capDropAt + 1])
+      if (!dropsAll) {
         findings.push(`${where}: service ${name} does not drop ALL capabilities.`)
       }
-      if (!/no-new-privileges:true/.test(body)) {
+      if (!body.includes('no-new-privileges:true')) {
         findings.push(`${where}: service ${name} lacks no-new-privileges.`)
       }
     }
     if (CAPPED_TMP.includes(name)) {
-      const tmp = /^ {6}- (\/tmp\S*)\s*$/m.exec(body)
-      if (!tmp) findings.push(`${where}: service ${name} has no /tmp tmpfs.`)
-      else if (!/size=\d+[mg]/i.test(tmp[1]) || !tmp[1].includes('noexec')) {
-        findings.push(
-          `${where}: service ${name}'s /tmp tmpfs needs a size= cap and noexec (got ${tmp[1]}).`,
-        )
+      const tmpLine = body.split('\n').find((l) => {
+        const trimmed = l.trim()
+        return trimmed.startsWith('- ') && trimmed.includes('/tmp')
+      })
+      if (!tmpLine) findings.push(`${where}: service ${name} has no /tmp tmpfs.`)
+      else {
+        const mount = tmpLine.trim().slice(2).trim()
+        const hasSize = /size=\d+[mg]/i.test(mount)
+        if (!hasSize || !mount.includes('noexec')) {
+          findings.push(
+            `${where}: service ${name}'s /tmp tmpfs needs a size= cap and noexec (got ${mount}).`,
+          )
+        }
       }
     }
-    for (const sock of body.matchAll(/^\s+- (\S*docker\.sock\S*)\s*$/gm)) {
+    for (const line of body.split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed.startsWith('- ') || !trimmed.includes('docker.sock')) continue
+      const mount = trimmed.slice(2).trim()
       if (!profiled) {
         findings.push(
           `${where}: service ${name} mounts docker.sock outside a profile — production must not.`,
         )
       }
-      if (!sock[1].endsWith(':ro')) {
+      if (!mount.endsWith(':ro')) {
         findings.push(`${where}: service ${name} mounts docker.sock writable.`)
       }
     }

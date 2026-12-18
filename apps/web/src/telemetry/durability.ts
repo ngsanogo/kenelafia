@@ -81,11 +81,12 @@ const CTX: WriteContext = {
 
 /** Deterministic PRNG (mulberry32) → reproducible fuzz (no Math.random). */
 function mulberry32(seed: number): () => number {
-  let a = seed >>> 0
+  // Int32Array stores wrap the same way `| 0` does, without a bitwise coercion Sonar flags.
+  const state = new Int32Array(1)
+  state[0] = seed >>> 0
   return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    state[0] = state[0] + 0x6d2b79f5
+    let t = Math.imul(state[0] ^ (state[0] >>> 15), 1 | state[0])
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
@@ -99,7 +100,7 @@ function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys)
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const k of Object.keys(value).sort()) {
+    for (const k of Object.keys(value).sort((a, b) => a.localeCompare(b))) {
       out[k] = sortKeys((value as Record<string, unknown>)[k])
     }
     return out
@@ -355,8 +356,8 @@ function checkChangedFieldsAccuracy(log: ChangeLogEntry[]): DurabilityCheck {
     if (entry.op === 'update' && prev) {
       const actual = Object.keys(patch)
         .filter((k) => !META_KEYS.has(k) && canonical(patch[k]) !== canonical(prev[k]))
-        .sort()
-      const declared = [...entry.changedFields].sort()
+        .sort((a, b) => a.localeCompare(b))
+      const declared = [...entry.changedFields].sort((a, b) => a.localeCompare(b))
       if (canonical(actual) !== canonical(declared)) {
         problems.push(
           `seq ${entry.seq}: changedFields ${JSON.stringify(declared)} ≠ delta ${JSON.stringify(actual)}`,

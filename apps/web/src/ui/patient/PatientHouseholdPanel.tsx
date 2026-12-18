@@ -308,7 +308,7 @@ function HousingSection({
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberInput
             label={S.patient.dwellingLatitude}
-            value={draft.latitude ?? NaN}
+            value={draft.latitude ?? Number.NaN}
             onChange={(n) => setDraft({ ...draft, latitude: Number.isNaN(n) ? undefined : n })}
             minValue={-90}
             maxValue={90}
@@ -316,7 +316,7 @@ function HousingSection({
           />
           <NumberInput
             label={S.patient.dwellingLongitude}
-            value={draft.longitude ?? NaN}
+            value={draft.longitude ?? Number.NaN}
             onChange={(n) => setDraft({ ...draft, longitude: Number.isNaN(n) ? undefined : n })}
             minValue={-180}
             maxValue={180}
@@ -324,7 +324,7 @@ function HousingSection({
           />
           <NumberInput
             label={S.patient.dwellingAltitude}
-            value={draft.altitude ?? NaN}
+            value={draft.altitude ?? Number.NaN}
             onChange={(n) => setDraft({ ...draft, altitude: Number.isNaN(n) ? undefined : n })}
           />
           <SelectField

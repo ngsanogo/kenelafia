@@ -233,9 +233,12 @@ export function DayRegister({
           }
           if (row.kind === 'now') {
             return (
-              <tr key={row.key} aria-hidden>
+              <tr key={row.key}>
                 <td colSpan={columns} className="px-3 py-1">
-                  <span className="flex items-center gap-2 text-xs font-semibold text-ink tabular-nums">
+                  <span
+                    aria-hidden="true"
+                    className="flex items-center gap-2 text-xs font-semibold text-ink tabular-nums"
+                  >
                     {S.agenda.now} {row.time}
                     <span className="flex-1 border-t-2 border-ink" />
                   </span>

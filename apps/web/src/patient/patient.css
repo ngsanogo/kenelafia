@@ -4,12 +4,12 @@
  * tokens are the same theme as the app's.
  */
 @import 'tailwindcss' source(none);
+@import '@kenelafia/config/tailwind/theme.css';
 @source './';
 /* Shared with the clinical doors — without this, its classes never land and the SVG blows up. */
 @source '../app/ThemeMenu.tsx';
 @source '../app/LanguageMenu.tsx';
 @source '../app/ChromeUtilities.tsx';
-@import '@kenelafia/config/tailwind/theme.css';
 
 @layer base {
   html {
@@ -45,8 +45,6 @@
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     animation: none !important;
     scroll-behavior: auto !important;
   }

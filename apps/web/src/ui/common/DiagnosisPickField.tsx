@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { FIELD_CLASS } from '@/ui/common/primitives'
 import { S } from '@/i18n'
@@ -30,16 +30,21 @@ export function DiagnosisPickField({
   const answers = useMemo(() => picks.map((p) => p.answer), [picks])
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.answer, p])), [picks])
   const [query, setQuery] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
   const suggestions = useMemo(
     () => filterAnswers(answers, query, 12).flatMap((a) => pickOf.get(a) ?? []),
     [answers, pickOf, query],
   )
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus()
+  }, [autoFocus])
 
   return (
     <div className="flex flex-col gap-1">
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium text-ink">{label}</span>
         <input
+          ref={inputRef}
           type="search"
           value={selected ? answerOptionText(selected.answer) : query}
           onChange={(e) => {
@@ -48,7 +53,6 @@ export function DiagnosisPickField({
           }}
           placeholder={S.patient.problemsSearchPlaceholder}
           className={FIELD_CLASS}
-          autoFocus={autoFocus}
         />
       </label>
       {!selected && suggestions.length > 0 ? (

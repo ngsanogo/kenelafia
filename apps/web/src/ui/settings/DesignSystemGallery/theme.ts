@@ -16,11 +16,11 @@ export function token(name: string): string {
 
 /** A `rem` or `px` length in pixels, or `null` when it cannot be read. */
 export function lengthPx(value: string): number | null {
-  const n = parseFloat(value)
+  const n = Number.parseFloat(value)
   if (!Number.isFinite(n)) return null
   if (value.endsWith('px')) return n
   if (!value.endsWith('rem')) return null
-  return n * parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return n * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 }
 
 export const DASH = '—'
@@ -32,7 +32,7 @@ export function pxLabel(value: string): string {
 
 /** A CSS time (`180ms`, `0.18s`) in milliseconds, or `null` when it cannot be read. */
 export function durationMs(value: string): number | null {
-  const n = parseFloat(value)
+  const n = Number.parseFloat(value)
   if (!Number.isFinite(n)) return null
   if (value.endsWith('ms')) return n
   return value.endsWith('s') ? Math.round(n * 1000) : null

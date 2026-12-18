@@ -1,5 +1,6 @@
 import { jaroWinkler, onlyDigits } from '@kenelafia/core/phonetics'
 import type { AdministrativeGender, BirthDatePrecision } from './entities'
+import { compareText } from './compareText'
 
 /**
  * Patient record matching — PURE deterministic scoring.
@@ -75,7 +76,7 @@ const YEARS_APART_ESTIMATED = 5
  * "Coulibaly Traoré" = "Traoré Coulibaly", "Ba Diallo" ≈ "Diallo Ba".
  */
 function tokenSort(s: string): string {
-  return s.split(' ').filter(Boolean).sort().join(' ')
+  return s.split(' ').filter(Boolean).sort(compareText).join(' ')
 }
 
 function holds(longer: string, shorter: string): boolean {

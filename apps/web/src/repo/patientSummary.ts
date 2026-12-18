@@ -115,12 +115,12 @@ export async function latestPatientVitals(
     if (concurrentOnVisit(diaList).has(bp[1].encounterId)) concurrent.add('ta-diastolique')
   }
 
-  const dates = Object.values(takenAt).sort()
+  const dates = Object.values(takenAt).sort((a, b) => a.localeCompare(b))
   if (dates.length > 0) {
     out.recordedAt = dates[dates.length - 1]
     out.takenAt = takenAt
   }
-  if (concurrent.size > 0) out.concurrentConcepts = [...concurrent].sort()
+  if (concurrent.size > 0) out.concurrentConcepts = [...concurrent].sort((a, b) => a.localeCompare(b))
   return out
 }
 

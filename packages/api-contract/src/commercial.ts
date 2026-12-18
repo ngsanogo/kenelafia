@@ -61,10 +61,18 @@ function wholeNumber(raw: unknown, min: number, max: number): raw is number {
 
 /** A phone number as people type it: digits, an optional leading `+`, spaces, dots, dashes. */
 const PHONE = /^[+0-9][0-9 .()-]{5,19}$/
-/** Deliberately loose: one `@`, a dot after it, no space. The operator answers it, nothing parses it. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const CONTACT_NAME_MAX = 120
 export const EMAIL_MAX = 254
+
+/** Deliberately loose: one `@`, a dot after it, no space. The operator answers it, nothing parses it. */
+function looksLikeEmail(value: string): boolean {
+  const at = value.indexOf('@')
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false
+  if (value.includes(' ') || value.includes('\t')) return false
+  const domain = value.slice(at + 1)
+  const dot = domain.indexOf('.')
+  return dot > 0 && dot < domain.length - 1
+}
 
 function phone(raw: unknown, required: boolean): TextCheck {
   const checked = text(raw, 20, { required })
@@ -75,7 +83,7 @@ function phone(raw: unknown, required: boolean): TextCheck {
 function email(raw: unknown, required: boolean): TextCheck {
   const checked = text(raw, EMAIL_MAX, { required })
   if (!checked.ok || checked.value === '') return checked
-  return EMAIL.test(checked.value) ? checked : { ok: false, code: 'validation.invalid_format' }
+  return looksLikeEmail(checked.value) ? checked : { ok: false, code: 'validation.invalid_format' }
 }
 
 // ── Offers ────────────────────────────────────────────────────────────────────────────────────────

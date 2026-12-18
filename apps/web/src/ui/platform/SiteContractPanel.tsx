@@ -175,8 +175,8 @@ function PlanModules({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   if (!plan) return null
-  const wanted = [...plan.modules].sort().join(',')
-  const held = [...site.entitlements].sort().join(',')
+  const wanted = [...plan.modules].sort((a, b) => a.localeCompare(b)).join(',')
+  const held = [...site.entitlements].sort((a, b) => a.localeCompare(b)).join(',')
   if (wanted === held) return null
 
   async function apply(modules: readonly ModuleId[]) {

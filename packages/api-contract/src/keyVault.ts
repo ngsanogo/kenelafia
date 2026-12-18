@@ -41,9 +41,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** A key wrap, strictly: the four fields a workstation writes, well formed, nothing else. */
 export function parseVaultKeyWrap(raw: unknown): VaultKeyWrap | null {
-  if (!isRecord(raw) || Object.keys(raw).sort().join(',') !== 'iv,kdf,wrapped') return null
+  if (
+    !isRecord(raw) ||
+    Object.keys(raw)
+      .sort((a, b) => a.localeCompare(b))
+      .join(',') !== 'iv,kdf,wrapped'
+  )
+    return null
   const kdf = raw.kdf
-  if (!isRecord(kdf) || Object.keys(kdf).sort().join(',') !== 'hash,iterations,name,salt') return null
+  if (
+    !isRecord(kdf) ||
+    Object.keys(kdf)
+      .sort((a, b) => a.localeCompare(b))
+      .join(',') !== 'hash,iterations,name,salt'
+  )
+    return null
   if (kdf.name !== 'PBKDF2' || kdf.hash !== 'SHA-256') return null
   if (typeof kdf.iterations !== 'number' || !Number.isInteger(kdf.iterations)) return null
   if (kdf.iterations < 1 || kdf.iterations > 10_000_000) return null
@@ -109,7 +121,7 @@ export function changedVaultEntries(
     if (!sameWrap(before?.perUser[id], after.perUser[id])) changed.add(id)
   }
   if (!sameWrap(before?.recovery, after.recovery)) changed.add('recovery')
-  return [...changed].sort()
+  return [...changed].sort((a, b) => a.localeCompare(b))
 }
 
 /**
