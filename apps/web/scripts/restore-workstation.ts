@@ -147,8 +147,9 @@ async function main(): Promise<void> {
     step(url.searchParams).then(
       (answer) => res.writeHead(200, { 'Content-Type': 'text/plain' }).end(`${answer}\n`),
       (err: unknown) => {
+        // The drill names the step that failed; the request is not written to the log.
         const message = err instanceof Error ? err.message : String(err)
-        console.error(`restore-workstation ${url.pathname}: ${message}`)
+        console.error('restore-workstation:', message)
         res.writeHead(500, { 'Content-Type': 'text/plain' }).end(`${message}\n`)
       },
     )

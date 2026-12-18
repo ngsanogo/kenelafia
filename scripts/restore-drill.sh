@@ -93,7 +93,8 @@ step "stack up (database, object store, server, backup sidecar, edge)"
 for service in postgres rustfs sync-api traefik; do wait_healthy "$service"; done
 
 step "a workstation signs in to the demo facility, through the edge"
-SYNC_API_URL="http://$(demo_env PUBLIC_DOMAIN):${LOCAL_EDGE_PORT}" \
+# The demo edge answers for PUBLIC_DOMAIN of .env.demo, on loopback and without TLS.
+SYNC_API_URL="http://kenelafia.localhost:${LOCAL_EDGE_PORT}" \
   RESTORE_WORKSTATION_PORT="$WORKSTATION_PORT" \
   DEMO_FACILITY_ID="$(demo_env DEMO_FACILITY_ID)" \
   DEMO_FACILITY_ADMIN_USERNAME="$(demo_env DEMO_FACILITY_ADMIN_USERNAME)" \
