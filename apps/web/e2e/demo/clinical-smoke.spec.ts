@@ -47,3 +47,28 @@ test('the identity band sticks to the edge of the page, under the bar only where
   await page.setViewportSize({ width: 820, height: 1000 })
   expect(await topOnceScrolled()).toBe(56)
 })
+
+test('on an 8-inch tablet held upright, the record keeps the name whole and its actions on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 601, height: 962 })
+  // A midwife has three buttons on the band: few enough to sit beside the name, and squeeze it.
+  await openDemoFacility(page, 'sagefemme')
+  await waitForDemoPatientList(page)
+  await page
+    .getByText(/Konaté/)
+    .first()
+    .click()
+  const band = page.getByRole('region', { name: fr.patient.identityBand })
+  const name = band.getByRole('heading', { name: /Konaté/ })
+  await expect(name).toBeVisible()
+  // One line of the band's heading is 28 px. Squeezed beside the buttons, the name took a word a line.
+  expect((await name.boundingBox())!.height).toBeLessThan(40)
+  const start = band.getByRole('button', { name: fr.encounter.start })
+  expect((await start.boundingBox())!.y).toBeGreaterThan((await name.boundingBox())!.y)
+
+  // A programme's actions stack in their cell rather than run past the screen's edge.
+  const programs = page.getByRole('region', { name: fr.programs.title })
+  await expect(programs.getByRole('button', { name: fr.encounter.new }).first()).toBeAttached()
+  expect(await programs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
