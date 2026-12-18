@@ -3959,9 +3959,8 @@ export const prescription: Strings['prescription'] = {
   safetyOverrideHint:
     'A prescription issued despite a block is traced by name in the access journal, together with this reason.',
   safetyBlocked: 'Enter a reason to issue despite this block.',
-  safetyDisabledTitle: 'No automatic check of this prescription',
-  safetyDisabledBody:
-    'The software checks neither allergies, nor doses, nor pregnancy, nor interactions. Read the prescription again against the allergies and current treatments shown on this page.',
+  safetyDisabled:
+    'The software checks nothing on this prescription: no allergies, doses, pregnancy or interactions.',
   safetyInteractionSilence:
     'No interaction alert does not mean the combination is safe: the embedded list is a deliberately truncated subset (warning only).',
   safetyScopeTitle: 'Assisted check — what the app verifies',

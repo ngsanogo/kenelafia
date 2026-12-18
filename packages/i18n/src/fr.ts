@@ -4063,9 +4063,8 @@ export const fr = {
     safetyOverrideHint:
       'Une ordonnance émise malgré un blocage est tracée nominativement dans le journal d’accès, avec ce motif.',
     safetyBlocked: 'Saisissez un motif pour émettre malgré ce blocage.',
-    safetyDisabledTitle: 'Pas de vérification automatique de l’ordonnance',
-    safetyDisabledBody:
-      'Le logiciel ne contrôle ni les allergies, ni les doses, ni la grossesse, ni les interactions. Relisez l’ordonnance au regard des allergies et des traitements en cours affichés sur cette page.',
+    safetyDisabled:
+      'Le logiciel ne vérifie rien sur cette ordonnance : ni allergies, ni doses, ni grossesse, ni interactions.',
     safetyInteractionSilence:
       'L’absence d’alerte d’interaction ne signifie pas que la combinaison est sûre : la liste embarquée est un sous-ensemble volontairement tronqué (alerte seulement).',
     safetyScopeTitle: 'Contrôle assisté — ce que l’application vérifie',

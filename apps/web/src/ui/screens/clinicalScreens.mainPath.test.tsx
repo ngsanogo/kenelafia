@@ -734,7 +734,7 @@ describe('clinical screens — main path (#74)', () => {
       for (const dosage of screen.getAllByLabelText(S.prescription.dosage)) {
         fireEvent.change(dosage, { target: { value: '1 cp x3' } })
       }
-      expect(screen.getAllByText(S.prescription.safetyDisabledTitle)).toHaveLength(1)
+      expect(screen.getAllByText(S.prescription.safetyDisabled)).toHaveLength(1)
       for (const contrary of [
         S.prescription.safetyScopeTitle,
         S.prescription.safetyReadAllergiesFailed,

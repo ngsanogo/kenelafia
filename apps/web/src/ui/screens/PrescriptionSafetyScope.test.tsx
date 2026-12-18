@@ -16,14 +16,13 @@ describe('PrescriptionSafetyScope', () => {
     render(<PrescriptionSafetyScope />)
     expect(screen.getByText(S.prescription.safetyScopeTitle)).toBeInTheDocument()
     expect(screen.getByText(S.prescription.safetyScopeBody)).toBeInTheDocument()
-    expect(screen.queryByText(S.prescription.safetyDisabledTitle)).toBeNull()
+    expect(screen.queryByText(S.prescription.safetyDisabled)).toBeNull()
   })
 
-  it('says only that nothing is checked, in a build without the checks', () => {
+  it('says, in one sentence and nothing more, that nothing is checked in a build without the checks', () => {
     vi.stubEnv('VITE_DISABLE_CLINICAL_SAFETY', 'true')
-    render(<PrescriptionSafetyScope />)
-    expect(screen.getByText(S.prescription.safetyDisabledTitle)).toBeInTheDocument()
-    expect(screen.getByText(S.prescription.safetyDisabledBody)).toBeInTheDocument()
+    const { container } = render(<PrescriptionSafetyScope />)
+    expect(container.textContent).toBe(S.prescription.safetyDisabled)
     expect(screen.queryByText(S.prescription.safetyScopeTitle)).toBeNull()
   })
 })
