@@ -30,7 +30,7 @@
     "@kenelafia/domain": "workspace:*",
     "@kenelafia/omop-cdm": "workspace:*",
     "@simplewebauthn/server": "14.2.0",
-    "hono": "4.13.23",
+    "hono": "5.0.1",
     "jose": "6.3.1",
     "pg": "8.23.1",
     "zod": "catalog:"
