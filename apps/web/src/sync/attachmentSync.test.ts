@@ -97,10 +97,10 @@ describe('shouldPushAttachmentChange', () => {
  * tombstones, synced and local-only rows; Dexie throws if that index is ever removed.
  */
 describe('syncAttachmentBlobs — indexed selection by [del+uploadStatus] (#346)', () => {
-  /** A fetch that always fails: the transfer cannot complete, so each selected row counts as one
-   * attempt without needing a real object store. The oracle is WHICH rows are attempted. */
-  const failingFetch = (() =>
-    Promise.resolve({ ok: false, status: 500 } as unknown as Response)) as typeof fetch
+  /** A fetch that refuses each document on its own account (a 404, not a server down, which would
+   * stop the pass): the transfer cannot complete, so each selected row counts as one attempt
+   * without needing a real object store. The oracle is WHICH rows are attempted. */
+  const failingFetch = (() => Promise.resolve(new Response(null, { status: 404 }))) as typeof fetch
 
   async function seedAttachment(
     repos: Repositories,
@@ -456,6 +456,136 @@ describe('syncAttachmentBlobs — the server holds a verified object', () => {
       expect(calls).toEqual([])
     },
   )
+
+  /**
+   * A server or an object store that does not answer, answers 5xx, or asks to slow down (429) would
+   * refuse every other document of the pass the same way. Trying them all spends the workstation's
+   * request budget on refusals, and the records' push that follows meets a 429 in its turn.
+   */
+  describe('a pass stops at the first failure that is not the document', () => {
+    const PENDING = 5
+    const unanswered = () => Promise.reject(new TypeError('Failed to fetch'))
+    const problemOf = (status: number, code: string) => json(status, { code, status, title: code })
+
+    async function pendingUploads(repos: Repositories): Promise<string[]> {
+      const ids: string[] = []
+      for (let i = 0; i < PENDING; i++) ids.push(await seedOne(repos))
+      for (const id of ids) await db.attachments.update(id, { uploadStatus: 'pending-upload' })
+      return ids
+    }
+
+    it.each([
+      ['the object store does not answer', 'store', unanswered],
+      [
+        'the object store answers 503',
+        'store',
+        () => Promise.resolve(new Response(null, { status: 503 })),
+      ],
+      [
+        'the server asks to slow down',
+        '/upload-url',
+        () => Promise.resolve(problemOf(429, 'rate_limited')),
+      ],
+      [
+        'the server has no storage',
+        '/upload-url',
+        () => Promise.resolve(problemOf(503, 'storage.unavailable')),
+      ],
+      ['the server does not answer', '/upload-url', unanswered],
+    ] as const)('uploads: %s', async (_case, failing, answer) => {
+      vi.stubEnv('VITE_OBJECT_STORAGE', 'true')
+      const kp = new SessionKeyProvider()
+      kp.setDek(await importDek(generateDek()))
+      const repos = makeRepositories(db, kp)
+      const ids = await pendingUploads(repos)
+
+      const calls: string[] = []
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        const url = urlOf(input)
+        calls.push(url)
+        const store = url.startsWith('https://objects.example/')
+        if ((failing === 'store' && store) || (failing !== 'store' && url.includes(failing)))
+          return answer()
+        if (url.includes('/upload-url')) {
+          return json(200, {
+            uploadUrl: 'https://objects.example/presigned-put',
+            objectKey: 'site-1/attachments/x/upload',
+            expiresAt: nowIso(),
+          })
+        }
+        if (store) return new Response(null, { status: 200 })
+        return json(500, {})
+      })
+
+      const report = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, {
+        keyProvider: kp,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      })
+
+      expect(calls.filter((u) => u.includes('/upload-url'))).toHaveLength(1)
+      expect(report).toMatchObject({ uploadsAttempted: 1, uploadsCompleted: 0, errors: PENDING })
+      // Every document still waits to go up, the next cycle tries again.
+      for (const id of ids)
+        expect((await repos.attachments.get(id))?.uploadStatus).toBe('pending-upload')
+    })
+
+    it('downloads: the server has no storage', async () => {
+      vi.stubEnv('VITE_OBJECT_STORAGE', 'true')
+      const kp = new SessionKeyProvider()
+      kp.setDek(await importDek(generateDek()))
+      const repos = makeRepositories(db, kp)
+      for (let i = 0; i < PENDING; i++) {
+        const id = await seedOne(repos)
+        await db.attachments.update(id, { uploadStatus: 'pending-download', objectKey: `key-${i}` })
+        await db.attachmentBlobs.delete(id)
+      }
+
+      const calls: string[] = []
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        calls.push(urlOf(input))
+        return problemOf(503, 'storage.unavailable')
+      })
+
+      const report = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, {
+        keyProvider: kp,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      })
+
+      expect(calls).toHaveLength(1)
+      expect(report).toMatchObject({ downloadsAttempted: 1, downloadsCompleted: 0, errors: PENDING })
+    })
+
+    it("goes on past a refusal that is the document's own", async () => {
+      vi.stubEnv('VITE_OBJECT_STORAGE', 'true')
+      const kp = new SessionKeyProvider()
+      kp.setDek(await importDek(generateDek()))
+      const repos = makeRepositories(db, kp)
+      await pendingUploads(repos)
+
+      const calls: string[] = []
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        const url = urlOf(input)
+        calls.push(url)
+        if (url.includes('/upload-url')) {
+          return json(200, {
+            uploadUrl: 'https://objects.example/presigned-put',
+            objectKey: 'site-1/attachments/x/upload',
+            expiresAt: nowIso(),
+          })
+        }
+        if (url.startsWith('https://objects.example/')) return new Response(null, { status: 200 })
+        return problemOf(404, 'attachment.object_not_found')
+      })
+
+      const report = await syncAttachmentBlobs(db, repos, ctx.siteId, ctx.deviceId, {
+        keyProvider: kp,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      })
+
+      expect(calls.filter((u) => u.includes('/upload-url'))).toHaveLength(PENDING)
+      expect(report).toMatchObject({ uploadsAttempted: PENDING, errors: PENDING })
+    })
+  })
 
   it('a download records the key the server is serving', async () => {
     vi.stubEnv('VITE_OBJECT_STORAGE', 'true')
