@@ -22,7 +22,7 @@ describe('review reasons — contract ↔ i18n', () => {
   it.each(ALL_REASONS)('explains %s in plain French, without leaking the code', (reason) => {
     const text = fr.sync.reviewReason(reason)
     expect(text).not.toContain(reason)
-    expect(text).not.toMatch(/^Raison : /) // the untranslated fallback
+    expect(text).not.toMatch(/^Refus du serveur \(code /) // the untranslated fallback
     expect(text.length).toBeGreaterThan(20)
   })
 
@@ -37,7 +37,9 @@ describe('review reasons — contract ↔ i18n', () => {
   })
 
   it('falls back visibly rather than crashing on an unknown code', () => {
-    expect(fr.sync.reviewReason('brand_new_reason')).toBe('Raison : brand_new_reason')
+    expect(fr.sync.reviewReason('brand_new_reason')).toBe(
+      'Refus du serveur (code brand_new_reason). Signalez-le au support technique.',
+    )
   })
 
   it('resolves through the active bundle too', () => {

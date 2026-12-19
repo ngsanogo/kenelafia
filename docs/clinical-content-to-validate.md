@@ -55,7 +55,7 @@ réellement exécutée par l'application ne vaudrait rien.
 | Durée de grossesse (Naegele) | **280 j = 40 SA** (convention OMS) | 287 j = 41 SA (usage français) | ☐ 40 SA ☐ 41 SA |
 | Affichage de l'âge gestationnel | **« X SA + J j »** (depuis la DDR) | « âge gestationnel » | ☐ valider |
 | Seuil de viabilité (comptage de la parité) | **22 SA** | 28 SA | ☐ ____ SA |
-| Calendrier de CPN | **4 CPN (FANC recentrée)** : CPN1 < 16 SA · CPN2 24–28 SA · CPN3 30–32 SA · CPN4 36–40 SA | 8 contacts OMS 2016 | ☐ 4 CPN ☐ 8 contacts |
+| Calendrier de CPN | **4 CPN (CPN recentrée)** : CPN1 < 16 SA · CPN2 24–28 SA · CPN3 30–32 SA · CPN4 36–40 SA | 8 contacts OMS 2016 | ☐ 4 CPN ☐ 8 contacts |
 
 > Impact : la convention de terme décale la **DPA** et l'**âge gestationnel** d'une semaine — donc les
 > fenêtres de visite, les seuils dépendant du terme (HU, audibilité BCF) et le raisonnement « post-terme ».

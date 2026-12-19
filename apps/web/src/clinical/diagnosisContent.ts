@@ -62,8 +62,8 @@ export const DIAGNOSIS_VALUE_SETS: ValueSetDef[] = [
 export const DIAGNOSIS_CONCEPTS: ConceptDef[] = [
   {
     code: DIAGNOSIS_CONCEPT_CODE,
-    frLabel: 'Diagnostic obstétrical codé',
-    frLabelShort: 'Diag. codé',
+    frLabel: 'Diagnostic obstétrical',
+    frLabelShort: 'Diagnostic',
     valueType: 'code',
     answerSet: VS_DIAGNOSTIC_OBSTETRICAL,
     section: 'Conclusion',

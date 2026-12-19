@@ -26,13 +26,13 @@
 function reviewReasonFr(reason: string): string {
   switch (reason) {
     case 'update_without_base':
-      return 'Le dossier concerné n’est pas encore arrivé sur le serveur. Le poste qui l’a créé n’a sans doute pas encore synchronisé.'
+      return 'Le dossier concerné n’est pas encore arrivé sur le serveur : le poste qui l’a créé ne l’a sans doute pas encore envoyé.'
     case 'unknown_author':
-      return 'L’auteur de ce changement n’est pas encore connu du serveur. Son poste n’a sans doute pas encore synchronisé.'
+      return 'L’auteur de ce changement n’est pas encore connu du serveur : son poste n’a sans doute pas encore tout envoyé.'
     case 'invalid_author':
       return 'L’auteur de ce changement est invalide : le changement est inexploitable et ne pourra pas être enregistré.'
     case 'clinical_inplace_update':
-      return 'Réécriture directe d’une donnée clinique — refusé par sécurité. L’historique clinique ne se modifie pas : il faut saisir une correction, qui s’ajoute au dossier sans effacer la trace précédente.'
+      return 'Une donnée clinique déjà enregistrée ne peut pas être réécrite. Saisissez une correction : elle s’ajoute au dossier sans effacer ce qui était écrit.'
     case 'forbidden_role':
       return 'Ce poste n’a pas le droit d’enregistrer ce type de donnée (rôle insuffisant). Le changement est conservé mais non appliqué : rapprochez-vous d’un responsable.'
     case 'forbidden_field':
@@ -51,22 +51,22 @@ function reviewReasonFr(reason: string): string {
       if (reason.startsWith('unknown_op:')) {
         return 'Opération non reconnue par le serveur : le changement est inexploitable.'
       }
-      return `Raison : ${reason}`
+      return `Refus du serveur (code ${reason}). Signalez-le au support technique.`
   }
 }
 
 export const fr = {
   app: {
     name: 'Kéné Lafia',
-    opening: 'Ouverture des données locales…',
-    storageError: 'Impossible d’ouvrir le stockage local',
+    opening: 'Ouverture des dossiers…',
+    storageError: 'Impossible d’ouvrir les dossiers enregistrés sur ce poste',
     storageHint:
       'Vérifiez que le navigateur autorise le stockage (pas de navigation privée) puis rechargez la page.',
     bootError: 'Impossible de démarrer l’application',
-    contentPackError: 'Pack clinique refusé',
+    contentPackError: 'Contenu clinique refusé',
     httpsRequired: 'Connexion sécurisée requise',
     httpsHint:
-      'Le navigateur bloque le chiffrement en HTTP. Ouvrez l’application en HTTPS : remplacez « http:// » par « https:// » dans l’adresse, acceptez l’avertissement du certificat une fois (simulation VM), puis rechargez.',
+      'Le navigateur ne protège pas les données à une adresse en « http:// ». Remplacez « http:// » par « https:// » dans l’adresse, acceptez une fois l’avertissement de sécurité du navigateur, puis rechargez.',
     dbBlocked: 'Une autre fenêtre de Kéné Lafia empêche la mise à jour. Fermez les autres onglets.',
     dbUpdateReady: 'Une mise à jour est prête — rechargez cet onglet.',
     reload: 'Recharger',
@@ -188,8 +188,9 @@ export const fr = {
     factResearchCsv: 'CSV + FHIR pseudonymisés — environ {n} personne(s) exportable(s).',
     factResearchConsent: '{excluded} personne(s) exclue(s) faute de consentement.',
     factOmop: 'Archive ZIP OMOP CDM 5.4 — environ {n} personne(s), tables pseudonymisées.',
-    factBackup: 'Fichier chiffré de ce poste (patients et mesures non encore synchronisés inclus).',
-    factDxWithheld: 'Les diagnostics codés ne seront pas inclus dans cet export.',
+    factBackup:
+      'Fichier chiffré de ce poste (patients et mesures pas encore envoyés au serveur inclus).',
+    factDxWithheld: 'Les diagnostics choisis dans la liste ne seront pas inclus dans cet export.',
     reasonRequired: 'Indiquez le motif de l’export.',
     whatLabel: 'Que voulez-vous exporter ?',
     factSensitiveWithheld:
@@ -254,7 +255,7 @@ export const fr = {
     agendaAct: 'Agenda du jour : démarrer la consultation, ou accueillir le patient',
     agendaNew: 'Agenda : nouveau rendez-vous',
     agendaToday: 'Agenda : revenir à aujourd’hui',
-    commandPalette: 'Palette de commandes : aller à un écran ou une action',
+    commandPalette: 'Recherche rapide : aller à un écran ou à une action',
     commandPaletteMod: '⌘',
     commandPaletteKey: 'K',
   },
@@ -268,7 +269,7 @@ export const fr = {
     searchPatient: 'Rechercher un patient',
   },
   home: {
-    foundationsTitle: 'Fondations en place',
+    foundationsTitle: 'Ce poste est prêt',
     gettingStarted: {
       title: 'Pour bien démarrer',
       hint: 'Ce qui reste à faire pour que l’établissement tourne. Chaque ligne ouvre l’endroit où le faire.',
@@ -319,26 +320,26 @@ export const fr = {
     // central, plus depuis qu'il existe : le mode nominal est EN LIGNE, le hors-ligne est le filet.
     // Un écran d'accueil qui décrit une autre application que celle qu'on utilise use la confiance.
     foundationsBody:
-      'Le poste est configuré. En temps normal les dossiers sont partagés via le serveur ; si le réseau lâche, la saisie continue ici et repart toute seule au retour. Chaque écriture s’enregistre en une seule transaction, avec son entrée de journal.',
-    durabilityTitle: 'Diagnostic de durabilité',
+      'Le poste est configuré. En temps normal, les dossiers sont partagés par le serveur ; si le réseau coupe, la saisie continue ici et part toute seule au retour du réseau. Chaque enregistrement est complet ou absent, jamais à moitié, et il est noté au journal.',
+    durabilityTitle: 'Test des coupures de courant',
     durabilityHint:
-      'Simule des coupures de courant sur ce poste et vérifie que chaque écriture est soit complète, soit absente.',
+      'Simule des coupures de courant sur ce poste et vérifie qu’aucun enregistrement n’est laissé à moitié.',
     durabilityRunning: 'Test en cours…',
     durabilityRun: 'Lancer le test',
     durabilityError: 'Erreur : {message}',
-    durabilityAllPassed: '✓ Tous les invariants de durabilité sont respectés.',
+    durabilityAllPassed: '✓ Aucun enregistrement n’a été laissé à moitié.',
     durabilityDuration: '({ms} ms)',
-    durabilityOneFailed: '✗ Un invariant a échoué — voir le détail.',
+    durabilityOneFailed: '✗ Un enregistrement n’a pas résisté à la coupure — voir le détail.',
     durabilityStats:
       '{created} créations · {updated} modifications · {deleted} suppressions · {journal} entrées de journal.',
     storagePressure: (percent: number) =>
       `Stockage bientôt saturé (${percent} % utilisé). Exportez une sauvegarde chiffrée ci-dessous puis libérez de l’espace pour éviter toute perte de données.`,
     metaSite: 'Site',
-    metaCodePrefix: 'Préfixe dossiers',
+    metaCodePrefix: 'Préfixe des numéros de dossier',
     metaDevice: 'Identifiant du poste',
-    metaHlc: 'Horloge de synchronisation',
+    metaHlc: 'Horloge des échanges avec le serveur',
     metaStorage: 'Stockage',
-    metaRecovery: 'Reprise au boot',
+    metaRecovery: 'Reprise au démarrage',
     metaCpnSchedule: 'Calendrier CPN',
     metaTerm: 'Terme',
     metaRole: 'Rôle',
@@ -347,7 +348,7 @@ export const fr = {
     storageUnknown: 'Inconnu',
     recoveryRequeued: (n: number) => `${n} en file remis`,
     cpnWho8: '8 contacts OMS',
-    cpnFanc4: 'FANC-4',
+    cpnFanc4: 'CPN recentrée (4 contacts)',
     term287: '41 SA (287 j)',
     term280: '40 SA (280 j)',
   },
@@ -360,7 +361,7 @@ export const fr = {
   appearance: {
     title: 'Apparence',
     hint: 'Clair par défaut, comme l’accueil. Sombre ou celui de l’appareil au choix.',
-    system: 'Système',
+    system: 'Comme l’appareil',
     light: 'Clair',
     dark: 'Sombre',
   },
@@ -556,24 +557,23 @@ export const fr = {
     errGeneric: 'La modification a échoué. Réessayez.',
     language: 'Langue de l’interface',
     languageHint:
-      'S’applique aux menus et boutons. Les libellés des catalogues cliniques peuvent rester en français jusqu’à traduction dédiée.',
+      'S’applique aux menus et aux boutons. Les noms des diagnostics, des médicaments et des autres listes cliniques peuvent rester en français tant qu’ils ne sont pas traduits.',
   },
   errors: {
     displayTitle: 'Un problème est survenu',
     displayBody:
       'Cet écran n’a pas pu s’afficher correctement. Ce qui était déjà enregistré reste sur ce poste. Rechargez l’application pour continuer.',
     reload: 'Recharger l’application',
-    moduleLoadTitle: 'Ce module n’a pas pu se charger',
+    moduleLoadTitle: 'Cet écran n’a pas pu se charger',
     moduleLoadBody:
-      'La connexion est peut-être trop faible. Rechargez l’application (les modules seront alors disponibles hors-ligne) ; vous pouvez aussi ouvrir un autre module en attendant.',
+      'La connexion est peut-être trop faible. Rechargez l’application : cet écran sera ensuite disponible même sans réseau. En attendant, vous pouvez ouvrir un autre écran.',
     generic: 'Une erreur est survenue. Réessayez ; si le problème persiste, prévenez le support.',
     // Messages rendus par `ui/common/errorMessage.ts` à partir du `code` STABLE de l'erreur, jamais à
     // partir de son message interne : celui-ci nomme des UUID et des numéros de version qui ne
     // veulent rien dire pour un soignant, et change dès qu'on le reformule.
     staleWrite: 'Ce dossier a été modifié entre-temps. Rouvrez-le et refaites votre modification.',
     notFound: 'Cet élément est introuvable — il a peut-être été supprimé depuis.',
-    sealedRecordLocked:
-      'Dossier verrouillé : la session n’a pas la clé pour l’ouvrir. Reconnectez-vous.',
+    sealedRecordLocked: 'Ce dossier ne peut pas être ouvert dans cette session. Reconnectez-vous.',
     billingInvalid: 'Opération de facturation impossible sur cette facture.',
     patientMerge: 'Fusion impossible pour ces deux dossiers.',
     insufficientStock: 'Stock insuffisant pour cette sortie.',
@@ -586,11 +586,11 @@ export const fr = {
     appointmentNoShowRefused:
       'Ce patient ne peut pas être marqué absent : il a déjà été accueilli, vu ou annulé. Rechargez l’agenda.',
     dbOpenTimeout:
-      'Impossible d’ouvrir les données locales : une autre fenêtre de Kéné Lafia bloque la mise à jour. Fermez les autres onglets, puis rechargez.',
+      'Impossible d’ouvrir les dossiers de ce poste : une autre fenêtre de Kéné Lafia bloque la mise à jour. Fermez les autres onglets, puis rechargez.',
     contentPackUnapproved:
-      'Pack clinique non approuvé. Ce poste ne peut pas démarrer en configuration production.',
+      'Contenu clinique non approuvé : ce poste ne peut pas démarrer pour de vrais patients. Prévenez le support technique.',
     contentPackDevAnchor:
-      'Le pack de contenu clinique est signé avec la clé de développement. Ce poste ne peut pas démarrer en configuration production — une cérémonie de clé de production est requise.',
+      'Le contenu clinique de cette installation est une version d’essai : ce poste ne peut pas démarrer pour de vrais patients. Prévenez le support technique.',
     runtimeBanner:
       'Une erreur inattendue s’est produite. Ce qui était déjà enregistré reste sur ce poste — rechargez si l’écran semble bloqué.',
     // Confined fallback when a SECONDARY banner (install prompt, update notice, inactivity warning)
@@ -638,7 +638,7 @@ export const fr = {
     // Suffixe ajouté quand des documents cliniques sont inclus (comptes-rendus + pièces jointes).
     exportFhirDocuments: 'Inclus : {r} compte(s)-rendu(s) et {d} document(s).',
     // Barrière 1.9 : suffixe ajouté au message quand le contenu clinique n'est pas validé.
-    exportFhirDxWithheld: 'Diagnostics codés non inclus dans cet export.',
+    exportFhirDxWithheld: 'Diagnostics choisis dans la liste non inclus dans cet export.',
     exportFhirError: 'Échec de l’export. Réessayez ; si le problème persiste, prévenez le support.',
     // Champs
     family: 'Nom',
@@ -720,14 +720,15 @@ export const fr = {
     flagInactive: 'Inactif',
     flagProvisionalIdentity: 'Identité provisoire',
     /** Sticky consultation strip while the patient context is still being read (#137). */
-    stripLoading: 'Chargement du contexte patient…',
+    stripLoading: 'Chargement des informations du patient…',
     /**
      * Allergies could not be read. Deliberately alarming: an EMPTY allergy list and an UNREADABLE
      * one look identical on screen, and only one of them is safe to prescribe against.
      */
-    stripAllergyUnreadable: 'Allergies illisibles — vérifiez le dossier avant de prescrire.',
+    stripAllergyUnreadable:
+      'Les allergies n’ont pas pu être lues — vérifiez le dossier avant de prescrire.',
     /** Something other than the allergies failed: the strip is incomplete, and says so. */
-    stripIncomplete: 'Contexte patient incomplet — certaines informations n’ont pas pu être lues.',
+    stripIncomplete: 'Informations du patient incomplètes — certaines n’ont pas pu être lues.',
     /** Labels of the visit's clinical line under the identity band. */
     stripProblems: 'Problèmes actifs',
     stripVitals: 'Constantes hors norme',
@@ -831,11 +832,11 @@ export const fr = {
     trendsHint:
       'Évolution des mesures sur toutes les visites — un coup d’œil sur le parcours du patient.',
     trendsPediatricHint:
-      'Évolution des mesures — patient enfant. Les chiffres saisis s’affichent. Aucune courbe de référence (z-score) n’est incluse dans le produit.',
+      'Évolution des mesures de l’enfant, telles que saisies. Aucune courbe de référence (z-score) n’est affichée : l’application n’en contient pas.',
     problemsTitle: 'Problèmes / Diagnostics',
-    problemsEmpty: 'Aucun problème ni diagnostic codé pour ce patient.',
+    problemsEmpty: 'Aucun problème ni diagnostic (choisi dans la liste) pour ce patient.',
     problemsHint:
-      'Les diagnostics notés en consultation apparaissent ici. Un problème actif est une affirmation explicite du clinicien (liste de problèmes).',
+      'Les diagnostics notés en consultation apparaissent ici. Un problème actif est un problème qu’un soignant a lui-même ajouté à la liste des problèmes.',
     // {n} = nombre de fois, {date} = date du dernier enregistrement
     problemsSeen: 'Noté {n}× · dernier le {date}',
     problemsSeenOnce: 'Noté le {date}',
@@ -857,9 +858,9 @@ export const fr = {
     problemsStatusResolved: 'Résolu',
     problemsStatusInactive: 'Inactif',
     problemsStatusProjected: 'Noté en consultation',
-    problemsColCode: 'Code CIM-10 (exploitant)',
+    problemsColCode: 'Code CIM-10',
     problemsResolvedOn: 'Résolu le {date}',
-    problemsUnknownCode: 'Diagnostic inconnu du catalogue.',
+    problemsUnknownCode: 'Ce diagnostic n’est pas dans la liste de l’application.',
     billingTitle: 'Historique de facturation',
     billingEmpty: 'Aucune facture pour ce patient.',
     billingOutstanding: 'Reste à payer : {amount} ({n} facture(s))',
@@ -913,9 +914,9 @@ export const fr = {
     mergeErrorSelf: 'Impossible de fusionner un dossier avec lui-même.',
     mergeErrorPrimaryMissing: 'Le dossier principal est introuvable ou déjà archivé.',
     mergeErrorSecondaryMissing: 'Le dossier à fusionner est introuvable.',
-    mergeErrorSecondaryMerged: 'Ce dossier est déjà fusionné vers un autre survivant.',
+    mergeErrorSecondaryMerged: 'Ce dossier a déjà été fusionné avec un autre dossier.',
     mergeErrorSecondaryDeleted: 'Ce dossier est déjà archivé (sans fusion).',
-    mergeErrorCycle: 'Chaîne de fusion incohérente (cycle détecté).',
+    mergeErrorCycle: 'Fusion impossible : ces dossiers sont déjà liés par des fusions précédentes.',
     mergeErrorGeneric: 'La fusion a échoué.',
   },
   // Couverture santé structurée (étape 1.12) — pilote la facturation Phase 2.3.
@@ -934,7 +935,8 @@ export const fr = {
     memberIdShort: 'n°',
     category: "Catégorie d'assuré",
     rate: 'Taux de prise en charge déclaré (%)',
-    rateHint: 'Déclaratif — non utilisé pour un calcul (revue juridique requise avant facturation).',
+    rateHint:
+      'Taux déclaré : il sert seulement à l’estimation affichée à la caisse, jamais au montant facturé.',
     ceiling: 'Plafond de prise en charge ({currency})',
     ceilingShort: 'plafond',
     validityShort: 'valable',
@@ -945,14 +947,15 @@ export const fr = {
     verified: 'Droits vérifiés (sinon : déclarés, à vérifier)',
     verifiedBadge: 'Vérifié',
     declaredBadge: 'Déclaré (à vérifier)',
-    programNote: 'Part patient à 0, sans passage caisse ; l’acte reste tracé pour le reporting.',
+    programNote:
+      'Le patient ne paie rien et ne passe pas à la caisse ; l’acte est quand même enregistré pour les rapports d’activité.',
     notes: 'Précisions',
   },
   pathway: {
     title: 'Parcours de soins',
     none: 'Aucun parcours ouvert.',
     colWorkflow: 'Suivi',
-    colState: 'État',
+    colState: 'Étape',
     colSince: 'Depuis',
     enrolledSince: (d: string) => `inscrite le ${d}`,
     closed: 'Parcours clos',
@@ -960,17 +963,17 @@ export const fr = {
     history: 'Historique',
     historyEmpty: 'Aucun changement enregistré.',
     change: 'Modifier',
-    changeState: 'Nouvel état',
+    changeState: 'Nouvelle étape',
     reason: 'Motif (facultatif)',
     save: 'Enregistrer',
     cancel: 'Annuler',
-    terminal: 'état final',
+    terminal: 'étape finale',
     bySystem: 'proposé par le protocole',
     bySystemHint:
-      'Cet état a été proposé par une règle du protocole, pas saisi par un soignant. Vous pouvez le corriger.',
-    defectAfterTerminal: 'Changement enregistré après un état final',
+      'Cette étape a été proposée par une règle du protocole, pas saisie par un soignant. Vous pouvez la corriger.',
+    defectAfterTerminal: 'Changement noté après une étape finale',
     defectUnknownWorkflow: 'Suivi absent du protocole actuel',
-    defectUnknownState: 'État inconnu du protocole actuel',
+    defectUnknownState: 'Étape absente du protocole actuel',
     defectBeforeEnrollment: "Changement antérieur à l'inscription",
     duplicateWarning:
       'Deux inscriptions ouvertes existent pour ce même suivi. Le dossier est scindé en deux : faites-les fusionner.',
@@ -989,7 +992,7 @@ export const fr = {
     gestationalAgeShort: '{weeks} SA + {days} j',
     careKindCpn: 'CPN',
     careKindEcho: 'Écho',
-    careKindAdmin: 'Admin',
+    careKindAdmin: 'Administratif',
     careColStep: 'Étape',
     careColTerm: 'Terme visé',
     careColKind: 'Type',
@@ -1001,7 +1004,7 @@ export const fr = {
     open: 'Ouvrir une grossesse',
     openTitle: 'Ouvrir un suivi de grossesse',
     lmp: 'Date des dernières règles (DDR)',
-    lmpHint: 'Source unique du calcul du terme et de l’âge gestationnel.',
+    lmpHint: 'Le terme et l’âge gestationnel sont calculés à partir de cette date seulement.',
     lmpCertain: 'DDR certaine',
     retrospective: 'Grossesse antérieure (saisie rétrospective)',
     retrospectiveHint:
@@ -1099,7 +1102,7 @@ export const fr = {
     noShowRepeated: (n: number) => `Ce patient a manqué ${n} rendez-vous.`,
     blockOnlineBooking: 'Bloquer la réservation en ligne',
     onlineBookingBlocked: 'Son numéro ne peut plus réserver en ligne : il devra appeler.',
-    onlineBookingBlockFailed: 'Le blocage n’a pas abouti. Réessayez une fois connecté au serveur.',
+    onlineBookingBlockFailed: 'Le blocage n’a pas abouti. Réessayez quand le réseau sera revenu.',
     toastNoShow: 'Absence notée',
     toastCancelled: 'Rendez-vous annulé',
     toastMoved: 'Rendez-vous déplacé',
@@ -1200,7 +1203,7 @@ export const fr = {
     reasonOnCall: 'Garde',
     reasonTraining: 'Formation',
     reasonOther: 'Autre',
-    note: 'Note (optionnelle, chiffrée)',
+    note: 'Note (facultative, confidentielle)',
     add: 'Déclarer',
     cancelWindow: 'Annuler',
     confirmCancel: 'Confirmer ?',
@@ -1224,7 +1227,7 @@ export const fr = {
     notBefore: (date: string) => `pas avant le ${date}`,
     anyPractitioner: 'Peu importe le praticien',
     desiredFrom: 'Pas avant (optionnel)',
-    note: 'Note (optionnelle, chiffrée)',
+    note: 'Note (facultative, confidentielle)',
     book: 'Planifier',
     remove: 'Retirer',
     removeTitle: 'Retirer de la liste d’attente ?',
@@ -1284,14 +1287,15 @@ export const fr = {
     // Bandeau de risque : ce qui n'est ni sur le serveur, ni dans une sauvegarde. On ne parle QUE
     // quand il y a un vrai danger — un avertissement permanent ne serait plus lu.
     atRiskWarn: (n: number, days: number) =>
-      `${n} modification(s) ne sont sur aucun autre support depuis ${days} jour(s).`,
+      `Depuis ${days} jour(s), ${n} modification(s) ne sont enregistrées que sur ce poste.`,
     atRiskDanger: (n: number, days: number) =>
       `Depuis ${days} jours, ${n} modification(s) n’existent QUE sur ce poste.`,
-    atRiskHint: 'Un vol, une casse ou un effacement les perdrait. Sauvegardez ou synchronisez.',
+    atRiskHint:
+      'Un vol, une panne ou un effacement les ferait perdre. Faites une sauvegarde, ou reconnectez ce poste au réseau pour les envoyer.',
     lastBackup: (date: string) => `Dernière sauvegarde : ${date}.`,
     neverBackedUp: 'Aucune sauvegarde n’a encore été faite depuis ce poste.',
     intro:
-      'Exportez un fichier chiffré sur une clé USB. Ce qui est déjà synchronisé est aussi enregistré sur le serveur ; la sauvegarde contient en plus le travail qui n’est encore parti nulle part.',
+      'Exportez un fichier chiffré sur une clé USB. Ce qui est déjà envoyé au serveur y est aussi conservé ; la sauvegarde contient en plus le travail qui n’a pas encore quitté ce poste.',
     exportTitle: 'Exporter',
     passphrase: 'Phrase secrète',
     passphraseHint: 'À mémoriser : sans elle, la sauvegarde est irrécupérable.',
@@ -1301,7 +1305,7 @@ export const fr = {
     exportAction: 'Exporter (chiffré)',
     exporting: 'Chiffrement…',
     exportDone: (patients: number, observations: number) =>
-      `Sauvegarde créée : ${patients} patiente(s), ${observations} mesure(s).`,
+      `Sauvegarde créée : ${patients} patient(s), ${observations} mesure(s).`,
     administratorOnly: 'Export réservé à l’administrateur',
     breakGlassHint:
       'En cas d’urgence, débloquez l’export en justifiant l’accès : il sera tracé et signalé à l’administrateur.',
@@ -1317,13 +1321,13 @@ export const fr = {
     pickFileFirst: 'Choisissez d’abord un fichier de sauvegarde.',
     verifyAction: 'Vérifier la sauvegarde',
     verifying: 'Vérification…',
-    digestOk: 'Empreinte vérifiée',
-    digestBad: 'Empreinte INVALIDE — ne pas restaurer',
+    digestOk: 'Fichier intact',
+    digestBad: 'Fichier abîmé ou modifié — ne pas restaurer',
     restoreSummary: (patients: number, observations: number, date: string) =>
-      `${patients} patiente(s), ${observations} mesure(s), du ${date}.`,
-    restoreAction: 'Fusionner dans ce poste',
-    restoreForbidden: 'La restauration d’une sauvegarde requiert un compte AdminSI.',
-    restoreConfirm: 'Confirmer : fusionner dans la base',
+      `${patients} patient(s), ${observations} mesure(s), du ${date}.`,
+    restoreAction: 'Restaurer sur ce poste',
+    restoreForbidden: 'Seul un administrateur peut restaurer une sauvegarde.',
+    restoreConfirm: 'Confirmer : ajouter la sauvegarde aux dossiers de ce poste',
     restoreDone: (applied: number, skipped: number) =>
       `Restauration terminée : ${applied} enregistrement(s) appliqué(s), ${skipped} ignoré(s).`,
   },
@@ -1409,8 +1413,8 @@ export const fr = {
     coSignedBy: 'Co-signé par',
     signedAtBy: '{date} · {role}',
     professionalNumber: 'N° professionnel : {number}',
-    integrityVerified: 'Intégrité vérifiée',
-    integrityFailed: 'ALERTE : contenu altéré depuis la signature',
+    integrityVerified: 'Non modifié depuis la signature',
+    integrityFailed: 'Attention : ce document a été modifié après sa signature',
   },
   reports: {
     title: 'Comptes-rendus',
@@ -1440,7 +1444,7 @@ export const fr = {
     statusFinal: 'Signé',
     // Sceau d'intégrité rompu : le contenu ne correspond plus à l'empreinte enregistrée à la
     // signature. Ne dit RIEN de l'identité du signataire — ce n'est pas une signature qualifiée.
-    integrityBroken: 'Intégrité rompue — contenu modifié depuis la signature',
+    integrityBroken: 'Modifié après la signature',
     draftBadge: 'Brouillon — non signé',
     supersededBadge: 'Remplacé par un avenant',
     emptyNarrative: 'Saisissez une conclusion avant de signer.',
@@ -1520,8 +1524,8 @@ export const fr = {
     draftBadge: 'Brouillon — non émis',
     number: 'N° {id}',
     colNumber: 'N°',
-    integrityBroken: 'Intégrité rompue — contenu modifié depuis la signature',
-    integrityOk: 'Intégrité du document vérifiée.',
+    integrityBroken: 'Modifié après la signature',
+    integrityOk: 'Document non modifié depuis sa signature.',
     forbidden: 'Vous n’avez pas le droit d’émettre un certificat.',
     invalidFields: 'Complétez les champs obligatoires du certificat avant de l’émettre.',
     alreadyIssued: 'Ce certificat est déjà émis — créez-en un nouveau pour corriger.',
@@ -1554,21 +1558,22 @@ export const fr = {
     download: 'Télécharger',
     delete: 'Supprimer',
     colSize: 'Taille',
-    colStorage: 'Stockage',
+    colStorage: 'Transfert',
     deleteConfirm:
-      'Supprimer ce document ? Le fichier est retiré (la trace d’audit « qui/quand » est conservée).',
+      'Supprimer ce document ? Le fichier est retiré ; le journal garde qui l’a supprimé et quand.',
     errTooLarge: 'Fichier trop volumineux : 8 Mo maximum.',
     errUnsupported: 'Type de fichier non pris en charge (images ou PDF uniquement).',
     errEmpty: 'Fichier vide.',
     syncStatus: {
-      'local-only': 'Local (ce poste)',
+      'local-only': 'Sur ce poste seulement',
       'pending-upload': 'En attente d’envoi',
       uploading: 'Envoi en cours…',
-      synced: 'Synchronisé',
+      synced: 'Transféré',
       'pending-download': 'Téléchargement…',
-      error: 'Erreur de synchronisation',
+      error: 'Échec du transfert',
     },
-    blobMissing: 'Fichier non disponible sur ce poste — synchronisez ou réessayez.',
+    blobMissing:
+      'Ce fichier n’est pas encore arrivé sur ce poste. Vérifiez la connexion, puis réessayez.',
   },
   settings: {
     pagesLabel: 'Pages des paramètres',
@@ -1654,11 +1659,11 @@ export const fr = {
     siteLatitude: 'Latitude',
     siteLongitude: 'Longitude',
     siteLocationHint:
-      'Degrés décimaux WGS84 pour la carte de l’annuaire public. Les deux sont requis, ou laissez les deux vides pour ne pas apparaître sur la carte.',
+      'En degrés décimaux, pour la carte de l’annuaire public. Remplissez les deux, ou laissez les deux vides pour ne pas apparaître sur la carte.',
     siteLocationInvalid: 'Saisissez latitude et longitude, ou effacez les deux.',
     dhis2Config: 'Export DHIS2 (SNIS)',
     dhis2ConfigHint:
-      'Identifiants propres au déploiement pour l’export SNIS vers DHIS2. Sans configuration, l’export reste possible mais les clés internes partent telles quelles (fichier marqué « unmapped »).',
+      'Identifiants DHIS2 propres à votre installation, pour l’export SNIS. Sans eux, l’export reste possible, mais les indicateurs partent sous leur nom interne et le fichier porte la mention « unmapped ».',
     dhis2OrgUnit: 'Unité d’organisation (UID)',
     dhis2DataSet: 'Ensemble de données (UID)',
     dhis2ElementMap: 'Correspondance des éléments de données (JSON)',
@@ -1696,7 +1701,7 @@ export const fr = {
     demoAlready: 'Les données de démonstration sont déjà présentes.',
     demoModulesMissing:
       'Démonstration non chargée : ses dossiers passent par des modules que cet établissement n’a pas ({modules}). Rien n’a été écrit.',
-    demoTestOnly: 'Outil de test — à retirer avant toute mise en production.',
+    demoTestOnly: 'Réservé à la démonstration : à retirer avant d’accueillir de vrais patients.',
     demoBulkLoad: 'Forcer le rechargement complet',
     demoBulkHint:
       'Supprime la démo existante et regénère ses 19 dossiers (quelques secondes). Utile après une mise à jour de l’application.',
@@ -1725,13 +1730,14 @@ export const fr = {
     accessAttestation: {
       title: 'Journal d’audit central',
       intro:
-        'Le serveur compare l’auteur déclaré par le poste à l’identité du jeton, et conserve les accès, exports et écritures de dossiers / questionnaires. Sur un poste partagé, un écart peut signaler un accès attribué à la mauvaise personne. Les valeurs cliniques ne figurent pas ici — seulement les identifiants et les noms de champs.',
-      serverRequired: 'Poste non enrôlé au serveur : le journal central n’est pas disponible ici.',
+        'Le serveur compare la personne indiquée par le poste à la personne réellement connectée, et conserve les accès, exports et écritures de dossiers et de questionnaires. Sur un poste partagé, un écart peut signaler un accès attribué à la mauvaise personne. Les valeurs cliniques n’y figurent pas — seulement les identifiants et les noms des champs.',
+      serverRequired:
+        'Ce poste n’est pas relié au serveur : le journal central n’est pas disponible ici.',
       loadFailed:
         'Le journal central n’a pas pu être chargé — cet écran ne prouve donc rien. Réessayez.',
-      allAttested: 'Tous les accès récents sont attribués au porteur du jeton.',
+      allAttested: 'Tous les accès récents sont attribués à la personne connectée.',
       mismatchWarn:
-        '{n} accès attribué(s) à un autre soignant que le porteur du jeton. Sur un poste partagé c’est routinier ; vérifiez le volume et le motif.',
+        '{n} accès attribué(s) à un autre soignant que la personne connectée. Sur un poste partagé, c’est courant ; vérifiez leur nombre et leur motif.',
       attested: 'Attribués',
       unbound: 'Non liés',
       mismatch: 'Écarts',
@@ -1751,7 +1757,7 @@ export const fr = {
       filterActionAny: 'Toutes',
       filterActionPlaceholder: 'view-record',
       filterTarget: 'Dossier / objet',
-      filterTargetPlaceholder: 'uuid…',
+      filterTargetPlaceholder: 'Identifiant…',
       exportCsv: 'Exporter CSV',
       olderFailed: 'La suite n’a pas pu être chargée. Réessayez.',
       exportFailed: 'L’export n’a pas pu être fait. Réessayez.',
@@ -1763,7 +1769,7 @@ export const fr = {
       intro:
         'Chaque bris de glace et chaque alerte clinique outrepassée attend l’avis d’une autre personne que son auteur. Lisez le motif, puis dites si l’accès était justifié. L’avis est enregistré une seule fois, à votre nom, et ne se modifie pas.',
       serverRequired:
-        'Poste non enrôlé au serveur : la revue des accès d’urgence n’est pas disponible ici.',
+        'Ce poste n’est pas relié au serveur : la revue des accès d’urgence n’est pas disponible ici.',
       loadFailed: 'La liste n’a pas pu être chargée — cet écran ne prouve donc rien. Réessayez.',
       viewLabel: 'Accès affichés',
       pending: 'À revoir ({n})',
@@ -1861,7 +1867,7 @@ export const fr = {
     usersRoleMidwife: 'Sage-femme',
     usersRoleMedicalSecretary: 'Secrétaire médicale',
     usersRoleCashier: 'Caissier(ère)',
-    usersRoleDataEngineer: 'Ingénieur données (ETL)',
+    usersRoleDataEngineer: 'Ingénieur des données',
     usersRoleTechnicalSupport: 'Support technique',
     entitlementReviewTitle: 'Revue des habilitations',
     entitlementReviewHint:
@@ -1876,7 +1882,7 @@ export const fr = {
     entitlementReviewRecorded:
       'Revue enregistrée : {kept} compte(s) gardé(s), {removed} accès retiré(s).',
     entitlementReviewOutOfSync:
-      'Les comptes de ce poste et ceux du serveur diffèrent. Synchronisez ce poste, puis recommencez la revue.',
+      'Les comptes de ce poste et ceux du serveur diffèrent. Attendez que ce poste soit à jour avec le serveur, puis recommencez la revue.',
     entitlementReviewRemoveFailed:
       'L’accès de « {name} » n’a pas pu être retiré ; la revue n’est pas enregistrée.',
     entitlementReviewOverdue: 'Revue en retard ou jamais effectuée',
@@ -1951,17 +1957,17 @@ export const fr = {
     usersReactivated: '« {name} » a été réactivé.',
     usersReactivateFor: 'Réactiver le compte de {name}',
     usersReactivateHint:
-      'La réactivation exige un nouveau mot de passe : la clé de l’établissement doit être re-scellée pour ce compte.',
+      'La réactivation exige un nouveau mot de passe : c’est lui qui rend à ce compte l’accès aux dossiers chiffrés.',
     usersError: 'L’opération a échoué. Réessayez.',
     termsTitle: 'Diagnostics à coder',
     termsHint:
-      'Diagnostics écrits en texte libre que le catalogue ne code pas. Associez chacun à un diagnostic codé, ou écartez-le : un terme écarté n’est pas exporté, mais il reste compté. Le choix du code est une décision de codage qui revient à un clinicien.',
+      'Diagnostics écrits en texte libre, absents de la liste des diagnostics. Associez chacun à un diagnostic de la liste, ou écartez-le : un terme écarté n’est pas exporté, mais il reste compté. Le choix du code revient à un clinicien.',
     termsCounts: '{proposed} en attente · {mapped} codé(s) · {rejected} écarté(s)',
     termsEmpty: 'Aucun diagnostic en attente de codage.',
     termsLoadFailed: 'La liste des diagnostics à coder n’a pas pu être chargée.',
     termsEntry: '« {text} » — {concept}, le {date}',
     termsMap: 'Coder',
-    termsPickLabel: 'Diagnostic codé correspondant',
+    termsPickLabel: 'Diagnostic de la liste correspondant',
     termsMapSave: 'Enregistrer le code',
     termsReject: 'Écarter',
     termsRejectConfirm:
@@ -1972,12 +1978,12 @@ export const fr = {
     policyEdit: 'Exceptions',
     policyFor: 'Exceptions pour « {name} »',
     policyHint:
-      'Accordez ou retirez des droits par rapport au rôle de base. Le motif est conservé pour l’audit. L’utilisateur concerné verra le changement au retour sur l’application ou après synchronisation.',
+      'Accordez ou retirez des droits par rapport au rôle de base. Le motif est conservé pour l’audit. L’utilisateur concerné verra le changement en revenant sur l’application, ou à la prochaine mise à jour avec le serveur.',
     policyReason: 'Motif (audit)',
     policyReasonRequired: 'Indiquez un motif lorsque vous accordez ou retirez des droits.',
     policySave: 'Enregistrer les exceptions',
     policySaved: 'Exceptions enregistrées pour « {name} ».',
-    policyUpdatedBanner: 'Vos droits d’accès ont été mis à jour (exceptions administrateur).',
+    policyUpdatedBanner: 'Un administrateur a modifié vos droits d’accès.',
     policyDismiss: 'Compris',
     policyColPermission: 'Droit',
     policyColRoleDefault: 'Rôle',
@@ -2008,7 +2014,7 @@ export const fr = {
     policyActiveBadge: 'Exceptions',
     policyEffectiveTitle: 'Droits effectifs (aperçu)',
     policyEffectiveHint:
-      'Colonne « Effectif » = rôle de base + exceptions cochées ci-dessus (temps réel).',
+      'La colonne « Effectif » montre les droits du rôle, avec les exceptions cochées ci-dessus.',
     policyEffectiveCol: 'Effectif',
     policyEffectiveChanged: 'Modifié',
   },
@@ -2101,16 +2107,16 @@ export const fr = {
     syncDone: (acked: number, errors: number, review: number, pulled: number, skipped: number) =>
       `Synchronisation : ${acked} envoyé(s), ${pulled} reçu(s) (${skipped} ignoré(s) — déjà à jour), ${errors} erreur(s), ${review} à revoir.`,
     syncPullOnly: (pulled: number, skipped: number) =>
-      `Rien à envoyer. ${pulled} entité(s) reçue(s) (${skipped} déjà à jour).`,
+      `Rien à envoyer. ${pulled} élément(s) reçu(s) (${skipped} déjà à jour).`,
     usernameRenamed: (name: string, from: string, to: string) =>
-      `Identifiant renommé pour « ${name} » : @${from} → @${to} (collision multi-postes).`,
+      `Identifiant renommé pour « ${name} » : @${from} → @${to} (le même identifiant avait été créé sur deux postes).`,
     usernameRenamesHeader: (n: number) =>
-      `${n} identifiant(s) de connexion renommé(s) après synchronisation (collision multi-postes) :`,
+      `${n} identifiant(s) de connexion renommé(s), car créé(s) en double sur deux postes :`,
     error: 'Échec de la synchronisation.',
     serverCounts: 'Sur le serveur',
     serverCount: '{kind} {n}',
     review: 'Conflits en attente',
-    reviewHint: 'Changements rejetés par le serveur nécessitant une intervention humaine.',
+    reviewHint: 'Modifications refusées par le serveur : quelqu’un doit décider quoi en faire.',
     reviewDismiss: 'Rejeter',
     reviewDismissed: (n: number) => `${n} conflit(s) rejeté(s).`,
     reviewEmpty: 'Aucun conflit en attente.',
@@ -2128,7 +2134,7 @@ export const fr = {
     title: 'Stabilité de ce poste',
     hint: 'Ce qui a planté, redémarré ou ralenti SUR CE POSTE, sur les 7 derniers jours. Compteurs techniques uniquement — aucune donnée patient, aucun nom d’utilisateur.',
     empty:
-      'Aucune mesure pour l’instant. Ce poste vient d’être mis en service, ou les compteurs ont été purgés.',
+      'Aucune mesure pour l’instant. Ce poste vient d’être mis en service, ou les compteurs ont été remis à zéro.',
     noIncident: 'Aucun incident sur les 7 derniers jours.',
     loadError: 'Impossible de lire les compteurs de ce poste.',
     refresh: 'Actualiser',
@@ -2143,7 +2149,7 @@ export const fr = {
     recentFailures: 'Derniers échecs, dans l’ordre',
     times: (n: number) => (n > 1 ? `${n} fois` : '1 fois'),
     writeFailures: (n: number) =>
-      `⚠️ ${n} mesure(s) n’ont pas pu être enregistrées sur ce poste — le stockage local refuse d’écrire.`,
+      `⚠️ ${n} relevé(s) de stabilité n’ont pas pu être enregistrés sur ce poste : le navigateur refuse d’écrire.`,
     droppedHint: (n: number) =>
       `Plafond journalier atteint : ${n} mesure(s) n’ont pas été détaillées. Les compteurs existants continuent de compter.`,
     localOnly: 'Ces mesures restent dans votre établissement et ne sont envoyées nulle part ailleurs.',
@@ -2158,7 +2164,7 @@ export const fr = {
     title: 'État du système',
     hint: 'Santé des composants du serveur commun à tous les établissements. Aucune donnée patient n’y figure.',
     scopeHint:
-      'Vue du serveur API uniquement : base, stockage interne, fraîcheur de sauvegarde locale, disque vu par sync-api. Le reverse-proxy, la PWA et le chemin navigateur vers le stockage ne sont pas couverts ici — un voyant vert ici ne prouve pas que le site public répond.',
+      'Cet écran ne montre que ce que voit le serveur : base de données, stockage des fichiers, dernière sauvegarde locale, espace disque. Il ne couvre ni le site web lui-même, ni l’accès des navigateurs aux fichiers : un voyant vert ici ne prouve pas que le site public répond.',
     overallOk: 'Tout fonctionne',
     overallDegraded: 'Service dégradé',
     componentDatabase: 'Base de données',
@@ -2197,15 +2203,16 @@ export const fr = {
   // The validation sheet asks the clinician to check the RUNNING pack version: this is where it shows.
   clinicalContent: {
     title: 'Contenu clinique',
-    hint: 'Le pack clinique qui tourne sur ce poste, et son statut de validation.',
-    versionLine: (version: string, keyId: string) => `pack ${version} · clé ${keyId}`,
-    approved: 'Pack marqué approuvé',
+    hint: 'Le contenu clinique installé sur ce poste, et son statut d’approbation déclaré.',
+    versionLine: (version: string, keyId: string) => `version ${version} · clé ${keyId}`,
+    approved: 'Approbation déclarée',
     approvedBy: (name: string, country: string) => `Approbation déclarée par ${name} (${country}).`,
-    draft: 'Brouillon signé',
-    integrityFailure: 'Intégrité compromise',
-    draftHint: 'Pack clinique en brouillon. Un build de production refuse de démarrer avec ce pack.',
+    draft: 'Version d’essai, non approuvée',
+    integrityFailure: 'Contenu modifié ou d’origine inconnue',
+    draftHint:
+      'Contenu clinique en version d’essai. Une installation pour de vrais patients refuse de démarrer avec lui.',
     integrityHint:
-      'Le pack ne correspond pas à sa signature (contenu altéré ou clé non reconnue). Réinstallez une version signée.',
+      'Le contenu clinique ne correspond pas à sa signature : il a été modifié, ou sa source n’est pas reconnue. Réinstallez une version officielle.',
     alerts: {
       title: 'Alertes de prescription par règle',
       hint: 'Sur les 30 derniers jours, tous postes confondus : combien de fois chaque règle a bloqué une ordonnance, combien de fois le blocage a été outrepassé avec un motif, et combien d’avertissements elle a donnés. Une règle souvent outrepassée est à revoir avec un clinicien : la règle elle-même, ou la pratique. Aucun patient ni aucun nom dans ces chiffres.',
@@ -2236,43 +2243,43 @@ export const fr = {
     },
   },
   syncStatus: {
-    liveSynced: 'Connecté · synchronisé',
-    liveSyncedShort: 'Synchronisé',
-    livePending: 'Connecté · en attente',
-    livePendingShort: 'En attente',
-    syncing: 'Synchronisation…',
-    syncingShort: 'Sync…',
-    offlineWorking: 'Hors-ligne · travail local',
-    offlineShort: 'Hors-ligne',
+    liveSynced: 'En ligne · à jour',
+    liveSyncedShort: 'À jour',
+    livePending: 'En ligne · envoi en attente',
+    livePendingShort: 'À envoyer',
+    syncing: 'Mise à jour…',
+    syncingShort: 'Mise à jour…',
+    offlineWorking: 'Hors ligne · saisies gardées sur ce poste',
+    offlineShort: 'Hors ligne',
     serverDown: 'Serveur indisponible',
-    serverDownShort: 'Serveur HS',
-    notEnrolled: 'Serveur non configuré',
-    notEnrolledShort: 'Non configuré',
-    divergence: 'Serveur différent — synchronisation arrêtée',
-    divergenceTitle: 'La synchronisation est arrêtée : ce n’est plus le même serveur.',
+    serverDownShort: 'Serveur indisponible',
+    notEnrolled: 'Poste non relié au serveur',
+    notEnrolledShort: 'Non relié',
+    divergence: 'Serveur changé — échanges arrêtés',
+    divergenceTitle: 'Les échanges avec le serveur sont arrêtés : ce n’est plus le même serveur.',
     divergenceReplaced:
       'Le serveur central a été réinstallé ou remis à zéro. Les dossiers enregistrés sur CE poste avant aujourd’hui n’y sont peut-être plus, et ce poste en détient alors la seule copie.',
     divergenceRollback:
       'Le serveur central a été restauré à partir d’une sauvegarde : il est revenu en arrière. Le travail effectué après cette sauvegarde n’y est plus, alors que ce poste le détient encore.',
     divergenceAdvice:
-      'La synchronisation s’est arrêtée avant tout échange : ce poste garde ses données telles qu’elles étaient. Ne réinstallez pas l’application et n’effacez pas les données du navigateur : prévenez votre responsable informatique avant toute autre manipulation.',
+      'Les échanges se sont arrêtés avant tout envoi : ce poste garde ses données telles qu’elles étaient. Ne réinstallez pas l’application et n’effacez pas les données du navigateur : prévenez votre responsable informatique avant toute autre manipulation.',
     divergenceResume: 'Renvoyer les données de ce poste au serveur restauré',
     divergenceResumeConfirm:
       'Ce poste va renvoyer au serveur restauré toutes les modifications qu’il détient encore, puis tout retélécharger. Le serveur ignore ce qu’il connaît déjà et applique le reste. À faire sur chaque poste, une fois la restauration terminée.',
     divergenceResumeFailed:
       'Le serveur ne se présente plus comme le serveur restauré que ce poste a constaté : rien n’a été renvoyé. Vérifiez la restauration avant de réessayer.',
     checking: 'Vérification…',
-    storageWarnShort: 'Stockage',
+    storageWarnShort: 'À installer',
     storageWarnTitle:
-      'Installez l’application : sans installation, le navigateur peut purger les données de ce poste.',
+      'Installez l’application : sans installation, le navigateur peut effacer les données de ce poste.',
     failureDetail:
-      'La dernière synchronisation n’a pas abouti. Vos saisies restent sur ce poste ; elle reprend toute seule.',
+      'La dernière mise à jour avec le serveur n’a pas abouti. Vos saisies restent sur ce poste ; elle reprend toute seule.',
     timeoutError:
-      'Le réseau est trop lent pour synchroniser. Vos saisies restent sur ce poste ; la synchronisation reprend toute seule.',
-    partialFailure: 'Synchronisation incomplète',
-    partialFailureShort: 'Incomplet',
-    attachmentsDegraded: 'Dossier synchronisé · documents en attente',
-    attachmentsDegradedShort: 'Docs en attente',
+      'Le réseau est trop lent pour la mise à jour avec le serveur. Vos saisies restent sur ce poste ; elle reprend toute seule.',
+    partialFailure: 'Mise à jour incomplète',
+    partialFailureShort: 'Incomplète',
+    attachmentsDegraded: 'Dossiers à jour · documents en attente',
+    attachmentsDegradedShort: 'Documents en attente',
     partialFailureDetail:
       'Une partie n’a pas encore été envoyée au serveur. Vos saisies restent sur ce poste ; l’envoi reprend tout seul.',
     attachmentErrors: (n: number) =>
@@ -2283,7 +2290,7 @@ export const fr = {
     // The person session lapsed (long outage, or the 8-hour ceiling). The button locks the
     // screen so the unlock prompt re-proves the password and resumes sync.
     personSessionExpired:
-      'La synchronisation est en pause : confirmez qu’il s’agit toujours de vous. Vos modifications locales sont conservées sur ce poste.',
+      'Les échanges avec le serveur sont en pause : confirmez qu’il s’agit toujours de vous. Vos saisies restent sur ce poste.',
     reauthenticate: 'Confirmer avec mon mot de passe',
     // ETB-04: the facility deactivated the person signed in here; the session closes on its own.
     accountDeactivated:
@@ -2294,21 +2301,19 @@ export const fr = {
       'L’accès de ce compte est fermé pour inactivité. La session est fermée sur ce poste ; un administrateur peut rouvrir l’accès.',
     workstationRevoked:
       'Ce poste a été retiré par l’administrateur de l’établissement. Ses données sont en cours d’effacement.',
-    // Full-width offline banner (#308) — the strong small-screen affordance the header chip alone
-    // could not provide. Title is short so it stays readable next to the icon on a phone.
-    lastSyncAt: 'Dernière synchronisation réussie le {day} à {time}',
+    lastSyncAt: 'Dernière mise à jour avec le serveur le {day} à {time}',
     // OFF-08: the workstation's clock is more than five minutes off the server's.
     clockAhead:
       'L’horloge de ce poste a {n} min d’avance sur le serveur. Corrigez la date et l’heure de l’appareil : les consultations sont datées avec elle.',
     clockBehind:
       'L’horloge de ce poste a {n} min de retard sur le serveur. Corrigez la date et l’heure de l’appareil : les consultations sont datées avec elle.',
-    reviewQueue: 'Modifications à valider',
-    reviewQueueShort: 'À valider',
+    reviewQueue: 'Saisies refusées',
+    reviewQueueShort: 'Refusées',
     reviewBannerTitle: (n: number) =>
       n === 1 ? '1 modification refusée par le serveur' : `${n} modifications refusées par le serveur`,
     reviewBannerBody:
-      'Des saisies n’ont pas pu être appliquées au dossier central. Un administrateur doit les examiner dans les paramètres de synchronisation.',
-    reviewBannerAction: 'Ouvrir la file de relecture',
+      'Le serveur a refusé certaines saisies. Un administrateur doit les examiner dans Paramètres → Technique.',
+    reviewBannerAction: 'Voir les saisies refusées',
   },
   summary: {
     title: 'Résumé clinique',
@@ -2336,10 +2341,10 @@ export const fr = {
     externalNone: 'Aucun traitement extérieur noté.',
     externalAdd: 'Noter un traitement extérieur',
     externalName: 'Médicament ou remède',
-    externalNamePlaceholder: 'Nom, ou recherche dans le catalogue',
+    externalNamePlaceholder: 'Nom, ou recherche dans la liste des médicaments',
     externalCatalogHint:
-      'Choisi dans le catalogue, il est reconnu par les contrôles de l’ordonnance (doublons, interactions). Un nom libre ne l’est pas.',
-    externalRecognised: 'Reconnu dans le catalogue',
+      'Choisi dans la liste des médicaments, il est pris en compte par les alertes de l’ordonnance (doublons, interactions), quand elles sont activées. Un nom écrit librement ne l’est pas.',
+    externalRecognised: 'Trouvé dans la liste des médicaments',
     externalSource: 'Origine',
     externalSources: {
       'self-medication': 'automédication',
@@ -2363,9 +2368,9 @@ export const fr = {
     lastVisitConclusion: 'Conclusion',
     lastVisitPlan: 'Conduite à tenir',
     readFailed: 'Cette partie du résumé n’a pas pu être lue.',
-    concurrentMeasuresTitle: 'Plusieurs valeurs actives pour une même mesure',
+    concurrentMeasuresTitle: 'Plusieurs valeurs pour une même mesure',
     concurrentMeasuresBody:
-      'Champs concernés : {fields}. Une autre saisie est encore active sur la consultation d’origine — corrigez la mesure pour n’en garder qu’une.',
+      'Mesures concernées : {fields}. Une autre valeur compte encore dans la consultation où elle a été saisie : corrigez la mesure pour n’en garder qu’une.',
   },
   register: {
     title: 'Registre CPN (période)',
@@ -2401,9 +2406,9 @@ export const fr = {
     printFooter: 'Document généré par Kéné Lafia.',
   },
   clinical: {
-    contentIntegrityTitle: 'Intégrité du contenu clinique compromise.',
+    contentIntegrityTitle: 'Le contenu clinique de l’application n’est pas reconnu.',
     contentIntegrityBody:
-      'La signature du contenu clinique embarqué n’a pas pu être vérifiée (contenu modifié ou clé non reconnue). Signalez ce problème au responsable technique.',
+      'Le contenu clinique installé sur ce poste a peut-être été modifié, ou sa source n’est pas reconnue. Signalez-le au responsable technique.',
     visitEarly: 'Visite en avance : AG {saWeeks} SA (fenêtre recommandée {saMin}–{saMax} SA).',
     visitLate: 'Visite en retard : AG {saWeeks} SA (fenêtre recommandée {saMin}–{saMax} SA).',
     alerts: {
@@ -2427,8 +2432,8 @@ export const fr = {
       imcHigh: 'IMC {imc} : obésité — facteur de risque.',
       maternalAge: 'Âge maternel {age} ans : facteur de risque (< 18 ou ≥ 35 ans).',
       grandeMultiparite: 'Grande multiparité (gestité ≥ 5) : facteur de risque.',
-      codedRuleSource: 'Règle codée',
-      compositePreeclampsiaSource: 'Règle composite',
+      codedRuleSource: 'Règle de l’application',
+      compositePreeclampsiaSource: 'Règle à plusieurs critères',
       huAgSource: 'Règle empirique HU≈SA',
       clinicalUsageSource: 'Usage clinique',
     },
@@ -2503,10 +2508,10 @@ export const fr = {
     levelWarning: 'Hors norme',
     valueImpossible: 'Valeur impossible',
     valueToCheck: 'Valeur à vérifier',
-    concurrentMeasuresTitle: 'Plusieurs valeurs actives pour une même mesure',
+    concurrentMeasuresTitle: 'Plusieurs valeurs pour une même mesure',
     concurrentMeasuresBody:
-      'Champs concernés : {fields}. Deux postes ont enregistré la même mesure avant de se synchroniser. La valeur affichée est la plus récente ; corrigez le champ pour n’en garder qu’une.',
-    concurrentMeasureFlag: 'Autre valeur encore active',
+      'Mesures concernées : {fields}. Deux postes ont enregistré la même mesure sans voir la saisie de l’autre. La valeur affichée est la plus récente ; corrigez-la pour n’en garder qu’une.',
+    concurrentMeasureFlag: 'Une autre valeur existe',
   },
   help: {
     open: 'Aide de cet écran',
@@ -2518,7 +2523,7 @@ export const fr = {
         body: [
           'Recherchez d’abord un dossier par numéro ou par nom avant d’en créer un nouveau : c’est ce qui évite les doublons.',
           'Le bouton « Nouveau patient » ouvre la création de dossier ; la recherche vérifie qu’un dossier proche n’existe pas déjà avant d’enregistrer.',
-          'Sans réseau, la liste reste consultable et la saisie continue : tout est conservé sur le poste et se synchronise au retour de la connexion. En cas de poste indisponible, notez sur papier puis re-saisissez ensuite (voir le guide « journée sans réseau »).',
+          'Sans réseau, la liste reste consultable et la saisie continue : tout est conservé sur le poste et part au serveur au retour de la connexion. En cas de poste indisponible, notez sur papier puis ressaisissez ensuite (voir le guide « Sans internet, sans courant »).',
         ],
       },
     },
@@ -2583,12 +2588,12 @@ export const fr = {
           open: 'Sans rendez-vous, ouvrez le dossier du patient : « Démarrer la consultation ».',
           record: 'Saisissez le motif, l’examen, les constantes et le diagnostic, choisi dans la liste.',
           prescribe:
-            '« Prescrire » depuis la consultation : l’application signale des allergies, des doublons et certaines interactions, à partir de listes qu’aucun professionnel de santé n’a validées. Une absence d’alerte ne dit rien ; la décision reste la vôtre.',
+            '« Prescrire » depuis la consultation. Quand les alertes sont activées, l’application peut signaler des allergies, des doublons et certaines interactions, à partir de listes qu’aucun professionnel de santé n’a validées. Une absence d’alerte ne dit rien ; la décision reste la vôtre.',
           finish: '« Terminer la consultation » la clôt : elle entre dans l’histoire du dossier.',
           bill: 'L’acte d’une consultation terminée part à la caisse.',
           followUp: 'Le suivi proposé à la fin de la consultation peut être planifié.',
           write:
-            'Compte-rendu et certificat se rédigent depuis le dossier ; ils sont scellés quand vous les signez.',
+            'Compte-rendu et certificat se rédigent depuis le dossier ; une fois signés, ils ne se modifient plus.',
           resume:
             'Une consultation interrompue se reprend depuis le dossier du patient : « Reprendre ».',
         },
@@ -2600,7 +2605,7 @@ export const fr = {
             'Par défaut, vous ne voyez que ce qui a été fait dans l’établissement où vous travaillez. Le reste reste dans l’établissement qui l’a produit.',
           card: 'Sur le dossier du patient, la carte « Partage entre établissements » montre ce qu’il vous a déjà ouvert, et vous permet de lui demander d’ouvrir un autre établissement.',
           answer:
-            'Le patient répond sur Mon compte (`/patient`) : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Ses collègues ne voient pas ce qu’il vous a ouvert.',
+            'Le patient répond dans « Mon compte » : il coche ce qu’il ouvre, pour combien de temps, et peut retirer l’accès. Vos collègues ne voient pas ce qu’il vous a ouvert.',
           open: 'Le patient peut aussi ouvrir un établissement à un médecin sans attendre une demande, toujours depuis Mon compte.',
         },
       },
@@ -2630,7 +2635,7 @@ export const fr = {
       offline: {
         title: 'Sans internet, sans courant',
         steps: {
-          work: 'Sans internet, continuez de travailler : tout est enregistré sur le poste et part au serveur au retour de la connexion. L’indicateur de synchronisation dit où vous en êtes.',
+          work: 'Sans internet, continuez de travailler : tout est enregistré sur le poste et part au serveur au retour de la connexion. L’indicateur en haut de l’écran dit ce qui reste à envoyer.',
           power:
             'Après une coupure de courant, rouvrez l’application : elle relit ce qui était enregistré sur le poste et reprend la consultation en cours depuis son brouillon.',
           browser:
@@ -2641,9 +2646,9 @@ export const fr = {
     assistant: {
       title: 'Assistant',
       intro:
-        'Posez une question sur l’utilisation de Kéné Lafia. Les guides ci-dessus restent disponibles sans connexion au modèle.',
+        'Posez une question sur l’utilisation de Kéné Lafia. Les guides ci-dessus restent disponibles même quand l’assistant ne répond pas.',
       disclaimer:
-        'Cet assistant aide à utiliser le produit. Ce n’est pas un avis médical, et il ne lit pas les dossiers patients. N’y collez aucune information nominative.',
+        'Cet assistant aide à utiliser Kéné Lafia. Ce n’est pas un avis médical, et il ne lit pas les dossiers patients. N’y collez aucune information nominative.',
       empty: 'Aucune question pour l’instant. Exemple : « Comment imprimer une ordonnance ? »',
       you: 'Vous',
       assistant: 'Assistant',
@@ -2674,7 +2679,7 @@ export const fr = {
       },
       {
         q: 'Un poste a été volé.',
-        a: 'L’administrateur le révoque (Paramètres → Équipe → Postes) : le serveur refuse alors ses demandes, et le poste efface ses données locales s’il se reconnecte. Tant qu’il ne se reconnecte pas, elles restent sur son disque, chiffrées.',
+        a: 'L’administrateur le révoque (Paramètres → Équipe → Postes) : le serveur refuse alors ses demandes, et le poste efface les données qu’il contient s’il se reconnecte. Tant qu’il ne se reconnecte pas, elles restent sur son disque, chiffrées.',
       },
       {
         q: 'Comment un médecin voit-il ce qui a été fait ailleurs ?',
@@ -2711,9 +2716,9 @@ export const fr = {
     errPasswordNoLetter: 'Le mot de passe doit contenir au moins une lettre.',
     errPasswordNoDigit: 'Le mot de passe doit contenir au moins un chiffre.',
     errPasswordMismatch: 'Les deux mots de passe ne correspondent pas.',
-    errLoginAfter: 'Connexion impossible après enrôlement.',
+    errLoginAfter: 'Connexion impossible après la configuration du poste.',
     cpnSchedule: 'Calendrier CPN',
-    scheduleFanc4: '4 CPN (FANC recentrée)',
+    scheduleFanc4: '4 CPN (CPN recentrée)',
     scheduleWho8: '8 contacts OMS 2016',
     termDays: 'Convention de terme',
     term280: '40 SA (280 j — OMS)',
@@ -2727,9 +2732,9 @@ export const fr = {
     recoveryContinue: 'Continuer',
     serverEnrolled: 'Poste enregistré sur le serveur central.',
     serverFailed:
-      'Impossible d’enregistrer le poste sur le serveur — réessayez depuis Paramètres → Synchronisation.',
+      'Impossible d’enregistrer le poste sur le serveur — réessayez depuis Paramètres → Technique.',
     serverRequired:
-      'Cet établissement utilise le serveur central. Vous pouvez continuer en local ; la synchronisation reprendra dès que le serveur sera joignable.',
+      'Cet établissement utilise le serveur central. Vous pouvez continuer sur ce poste ; les échanges avec le serveur reprendront dès qu’il sera joignable.',
   },
   consent: {
     title: 'Consentement',
@@ -2748,12 +2753,12 @@ export const fr = {
     purposeQuality: 'Qualité & pilotage',
     purposeQualityDesc: 'Statistiques agrégées internes et rapports SNIS/DHIS2 (données agrégées).',
     purposeResearch: 'Recherche',
-    purposeResearchDesc: 'Réutilisation pseudonymisée pour la recherche clinique (RWD/RWE).',
+    purposeResearchDesc: 'Réutilisation pseudonymisée pour la recherche clinique.',
     purposeDataSharing: 'Partage',
     purposeDataSharingDesc: 'Partage de données avec des partenaires de l’établissement.',
     purposeSecondaryReuse: 'Réutilisation secondaire',
     purposeSecondaryReuseDesc:
-      'Réutilisation du dossier hors soins (entrepôt, statistiques hors établissement). Un refus bloque ces exports.',
+      'Réutilisation du dossier en dehors des soins (entrepôt de données, statistiques hors de l’établissement). Un refus bloque ces exports.',
     purposeSms: 'Rappels par SMS',
     purposeSmsDesc:
       'Confirmation et rappels de rendez-vous par SMS, au numéro du dossier, si l’établissement les envoie.',
@@ -2799,11 +2804,11 @@ export const fr = {
     morbidityTitle: 'Morbidité',
     morbidityCode: 'Code CIM-10 (exploitant)',
     morbidityCount: 'Cas',
-    morbidityEmpty: 'Aucun diagnostic codé sur la période.',
-    dxWithheld: '{n} cas de diagnostic codé ne sont pas inclus dans la morbidité ni l’export DHIS2.',
+    morbidityEmpty: 'Aucun diagnostic avec code CIM-10 sur la période.',
+    dxWithheld: '{n} cas diagnostiqué(s) ne sont pas comptés dans la morbidité ni dans l’export DHIS2.',
     // Le projet ne distribue aucun code CIM-10 : sans pack de codage, la morbidité ne peut pas se compter.
     morbidityNeedsCodingPack:
-      'La morbidité se compte par code CIM-10, et cette distribution n’en fournit aucun : l’exploitant qui détient le droit d’utiliser la CIM-10 ajoute ses codes dans le pack de codage.',
+      'La morbidité se compte par code CIM-10, et cette installation n’en contient aucun : l’exploitant du service, s’il détient le droit d’utiliser la CIM-10, ajoute ses codes.',
     // Consentement « Qualité & pilotage » : un refus explicite sort du décompte (opt-out) — et cela
     // se dit, sinon un chiffre en baisse ressemble à une panne, ou à une activité en baisse.
     consentExcluded:
@@ -2811,7 +2816,7 @@ export const fr = {
     // Sans table de correspondance, les indicateurs partent sous leur clé interne à la place d’un
     // identifiant DHIS2 : le fichier ressemble à une charge DHIS2 sans en être une. Se dit avant le clic.
     unmappedElements:
-      '{n} indicateur(s) partent sous leur clé interne : aucun identifiant DHIS2 n’est configuré pour ce déploiement. Le fichier doit être remis en correspondance avant import — il sera refusé tel quel.',
+      '{n} indicateur(s) partent sous leur nom interne : aucun identifiant DHIS2 n’est configuré pour cette installation. Il faut faire la correspondance avant l’import dans DHIS2 : tel quel, le fichier sera refusé.',
     exportDhis2: 'Exporter DHIS2 (JSON, période {period})',
   },
   // Tableau de bord d'activité (RAP-01) — distinct du SNIS (morbidité / DHIS2).
@@ -2827,7 +2832,7 @@ export const fr = {
     averageWait: 'Attente moyenne',
     averageWaitValue: '{minutes} min',
     averageWaitNone: '—',
-    waitSampleOnly: 'sur {sample} passages avec horodatage d’arrivée',
+    waitSampleOnly: 'sur {sample} passages dont l’heure d’arrivée est notée',
     belowFloor: '< {floor}',
     otherRolledUp: 'Autres (regroupés)',
     suppressedNote:
@@ -2851,7 +2856,7 @@ export const fr = {
   },
   cohort: {
     title: 'Cohorte de recherche — aperçu',
-    hint: 'Définissez une population par critères codés. L’aperçu n’affiche que des comptes — aucune liste nominative, aucun fichier produit à ce stade.',
+    hint: 'Définissez une population par des critères choisis dans les listes. L’aperçu n’affiche que des comptes — aucune liste nominative, aucun fichier produit à ce stade.',
     ageMin: 'Âge min',
     ageMax: 'Âge max',
     gender: 'Sexe',
@@ -2867,19 +2872,19 @@ export const fr = {
     pregnancyHas: 'A une grossesse',
     diagnoses: 'Diagnostics',
     diagnosisSearchPlaceholder: 'Rechercher un diagnostic (ex. paludisme, diabète…)…',
-    diagnosisPickerHint: 'Sélection multiple — logique OU entre les diagnostics choisis.',
+    diagnosisPickerHint:
+      'Plusieurs choix possibles : un patient est compté s’il a au moins un des diagnostics choisis.',
     diagnosisSuggestions: 'Suggestions de diagnostics',
     diagnosisRemove: 'Retirer {label}',
-    allergens: 'Allergies (allergène codé)',
+    allergens: 'Allergies',
     allergenSearchPlaceholder: 'Rechercher un allergène (ex. pénicilline, arachide…)…',
     allergenPickerHint:
-      'Patient allergique (allergie non réfutée) à l’un des allergènes choisis — logique OU.',
+      'Un patient est compté s’il a une allergie, non écartée, à au moins un des allergènes choisis.',
     allergenSuggestions: 'Suggestions d’allergènes',
     allergenRemove: 'Retirer {label}',
-    histories: 'Antécédents codés',
+    histories: 'Antécédents',
     historySearchPlaceholder: 'Rechercher un antécédent (ex. diabète familial, césarienne…)…',
-    historyPickerHint:
-      'Antécédent codé présent chez le patient — logique OU entre les antécédents choisis.',
+    historyPickerHint: 'Un patient est compté s’il a au moins un des antécédents choisis.',
     historySuggestions: 'Suggestions d’antécédents',
     historyRemove: 'Retirer {label}',
     studyFilter: 'Consentement pour l’étude (optionnel)',
@@ -2906,25 +2911,25 @@ export const fr = {
       '{n} inclus · {s} retirés (groupes de moins de {k} personnes de même tranche d’âge, sexe et région). Fichiers téléchargés.',
     exportEmpty:
       'Aucun patient exportable (consentement, puis taille minimale des groupes). Aucun fichier produit.',
-    dxWithheld: 'Diagnostics codés non inclus dans cet export.',
+    dxWithheld: 'Diagnostics choisis dans la liste non inclus dans cet export.',
     exportVaultLocked:
-      'Coffre verrouillé : connectez-vous sur un poste chiffré pour exporter (pseudonymisation requise).',
+      'Export impossible ici : connectez-vous sur un poste où les dossiers sont chiffrés (nécessaire pour pseudonymiser).',
     exportGate:
       '⚠️ Données synthétiques uniquement. L’export de VRAIS patients reste soumis à une validation juridique.',
     omopBtn: 'Exporter OMOP (CDM 5.4)',
     omopExporting: 'Export OMOP…',
     omopDone: '{n} personnes → archive OMOP CDM 5.4 ({t} tables, 1 ZIP).',
     omopCoverage:
-      'Couverture de codage standard : {overall} % global — diagnostics {cond} %, mesures {meas} %, observations {obs} %. Le reste sortira en concept_id = 0 (résolu à l’entrepôt). Médicaments et vaccins sortent toujours sous leur code local du catalogue.',
+      'Part codée au standard OMOP : {overall} % au total — diagnostics {cond} %, mesures {meas} %, observations {obs} %. Le reste sortira sans code standard (concept_id = 0), à rattacher ensuite dans l’entrepôt de données. Médicaments et vaccins sortent toujours sous le code propre à l’application.',
     omopEmpty: 'Aucune personne exportable (consentement requis). Aucun fichier produit.',
     exportTooSmall:
       'Cohorte trop petite pour être exportée : {n} personne(s), minimum {min}. Élargissez les critères.',
     omopHint:
-      'Export au format de recherche OMOP CDM 5.4 (pseudonymisé : année de naissance seule, dates décalées ; ce n’est pas une anonymisation). Archive ZIP : un CSV par table + un manifeste (contrôle de structure, taux de codage standard). Distinct du flux entrepôt IDENTIFIÉ (ingénierie données établissement).',
+      'Export au format de recherche OMOP CDM 5.4 (pseudonymisé : année de naissance seule, dates décalées ; ce n’est pas une anonymisation). Archive ZIP : un fichier CSV par table et un fichier de contrôle (structure, part codée au standard). À ne pas confondre avec le flux NOMINATIF vers l’entrepôt de données de l’établissement.',
   },
   reidentify: {
     title: 'Ré-identifier un pseudonyme',
-    hint: 'Retrouver le patient derrière un pseudonyme de recherche. Réservé à une personne autorisée, finalité bornée + justification, chaque accès est tracé au journal d’audit.',
+    hint: 'Retrouver le patient derrière un pseudonyme de recherche. Réservé à une personne autorisée, pour une finalité de la liste et avec une justification ; chaque accès est inscrit au journal d’audit.',
     pseudonymLabel: 'Pseudonyme (PSN-…)',
     pseudonymPlaceholder: 'PSN-XXXX-XXXX',
     purposeLabel: 'Finalité (obligatoire)',
@@ -2941,7 +2946,7 @@ export const fr = {
     submitting: 'Recherche…',
     reasonRequired: 'La justification est obligatoire.',
     notFound: 'Aucun patient ne correspond à ce pseudonyme (tentative tracée).',
-    vaultLocked: 'Coffre verrouillé : un poste chiffré est requis.',
+    vaultLocked: 'Impossible ici : il faut un poste où les dossiers sont chiffrés.',
     foundName: 'Patient',
     foundRecord: 'Dossier',
     traced: '⚠️ Cet accès vient d’être inscrit au journal d’audit.',
@@ -2960,7 +2965,7 @@ export const fr = {
     submitBusy: 'Vérification…',
     passwordIncorrect: 'Identifiant ou mot de passe incorrect.',
     invalidCredentials:
-      'Identifiant ou mot de passe incorrect. Si votre compte vient d’être créé, un administrateur peut définir son mot de passe dans Paramètres → Comptes du personnel.',
+      'Identifiant ou mot de passe incorrect. Si votre compte vient d’être créé, un administrateur peut définir son mot de passe dans Paramètres → Équipe.',
     locked: 'Trop de tentatives. Réessayez dans {sec} s.',
     forgotPassword: 'Mot de passe oublié ? Utiliser ma clé de récupération',
     otherFacility: 'Autre établissement',
@@ -3008,18 +3013,23 @@ export const fr = {
         'Votre accès à cet établissement a pris fin. Pour le prolonger, adressez-vous à son administrateur.',
       'auth.account_inactive':
         'L’accès de ce compte est fermé pour inactivité. Un administrateur de l’établissement peut le rouvrir ; votre mot de passe reste le même.',
-      'auth.person_session_required': 'Session personne expirée — reconnectez-vous pour synchroniser.',
-      'auth.person_session_invalid': 'Session personne invalide — reconnectez-vous pour synchroniser.',
-      'auth.person_device_mismatch': 'Session personne incompatible avec ce poste — reconnectez-vous.',
-      'auth.reauthentication_required': 'Session trop longue — reconnectez-vous pour synchroniser.',
+      'auth.person_session_required':
+        'Votre session a expiré — reconnectez-vous pour reprendre les échanges avec le serveur.',
+      'auth.person_session_invalid':
+        'Votre session n’est plus valable — reconnectez-vous pour reprendre les échanges avec le serveur.',
+      'auth.person_device_mismatch': 'Votre session ne correspond pas à ce poste — reconnectez-vous.',
+      'auth.reauthentication_required':
+        'Session ouverte depuis trop longtemps — reconnectez-vous pour reprendre les échanges avec le serveur.',
       'enroll.installation_key_required': 'La clé d’installation est requise sur ce poste.',
       'enroll.invalid_installation_key': 'Clé d’installation invalide.',
       'site.not_found': 'Établissement introuvable.',
       'site.suspended': 'Établissement suspendu — contactez le support.',
       'rate.limited': 'Trop de tentatives. Attendez un instant puis réessayez.',
       server_offline: 'Serveur central indisponible. Réessayez quand le réseau revient.',
-      offline_login_unavailable: 'Connexion impossible sans configuration locale.',
-      local_login_failed: 'Connexion locale impossible après synchronisation.',
+      offline_login_unavailable:
+        'Connexion impossible : ce compte n’est pas encore enregistré sur ce poste.',
+      local_login_failed:
+        'Le serveur a accepté la connexion, mais ce poste n’a pas pu ouvrir les dossiers de l’établissement. Réessayez.',
       key_not_shared:
         'Ce poste ne peut pas encore ouvrir les dossiers de l’établissement avec votre compte. Demandez à l’administrateur d’ouvrir l’application sur un poste connecté, puis réessayez.',
       'database.unavailable':
@@ -3053,7 +3063,7 @@ export const fr = {
     mfaSecretOnce: 'Clé secrète — enregistrez-la maintenant, elle ne sera plus affichée.',
     installationKeyTitle: 'Clé d’installation',
     installationKeyDesc:
-      'Ancienne clé d’opérateur : elle n’est plus demandée à la connexion. Elle sert encore à rattacher un poste via l’API de jonction. Régénérez-la si elle a fuité.',
+      'Ancienne clé d’opérateur : elle n’est plus demandée à la connexion, mais sert encore à rattacher un poste par l’API. Régénérez-la si elle a fuité.',
     regenerateInstallKey: 'Régénérer la clé d’installation',
     newInstallKeyOnce:
       'Nouvelle clé — notez-la et transmettez-la à l’équipe. Elle ne sera plus affichée.',
@@ -3270,7 +3280,7 @@ export const fr = {
     passkeyRemoved: 'Clé d’accès retirée.',
     passkeyBackedUp: 'sauvegardée',
     stepUpTitle: 'Confirmer votre identité',
-    stepUpHint: 'Pour cette action, saisissez à nouveau votre mot de passe (preuve récente exigée).',
+    stepUpHint: 'Pour cette action, saisissez à nouveau votre mot de passe.',
     stepUpSubmit: 'Confirmer',
     errors: {
       'auth.mfa_invalid': 'Code de vérification incorrect.',
@@ -3318,7 +3328,7 @@ export const fr = {
     backToApp: 'Retour à l’application',
     login: {
       title: 'Opérateur plateforme',
-      subtitle: 'Provisionnement des établissements — aucun accès aux dossiers patients.',
+      subtitle: 'Ouverture et gestion des établissements — aucun accès aux dossiers patients.',
       username: 'Identifiant',
       password: 'Mot de passe',
       submit: 'Se connecter',
@@ -3346,14 +3356,14 @@ export const fr = {
       },
     },
     console: {
-      title: 'Provisionnement plateforme',
+      title: 'Gestion des établissements',
       subtitle: 'Créer et gérer les établissements. Seul l’opérateur plateforme peut le faire.',
       createSite: 'Créer un établissement',
-      empty: 'Aucun établissement provisionné.',
+      empty: 'Aucun établissement ouvert.',
       logout: 'Déconnexion',
       loadError: 'Impossible de charger la liste des établissements.',
       actionError: 'Action impossible — réessayez.',
-      sitesCaption: 'Établissements provisionnés',
+      sitesCaption: 'Établissements ouverts',
       colStatus: 'État',
       colDevices: 'Postes',
       colActions: 'Actions',
@@ -3473,7 +3483,7 @@ export const fr = {
       title: 'Établissement créé',
       subtitle: 'Transmettez l’identifiant administrateur à la personne qui ouvrira l’établissement.',
       siteName: 'Établissement',
-      adminUsername: 'Admin',
+      adminUsername: 'Administrateur',
       siteId: 'Identifiant établissement',
       installationKey: 'Clé d’installation',
       copySiteId: 'Copier l’identifiant',
@@ -3688,7 +3698,7 @@ export const fr = {
     reportSaved: 'Compte-rendu signé et enregistré.',
     reportEmpty: 'La conclusion est obligatoire.',
     signedBy: 'Signé par {name} · {date}',
-    integrityBroken: 'Intégrité rompue — compte-rendu modifié depuis la signature',
+    integrityBroken: 'Compte-rendu modifié après sa signature',
     // Résultats à lire : le compte-rendu signé revient au prescripteur jusqu’à ce qu’il le lise.
     toRead: {
       title: 'Résultats d’imagerie à lire',
@@ -3748,7 +3758,7 @@ export const fr = {
     alertsLow: '{n} article(s) en rupture ou stock bas',
     alertsExpired: '{n} article(s) avec lot(s) périmé(s) en stock',
     alertsExpiring: '{n} article(s) proche(s) de la péremption',
-    fefoPreviewTitle: 'Sortie FEFO (péremption la plus proche en premier)',
+    fefoPreviewTitle: 'Sortie : le lot qui se périme le plus tôt d’abord',
     fefoPreviewLine: 'Lot {batch} : {qty}',
     fefoPreviewInsufficient: 'Stock disponible insuffisant pour cette quantité.',
     fefoPreviewExpiredBlocked:
@@ -3793,7 +3803,7 @@ export const fr = {
     outcomeLabel: 'Suites / complications',
     outcomePlaceholder: 'Ex. sans complication…',
     notesLabel: 'Notes',
-    tariffHint: 'Tarif associé : {code} — la facturation reste un geste explicite de la caisse.',
+    tariffHint: 'Tarif associé : {code}. C’est la caisse qui facture l’acte.',
     unknownAct: 'Acte inconnu.',
     categoryNursing: 'Soins infirmiers',
     categoryMinorSurgery: 'Petite chirurgie',
@@ -3936,7 +3946,7 @@ export const fr = {
 
   growth: {
     zScore: 'Z-score poids/âge : {z}',
-    zScoreUnavailable: 'Z-score poids/âge : indisponible (aucune table de référence dans le produit).',
+    zScoreUnavailable: 'Z-score poids/âge : indisponible (aucune table de référence n’est installée).',
     nutritionSevereAcute: 'MAS possible (z < −3 DS)',
     nutritionModerateAcute: 'MAM possible (−3 ≤ z < −2 DS)',
     nutritionNormal: 'Dans la norme poids/âge (−2…+2 DS)',
@@ -3944,7 +3954,7 @@ export const fr = {
     entryAlert: 'Z-score poids/âge à la saisie : {z} — {label}',
     zScoreHeight: 'Z-score taille/âge : {z}',
     zScoreHeightUnavailable:
-      'Z-score taille/âge : indisponible (aucune table de référence dans le produit).',
+      'Z-score taille/âge : indisponible (aucune table de référence n’est installée).',
     stuntingSevere: 'Retard de croissance sévère possible (z < −3 DS)',
     stuntingModerate: 'Retard de croissance modéré possible (−3 ≤ z < −2 DS)',
     stuntingNormal: 'Dans la norme taille/âge (−2…+2 DS)',
@@ -3952,10 +3962,10 @@ export const fr = {
     entryAlertHeight: 'Z-score taille/âge à la saisie : {z} — {label}',
     zScoreWeightLength: 'Z-score poids/taille : {z}',
     zScoreWeightLengthUnavailable:
-      'Z-score poids/taille : indisponible (aucune table de référence dans le produit, ou mesures non appariées).',
+      'Z-score poids/taille : indisponible (aucune table de référence n’est installée, ou le poids et la taille n’ont pas été pris ensemble).',
     entryAlertWeightLength: 'Z-score poids/taille à la saisie : {z} — {label}',
     zScoreBmi: 'Z-score IMC/âge : {z}',
-    zScoreBmiUnavailable: 'Z-score IMC/âge : indisponible (aucune table de référence dans le produit).',
+    zScoreBmiUnavailable: 'Z-score IMC/âge : indisponible (aucune table de référence n’est installée).',
     entryAlertBmi: 'Z-score IMC/âge à la saisie : {z} — {label}',
     bmiSevereThin: 'Maigreur sévère possible (z < −3 DS)',
     bmiThin: 'Maigreur possible (−3 ≤ z < −2 DS)',
@@ -3964,7 +3974,7 @@ export const fr = {
     bmiObese: 'Obésité IMC possible (z > +3 DS)',
     zScoreHeadCirc: 'Z-score périmètre crânien/âge : {z}',
     zScoreHeadCircUnavailable:
-      'Z-score périmètre crânien/âge : indisponible (aucune table de référence dans le produit).',
+      'Z-score périmètre crânien/âge : indisponible (aucune table de référence n’est installée).',
     entryAlertHeadCirc: 'Z-score périmètre crânien/âge à la saisie : {z} — {label}',
     headCircSevereMicrocephaly: 'Microcéphalie sévère possible (z < −3 DS)',
     headCircModerateMicrocephaly: 'Microcéphalie modérée possible (−3 ≤ z < −2 DS)',
@@ -4028,14 +4038,14 @@ export const fr = {
   prescription: {
     title: 'Prescription — ordonnances',
     hint: 'File des ordonnances en cours et de l’historique. Pour en écrire une pendant la visite, ouvrez la consultation puis « Prescrire ». La posologie est saisie par le prescripteur.',
-    safetyTitle: 'Contrôle de sécurité',
+    safetyTitle: 'Alertes de prescription',
     safetyAllergyDirect: '{medication} — allergie déclarée : {allergen}.',
     safetyAllergyClass: '{medication} — appartient à une classe déclarée en allergie : {allergen}.',
     safetyDuplicate: '{medication} — même principe actif qu’une autre ligne de cette ordonnance.',
     safetyDuplicateOngoing:
       '{medication} — même principe actif qu’un traitement déjà en cours ({other}).',
     safetyUnverifiable:
-      '{medication} — non vérifiable : ce médicament n’est pas identifiable, le croisement avec les allergies n’a pas pu être fait.',
+      '{medication} — absent de la liste des médicaments : l’application n’a pas pu le comparer aux allergies.',
     safetyDoseHighPerKg:
       '{medication} — dose calculée {computed} mg/kg/j, au-dessus du maximum de {limit} mg/kg/j.',
     safetyDoseHighAdult:
@@ -4062,13 +4072,13 @@ export const fr = {
     safetyDisabled:
       'Le logiciel ne vérifie rien sur cette ordonnance : ni allergies, ni doses, ni grossesse, ni interactions.',
     safetyInteractionSilence:
-      'L’absence d’alerte d’interaction ne signifie pas que la combinaison est sûre : la liste embarquée est un sous-ensemble volontairement tronqué (alerte seulement).',
-    safetyScopeTitle: 'Contrôle assisté — ce que l’application vérifie',
+      'L’absence d’alerte d’interaction ne veut pas dire que l’association est sans risque : l’application ne connaît qu’une petite partie des interactions, et ne fait qu’alerter.',
+    safetyScopeTitle: 'Alertes de l’application — ce qu’elles couvrent',
     safetyScopeBody:
-      'Croisement avec les allergies actives, doublons de principe actif (sur cette ordonnance et avec les traitements déjà en cours), doses (poids et âge quand ils sont connus), grossesse en cours, et un sous-ensemble curé d’interactions entre les lignes de cette ordonnance et les traitements actifs (alerte seulement, pas une base exhaustive). Les seuils et listes sont un contenu clinique brouillon, non validé par un professionnel de santé : le prescripteur reste seul responsable de la décision thérapeutique.',
+      'L’application compare l’ordonnance aux allergies actives, cherche un même principe actif en double (sur cette ordonnance et avec les traitements en cours), regarde les doses quand le poids et l’âge sont connus, tient compte d’une grossesse en cours, et ne connaît qu’une partie des interactions entre les lignes de l’ordonnance et les traitements en cours (alertes seulement, liste non exhaustive). Ces seuils et ces listes sont un brouillon qu’aucun professionnel de santé n’a validé : le prescripteur reste seul responsable de la décision thérapeutique.',
     reconTitle: 'Conciliation avec les traitements en cours',
     reconHint:
-      'Comparaison indicative entre les traitements en cours (ordonnances dont la durée court encore, délivrées ou non, et traitements pris en dehors) et les lignes de cette ordonnance. Le rapprochement se fait par code, DCI ou libellé — ce n’est pas une décision clinique.',
+      'Comparaison indicative entre les traitements en cours (ordonnances dont la durée court encore, délivrées ou non, et traitements pris en dehors) et les lignes de cette ordonnance. Le rapprochement se fait sur le médicament de la liste, la DCI ou le nom écrit — ce n’est pas une décision clinique.',
     reconContinued: 'Poursuivis (même posologie)',
     reconChanged: 'Modifiés (posologie différente)',
     reconNew: 'Nouveaux',
@@ -4076,7 +4086,7 @@ export const fr = {
     newRx: 'Nouvelle ordonnance',
     activeTitle: 'Ordonnances en cours',
     activeEmpty: 'Aucune ordonnance en cours.',
-    colSeal: 'Sceau',
+    colSeal: 'Signature',
     searchPatient: 'Rechercher un patient…',
     templateUse: 'Partir d’un modèle',
     templateChoose: 'Choisir un modèle…',
@@ -4102,8 +4112,8 @@ export const fr = {
     reviseHint:
       'Remplace l’ordonnance du {date}. Relisez chaque médicament et sa posologie : l’originale est conservée dans le dossier, seule la nouvelle révision reste à délivrer.',
     searchMed: 'Rechercher un médicament (DCI)…',
-    catalogNote: 'Catalogue médicaments de l’établissement.',
-    addFreeLine: 'Ligne libre',
+    catalogNote: 'Liste des médicaments de l’établissement.',
+    addFreeLine: 'Médicament hors liste',
     medication: 'Médicament',
     medicationPlaceholder: 'Nom du médicament',
     dosage: 'Posologie',
@@ -4136,18 +4146,18 @@ export const fr = {
       'Cette ordonnance a été modifiée depuis sa signature : elle ne peut pas être révisée. Rédigez une nouvelle ordonnance.',
     issueFailed: 'L’ordonnance n’a pas pu être enregistrée. Vos lignes sont conservées : réessayez.',
     safetyBlockedAtIssue:
-      'Le contrôle de sécurité a trouvé un blocage au moment d’émettre : relisez les alertes et saisissez un motif pour passer outre.',
+      'Une alerte bloque l’émission de l’ordonnance : relisez les alertes et saisissez un motif pour passer outre.',
     /** An allergy the identity form holds as free text: no drug is checked against it. */
     safetyFreeTextAllergy:
-      'Allergie notée en texte libre : « {allergy} ». L’ordonnance n’est pas croisée avec elle. Enregistrez-la dans la liste des allergies du dossier pour qu’elle le soit.',
+      'Allergie notée en texte libre : « {allergy} ». L’application ne compare pas l’ordonnance à cette allergie. Enregistrez-la dans la liste des allergies du dossier pour qu’elle soit prise en compte par les alertes.',
     safetyReadAllergiesFailed:
-      'Les allergies de ce patient n’ont pas pu être lues : l’ordonnance ne peut pas être croisée avec elles.',
+      'Les allergies de ce patient n’ont pas pu être lues : aucune alerte d’allergie n’est possible pour cette ordonnance.',
     safetyReadWeightFailed:
-      'Le dernier poids de ce patient n’a pas pu être lu : les doses par kilo ne peuvent pas être contrôlées.',
+      'Le dernier poids de ce patient n’a pas pu être lu : aucune alerte sur les doses par kilo n’est possible.',
     safetyReadPregnancyFailed:
-      'La grossesse en cours n’a pas pu être lue : les contre-indications de grossesse ne peuvent pas être contrôlées.',
+      'La grossesse en cours n’a pas pu être lue : aucune alerte de contre-indication pendant la grossesse n’est possible.',
     safetyReadActiveTreatmentsFailed:
-      'Les traitements déjà en cours n’ont pas pu être lus : les doublons et interactions avec eux ne peuvent pas être contrôlés.',
+      'Les traitements déjà en cours n’ont pas pu être lus : aucune alerte de doublon ou d’interaction avec eux n’est possible.',
     allergiesUnread:
       'Les allergies de ce patient n’ont pas pu être lues : elles ne sont pas affichées ci-dessus.',
     safetyReadRetry: 'Relire le dossier',
@@ -4156,8 +4166,8 @@ export const fr = {
     asNeededReasonPlaceholder: 'Ex. si fièvre',
     // Posologie chiffrée : saisie par le prescripteur, jamais calculée ni suggérée (§7).
     dose: {
-      label: 'Dose chiffrée',
-      hint: 'Facultatif. Le contrôle de dose la lit avant la quantité à délivrer. Si la posologie est vide, elle s’écrit d’après elle.',
+      label: 'Dose en chiffres',
+      hint: 'Facultatif. Quand les alertes sont activées, celles sur la dose s’appuient sur elle plutôt que sur la quantité à délivrer. Si la posologie est vide, elle est remplie à partir de cette dose.',
       amount: 'Dose par prise',
       unit: 'Unité de la dose',
       timesPerDay: 'Prises par jour',
@@ -4185,9 +4195,9 @@ export const fr = {
     cancelled: 'Ordonnance annulée.',
     cancelFailed: 'L’ordonnance n’a pas pu être annulée. Réessayez.',
     /** Seal matches the prescribed lines. */
-    sealIntact: 'Sceau vérifié',
+    sealIntact: 'Non modifiée depuis la signature',
     /** Seal missing or no longer matches the prescribed lines. */
-    sealBroken: 'Sceau d’ordonnance altéré',
+    sealBroken: 'Modifiée après la signature',
     statusActive: 'En cours',
     statusCompleted: 'Délivrée',
     /** Its course is over: the last day prescribed has passed. */
@@ -4291,7 +4301,7 @@ export const fr = {
     changePatient: 'Changer',
     lines: 'Actes et prestations',
     addFromCatalog: 'Ajouter depuis la grille',
-    addFreeLine: 'Ligne libre',
+    addFreeLine: 'Acte hors grille',
     catalogEmpty: 'Grille tarifaire vide.',
     seedCatalog: 'Charger la grille de démarrage',
     lineLabel: 'Libellé',
@@ -4312,7 +4322,7 @@ export const fr = {
       'Estimation d’après le taux déclaré — non contractuelle. La caisse enregistre ce qui est réellement encaissé.',
     estCovered: 'Prise en charge estimée',
     estPatientShare: 'Reste patient estimé',
-    estRateUnknown: 'Taux non renseigné — part patient = totalité par défaut.',
+    estRateUnknown: 'Taux non renseigné : l’estimation laisse la totalité à la charge du patient.',
     estCeilingApplied: 'Plafond de prise en charge atteint.',
     estDirectBilling: 'Tiers-payant : l’assureur règle directement l’établissement.',
     noCoverage: 'Payant direct (aucune couverture enregistrée).',
@@ -4542,9 +4552,9 @@ export const fr = {
     title: 'Protection des données — poste soignant',
     body: 'Ce poste enregistre un journal d’accès (qui a consulté ou modifié quel dossier) et des compteurs techniques agrégés pour la stabilité — sans nom de patient ni contenu clinique. Utilisez uniquement votre propre session.',
     counselNote:
-      'Notice technique à faire valider par le conseil juridique de l’établissement avant des patients réels.',
+      'Texte à faire relire par le conseil juridique de l’établissement avant d’accueillir de vrais patients.',
     settingsTitle: 'Protection des données',
-    settingsHint: 'Ce que le poste journalise, et les pages légales publiques de la plateforme.',
+    settingsHint: 'Ce que ce poste note dans son journal, et les pages légales publiques du service.',
   },
   sms: {
     title: 'SMS aux patients',
@@ -4901,7 +4911,7 @@ export const fr = {
       'Vous pouvez vous connecter avec l’identifiant et le mot de passe de cet établissement. Votre compte unique reste {login}.',
     entryErrors: {
       local_password_mismatch:
-        'Ce poste a été scellé avec le mot de passe de l’établissement, qui diffère de celui de votre compte. Connectez-vous avec celui de l’établissement.',
+        'Sur ce poste, les dossiers sont protégés par le mot de passe de l’établissement, qui diffère de celui de votre compte. Connectez-vous avec celui de l’établissement.',
       local_bootstrap_failed: 'Le poste n’a pas pu préparer le dossier de cet établissement.',
       site_mismatch: 'Ce poste est déjà rattaché à un autre établissement.',
       'ecosystem.membership_required': 'Cet établissement ne vous a pas, ou plus, ajouté.',
@@ -4925,7 +4935,7 @@ export const fr = {
     },
     requestsTitle: 'Demandes de partage entre établissements',
     requestsHint:
-      'Un médecin vous demande d’ouvrir ce qui a été fait ailleurs (parcours « Partage entre établissements »). Choisissez ce que vous ouvrez ; ses collègues ne le verront pas.',
+      'Un médecin vous demande de lui montrer ce qui a été fait dans d’autres établissements. Choisissez ce que vous lui ouvrez ; ses collègues ne le verront pas.',
     requestLine: '{name} ({site}) vous a fait cette demande le {date}.',
     requestReason: 'Motif : {reason}',
     requestChoose: 'Établissements à ouvrir à ce médecin',
@@ -4934,8 +4944,7 @@ export const fr = {
     requestDecline: 'Refuser',
     requestGone: 'Cette demande a déjà reçu une réponse.',
     sharedAsk: 'Demander le partage entre établissements',
-    sharedAskHint:
-      'Le patient reçoit la demande sur Mon compte (parcours « Partage entre établissements ») et choisit ce qu’il vous ouvre.',
+    sharedAskHint: 'Le patient reçoit la demande dans « Mon compte » et choisit ce qu’il vous ouvre.',
     sharedAskReasonCount: '{n} / {max} caractères',
     sharedAskReason: 'Motif (facultatif)',
     sharedAskReasonPlaceholder: 'Ex. : second avis, transfert…',
@@ -4947,7 +4956,7 @@ export const fr = {
     emptyRecord: 'Aucun dossier n’est encore rattaché à ce compte.',
     grantsTitle: 'Partage entre établissements',
     grantsHint:
-      'Parcours nommé : par défaut, un médecin ne voit que ce qui a été fait là où il travaille. Ici vous lui ouvrez un autre établissement, allergies notées là-bas comprises ; ses collègues ne le voient pas. Il peut aussi vous le demander, et vous répondez dans la section ci-dessous.',
+      'Par défaut, un médecin ne voit que ce qui a été fait là où il travaille. Ici, vous lui ouvrez un autre établissement, allergies notées là-bas comprises ; ses collègues ne le voient pas. Il peut aussi vous le demander : vous répondez dans la section ci-dessous.',
     clinicianLogin: 'Identifiant du médecin',
     sourceSite: 'Établissement à ouvrir',
     grant: 'Autoriser ce médecin',

@@ -14,14 +14,14 @@ import type { Strings } from './fr'
 
 export const app: Strings['app'] = {
   name: 'Kéné Lafia',
-  opening: 'Opening local data…',
-  storageError: 'Unable to open local storage',
+  opening: 'Opening records…',
+  storageError: 'Unable to open the records stored on this workstation',
   storageHint: 'Check that the browser allows storage (not private browsing) then reload the page.',
   bootError: 'Unable to start the application',
-  contentPackError: 'Clinical pack refused',
+  contentPackError: 'Clinical content refused',
   httpsRequired: 'Secure connection required',
   httpsHint:
-    'The browser blocks encryption over HTTP. Open the app over HTTPS: replace "http://" with "https://" in the address bar, accept the certificate warning once (VM simulation), then reload.',
+    'The browser does not protect data at an “http://” address. Replace “http://” with “https://” in the address bar, accept the browser’s security warning once, then reload.',
   dbBlocked: 'Another Kéné Lafia window is blocking the update. Close other tabs.',
   dbUpdateReady: 'An update is ready — reload this tab.',
   reload: 'Reload',
@@ -134,8 +134,9 @@ export const exportGate: Strings['exportGate'] = {
   factResearchCsv: 'Pseudonymised CSV + FHIR — about {n} exportable person(s).',
   factResearchConsent: '{excluded} person(s) excluded for lack of consent.',
   factOmop: 'OMOP CDM 5.4 ZIP archive — about {n} person(s), pseudonymised tables.',
-  factBackup: 'Encrypted file from this workstation (includes unsynced patients and measurements).',
-  factDxWithheld: 'Coded diagnoses will not be included in this export.',
+  factBackup:
+    'Encrypted file from this workstation (includes patients and measurements not yet sent to the server).',
+  factDxWithheld: 'Diagnoses picked from the list will not be included in this export.',
   reasonRequired: 'Enter the reason for the export.',
   whatLabel: 'What do you want to export?',
   factSensitiveWithheld:
@@ -197,7 +198,7 @@ export const shortcuts: Strings['shortcuts'] = {
   agendaAct: 'Day agenda: start the visit, or check the patient in',
   agendaNew: 'Agenda: new appointment',
   agendaToday: 'Agenda: back to today',
-  commandPalette: 'Command palette: go to a screen or action',
+  commandPalette: 'Quick search: go to a screen or an action',
   commandPaletteMod: '⌘',
   commandPaletteKey: 'K',
 }
@@ -213,7 +214,7 @@ export const commandPalette: Strings['commandPalette'] = {
 }
 
 export const home: Strings['home'] = {
-  foundationsTitle: 'Foundations in place',
+  foundationsTitle: 'This workstation is ready',
   gettingStarted: {
     title: 'Getting started',
     hint: 'What is left to do for the facility to run. Each line opens the place to do it.',
@@ -261,26 +262,25 @@ export const home: Strings['home'] = {
     },
   },
   foundationsBody:
-    'This workstation is set up. Normally records are shared through the facility’s server; if the network drops, you can carry on typing here and the work syncs by itself once it is back. Every write is saved in a single transaction, together with its journal entry.',
-  durabilityTitle: 'Durability diagnostic',
-  durabilityHint:
-    'Simulates power cuts on this workstation and checks that each write is either complete or absent.',
+    'This workstation is set up. Normally records are shared through the server; if the network drops, you can keep typing here and the work is sent by itself once the network is back. Every save is either complete or absent, never half-done, and is written to the journal.',
+  durabilityTitle: 'Power-cut test',
+  durabilityHint: 'Simulates power cuts on this workstation and checks that no save is left half-done.',
   durabilityRunning: 'Test running…',
   durabilityRun: 'Run the test',
   durabilityError: 'Error: {message}',
-  durabilityAllPassed: '✓ All durability invariants hold.',
+  durabilityAllPassed: '✓ No save was left half-done.',
   durabilityDuration: '({ms} ms)',
-  durabilityOneFailed: '✗ One invariant failed — see details.',
+  durabilityOneFailed: '✗ A save did not survive the power cut — see details.',
   durabilityStats:
     '{created} creates · {updated} updates · {deleted} deletes · {journal} journal entries.',
   storagePressure: (percent: number) =>
     `Storage almost full (${percent}% used). Export an encrypted backup below, then free up space to avoid losing data.`,
   metaSite: 'Site',
-  metaCodePrefix: 'Record prefix',
+  metaCodePrefix: 'Record number prefix',
   metaDevice: 'Workstation ID',
-  metaHlc: 'Synchronisation clock',
+  metaHlc: 'Clock of the exchanges with the server',
   metaStorage: 'Storage',
-  metaRecovery: 'Recovery at boot',
+  metaRecovery: 'Recovery at start-up',
   metaCpnSchedule: 'ANC schedule',
   metaTerm: 'Term',
   metaRole: 'Role',
@@ -289,7 +289,7 @@ export const home: Strings['home'] = {
   storageUnknown: 'Unknown',
   recoveryRequeued: (n: number) => `${n} requeued`,
   cpnWho8: '8 WHO contacts',
-  cpnFanc4: 'FANC-4',
+  cpnFanc4: 'Focused ANC (4 visits)',
   term287: '41 weeks (287 days)',
   term280: '40 weeks (280 days)',
 }
@@ -304,7 +304,7 @@ export const header: Strings['header'] = {
 export const appearance: Strings['appearance'] = {
   title: 'Appearance',
   hint: 'Light by default, like the home. Dark or match the device if you prefer.',
-  system: 'System',
+  system: 'Same as the device',
   light: 'Light',
   dark: 'Dark',
 }
@@ -499,7 +499,7 @@ export const account: Strings['account'] = {
   errGeneric: 'Update failed. Try again.',
   language: 'Interface language',
   languageHint:
-    'Applies to menus and buttons. Clinical catalogue labels may stay in French until dedicated translation.',
+    'Applies to menus and buttons. The names of diagnoses, medicines and other clinical lists may stay in French until they are translated.',
 }
 
 export const errors: Strings['errors'] = {
@@ -507,16 +507,16 @@ export const errors: Strings['errors'] = {
   displayBody:
     'This screen could not be displayed. What was already saved stays on this workstation. Reload the app to continue.',
   reload: 'Reload application',
-  moduleLoadTitle: 'Module failed to load',
+  moduleLoadTitle: 'This screen could not load',
   moduleLoadBody:
-    'Connection may be too slow. Reload the app (modules will be available offline) or open another module meanwhile.',
+    'The connection may be too weak. Reload the app: this screen will then be available even without a network. Meanwhile, you can open another screen.',
   generic: 'An error occurred. Try again; if it persists, contact support.',
   // Rendered by `ui/common/errorMessage.ts` from the error's STABLE `code`, never from its internal
   // message: that one names UUIDs and version numbers which mean nothing to a caregiver, and it
   // changes the moment someone rewords it.
   staleWrite: 'This record changed in the meantime. Reopen it and redo your edit.',
   notFound: 'This item cannot be found — it may have been deleted since.',
-  sealedRecordLocked: 'Record locked: this session does not hold the key to open it. Sign in again.',
+  sealedRecordLocked: 'This record cannot be opened in this session. Sign in again.',
   billingInvalid: 'This billing operation is not possible on this invoice.',
   patientMerge: 'These two records cannot be merged.',
   insufficientStock: 'Not enough stock for this outbound movement.',
@@ -529,11 +529,11 @@ export const errors: Strings['errors'] = {
   appointmentNoShowRefused:
     'This patient cannot be marked absent: they have already been checked in, seen or cancelled. Reload the agenda.',
   dbOpenTimeout:
-    'Cannot open the local data: another Kéné Lafia window is blocking the update. Close other tabs, then reload.',
+    'Cannot open this workstation’s records: another Kéné Lafia window is blocking the update. Close other tabs, then reload.',
   contentPackUnapproved:
-    'Clinical pack not approved. This workstation cannot start in a production configuration.',
+    'Clinical content not approved: this workstation cannot start for real patients. Tell technical support.',
   contentPackDevAnchor:
-    'The clinical content pack is signed with the development key. This workstation cannot start in a production configuration — a production key ceremony is required.',
+    'This installation’s clinical content is a test version: this workstation cannot start for real patients. Tell technical support.',
   runtimeBanner:
     'An unexpected error occurred. What was already saved stays on this workstation — reload if the screen looks stuck.',
   secondaryUnavailable: 'A secondary feature is temporarily unavailable.',
@@ -573,7 +573,7 @@ export const patient: Strings['patient'] = {
   exportSummaryDone: 'Summary exported.',
   exportFhirDone: 'Record exported ({n} measurement(s)). FHIR R4 file downloaded.',
   exportFhirDocuments: 'Included: {r} report(s) and {d} document(s).',
-  exportFhirDxWithheld: 'Coded diagnoses not included in this export.',
+  exportFhirDxWithheld: 'Diagnoses picked from the list are not included in this export.',
   exportFhirError: 'Export failed. Try again; if the problem persists, contact support.',
   family: 'Family name',
   given: 'Given name(s)',
@@ -651,9 +651,9 @@ export const patient: Strings['patient'] = {
   flagDeceased: 'Deceased',
   flagInactive: 'Inactive',
   flagProvisionalIdentity: 'Provisional identity',
-  stripLoading: 'Loading patient context…',
-  stripAllergyUnreadable: 'Allergies unreadable — check the record before prescribing.',
-  stripIncomplete: 'Patient context incomplete — some information could not be read.',
+  stripLoading: 'Loading the patient’s information…',
+  stripAllergyUnreadable: 'The allergies could not be read — check the record before prescribing.',
+  stripIncomplete: 'Patient information incomplete — some of it could not be read.',
   stripProblems: 'Active problems',
   stripVitals: 'Out-of-range vitals',
   deceased: 'Deceased patient',
@@ -755,11 +755,11 @@ export const patient: Strings['patient'] = {
   trendsTitle: 'Vital signs',
   trendsHint: 'Vital trends across all visits — the patient’s care pathway at a glance.',
   trendsPediatricHint:
-    'Vital trends — child patient. Recorded measurements are shown. No reference curve (z-score) is included in the product.',
+    'The child’s measurements over time, as entered. No reference curve (z-score) is shown: the app does not include any.',
   problemsTitle: 'Problems / Diagnoses',
-  problemsEmpty: 'No curated problems or coded diagnoses for this patient.',
+  problemsEmpty: 'No problem or diagnosis (picked from the list) for this patient.',
   problemsHint:
-    'Diagnoses recorded in encounters appear here. An active problem is an explicit clinician assertion (problem list).',
+    'Diagnoses recorded during visits appear here. An active problem is one a clinician has added to the problem list themselves.',
   problemsSeen: 'Recorded {n}× · last on {date}',
   problemsSeenOnce: 'Recorded on {date}',
   problemsLoadError: 'Could not load diagnoses. Retry; a missing list does not mean “no diagnoses”.',
@@ -779,9 +779,9 @@ export const patient: Strings['patient'] = {
   problemsStatusResolved: 'Resolved',
   problemsStatusInactive: 'Inactive',
   problemsStatusProjected: 'Recorded in encounter',
-  problemsColCode: 'ICD-10 code (operator)',
+  problemsColCode: 'ICD-10 code',
   problemsResolvedOn: 'Resolved on {date}',
-  problemsUnknownCode: 'Diagnosis unknown to the catalogue.',
+  problemsUnknownCode: 'This diagnosis is not in the app’s list.',
   billingTitle: 'Billing history',
   billingEmpty: 'No invoices for this patient.',
   billingOutstanding: 'Outstanding: {amount} ({n} invoice(s))',
@@ -833,9 +833,9 @@ export const patient: Strings['patient'] = {
   mergeErrorSelf: 'Cannot merge a record with itself.',
   mergeErrorPrimaryMissing: 'The primary record is missing or already archived.',
   mergeErrorSecondaryMissing: 'The record to merge was not found.',
-  mergeErrorSecondaryMerged: 'This record is already merged into another survivor.',
+  mergeErrorSecondaryMerged: 'This record has already been merged into another record.',
   mergeErrorSecondaryDeleted: 'This record is already archived (without a merge).',
-  mergeErrorCycle: 'Inconsistent merge chain (cycle detected).',
+  mergeErrorCycle: 'Merge impossible: these records are already linked by earlier merges.',
   mergeErrorGeneric: 'The merge failed.',
 }
 
@@ -854,7 +854,8 @@ export const coverage: Strings['coverage'] = {
   memberIdShort: 'no.',
   category: 'Insured person category',
   rate: 'Declared coverage rate (%)',
-  rateHint: 'Declared only — not used in any calculation (legal review required before billing).',
+  rateHint:
+    'Declared rate: used only for the estimate shown at the cash desk, never for the amount billed.',
   ceiling: 'Coverage cap ({currency})',
   ceilingShort: 'cap',
   validityShort: 'valid',
@@ -865,7 +866,8 @@ export const coverage: Strings['coverage'] = {
   verified: 'Entitlement verified (otherwise: declared, to be verified)',
   verifiedBadge: 'Verified',
   declaredBadge: 'Declared (to be verified)',
-  programNote: 'Patient share is 0, no cash desk visit; the procedure is still recorded for reporting.',
+  programNote:
+    'The patient pays nothing and does not go to the cash desk; the procedure is still recorded for activity reports.',
   notes: 'Details',
 }
 
@@ -873,7 +875,7 @@ export const pathway: Strings['pathway'] = {
   title: 'Care pathway',
   none: 'No open pathway.',
   colWorkflow: 'Follow-up',
-  colState: 'State',
+  colState: 'Stage',
   colSince: 'Since',
   enrolledSince: (d: string) => `enrolled on ${d}`,
   closed: 'Pathway closed',
@@ -881,17 +883,17 @@ export const pathway: Strings['pathway'] = {
   history: 'History',
   historyEmpty: 'No recorded change.',
   change: 'Edit',
-  changeState: 'New state',
+  changeState: 'New stage',
   reason: 'Reason (optional)',
   save: 'Save',
   cancel: 'Cancel',
-  terminal: 'final state',
+  terminal: 'final stage',
   bySystem: 'proposed by the protocol',
   bySystemHint:
-    'This state was proposed by a protocol rule, not entered by a clinician. You can correct it.',
-  defectAfterTerminal: 'Change recorded after a final state',
+    'This stage was proposed by a protocol rule, not entered by a clinician. You can correct it.',
+  defectAfterTerminal: 'Change recorded after a final stage',
   defectUnknownWorkflow: 'Follow-up missing from the current protocol',
-  defectUnknownState: 'State unknown to the current protocol',
+  defectUnknownState: 'Stage missing from the current protocol',
   defectBeforeEnrollment: 'Change predating enrolment',
   duplicateWarning:
     'Two open enrolments exist for this same follow-up. The record is split in two: have them merged.',
@@ -911,7 +913,7 @@ export const pregnancy: Strings['pregnancy'] = {
   gestationalAgeShort: '{weeks} wk + {days} d',
   careKindCpn: 'ANC',
   careKindEcho: 'Scan',
-  careKindAdmin: 'Admin',
+  careKindAdmin: 'Administrative',
   careColStep: 'Step',
   careColTerm: 'Target term',
   careColKind: 'Kind',
@@ -923,7 +925,7 @@ export const pregnancy: Strings['pregnancy'] = {
   open: 'Open a pregnancy',
   openTitle: 'Open pregnancy follow-up',
   lmp: 'Date of last menstrual period (LMP)',
-  lmpHint: 'Sole source for calculating the estimated date of delivery and gestational age.',
+  lmpHint: 'The due date and gestational age are calculated from this date only.',
   lmpCertain: 'LMP certain',
   retrospective: 'Past pregnancy (retrospective entry)',
   retrospectiveHint:
@@ -1022,7 +1024,7 @@ export const agenda: Strings['agenda'] = {
   noShowRepeated: (n: number) => `This patient has missed ${n} appointments.`,
   blockOnlineBooking: 'Bar online booking',
   onlineBookingBlocked: 'Their number can no longer book online: they will have to call.',
-  onlineBookingBlockFailed: 'The bar did not go through. Try again once connected to the server.',
+  onlineBookingBlockFailed: 'The block did not go through. Try again once the network is back.',
   toastNoShow: 'No-show recorded',
   toastCancelled: 'Appointment cancelled',
   toastMoved: 'Appointment moved',
@@ -1118,7 +1120,7 @@ export const unavailability: Strings['unavailability'] = {
   reasonOnCall: 'On call',
   reasonTraining: 'Training',
   reasonOther: 'Other',
-  note: 'Note (optional, encrypted)',
+  note: 'Note (optional, confidential)',
   add: 'Declare',
   cancelWindow: 'Cancel',
   confirmCancel: 'Confirm?',
@@ -1142,7 +1144,7 @@ export const waitlist: Strings['waitlist'] = {
   notBefore: (date: string) => `not before ${date}`,
   anyPractitioner: 'Any practitioner',
   desiredFrom: 'Not before (optional)',
-  note: 'Note (optional, encrypted)',
+  note: 'Note (optional, confidential)',
   book: 'Schedule',
   remove: 'Remove',
   removeTitle: 'Remove from the waiting list?',
@@ -1197,10 +1199,11 @@ export const dashboard: Strings['dashboard'] = {
 
 export const backup: Strings['backup'] = {
   title: 'Encrypted backup',
-  atRiskHint: 'Theft, breakage or a wipe would lose them. Back up or synchronise.',
+  atRiskHint:
+    'Theft, a breakdown or a wipe would lose them. Make a backup, or reconnect this workstation to the network to send them.',
   neverBackedUp: 'No backup has been made from this workstation yet.',
   intro:
-    'Export an encrypted file to a USB key. Whatever is already synchronised is also stored on the server; the backup also holds work that has not left this workstation yet.',
+    'Export an encrypted file to a USB key. What has already been sent to the server is also kept there; the backup also holds work that has not left this workstation yet.',
   exportTitle: 'Export',
   passphrase: 'Passphrase',
   passphraseHint: 'Memorise it: without it, the backup cannot be recovered.',
@@ -1224,12 +1227,13 @@ export const backup: Strings['backup'] = {
   pickFileFirst: 'Choose a backup file first.',
   verifyAction: 'Verify the backup',
   verifying: 'Verifying…',
-  digestOk: 'Checksum verified',
-  digestBad: 'INVALID checksum — do not restore',
-  restoreAction: 'Merge into this workstation',
-  restoreForbidden: 'Restoring a backup requires an AdminSI account.',
-  restoreConfirm: 'Confirm: merge into the live database',
-  atRiskWarn: (n, days) => `${n} change(s) have been on no other medium for ${days} day(s).`,
+  digestOk: 'File intact',
+  digestBad: 'File damaged or altered — do not restore',
+  restoreAction: 'Restore on this workstation',
+  restoreForbidden: 'Only an administrator can restore a backup.',
+  restoreConfirm: 'Confirm: add the backup to this workstation’s records',
+  atRiskWarn: (n, days) =>
+    `For ${days} day(s), ${n} change(s) have been stored only on this workstation.`,
   atRiskDanger: (n, days) => `For ${days} days, ${n} change(s) exist ONLY on this workstation.`,
   lastBackup: (date) => `Last backup: ${date}.`,
   exportDone: (patients, observations) =>
@@ -1321,8 +1325,8 @@ export const documents: Strings['documents'] = {
   coSignedBy: 'Co-signed by',
   signedAtBy: '{date} · {role}',
   professionalNumber: 'Professional no.: {number}',
-  integrityVerified: 'Integrity verified',
-  integrityFailed: 'ALERT: content altered since signing',
+  integrityVerified: 'Unchanged since signing',
+  integrityFailed: 'Warning: this document was changed after it was signed',
 }
 
 export const reports: Strings['reports'] = {
@@ -1350,7 +1354,7 @@ export const reports: Strings['reports'] = {
   print: 'Print',
   statusDraft: 'Draft',
   statusFinal: 'Signed',
-  integrityBroken: 'Integrity broken — content changed since signing',
+  integrityBroken: 'Changed after signing',
   draftBadge: 'Draft — unsigned',
   supersededBadge: 'Replaced by an addendum',
   emptyNarrative: 'Enter a conclusion before signing.',
@@ -1431,8 +1435,8 @@ export const certificates: Strings['certificates'] = {
   draftBadge: 'Draft — not issued',
   number: 'No. {id}',
   colNumber: 'No.',
-  integrityBroken: 'Integrity broken — content changed since signing',
-  integrityOk: 'Document integrity verified.',
+  integrityBroken: 'Changed after signing',
+  integrityOk: 'Document unchanged since it was signed.',
   forbidden: 'You are not allowed to issue a certificate.',
   invalidFields: 'Complete the required certificate fields before issuing.',
   alreadyIssued: 'This certificate is already issued — create a new one to correct it.',
@@ -1466,20 +1470,20 @@ export const attachments: Strings['attachments'] = {
   download: 'Download',
   delete: 'Delete',
   colSize: 'Size',
-  colStorage: 'Storage',
-  deleteConfirm: 'Delete this document? The file is removed (the who/when audit trail is kept).',
+  colStorage: 'Transfer',
+  deleteConfirm: 'Delete this document? The file is removed; the journal keeps who deleted it and when.',
   errTooLarge: 'File too large: 8 MB maximum.',
   errUnsupported: 'Unsupported file type (images or PDF only).',
   errEmpty: 'Empty file.',
   syncStatus: {
-    'local-only': 'Local (this device)',
+    'local-only': 'On this workstation only',
     'pending-upload': 'Waiting to upload',
     uploading: 'Uploading…',
-    synced: 'Synced',
+    synced: 'Transferred',
     'pending-download': 'Downloading…',
-    error: 'Sync error',
+    error: 'Transfer failed',
   },
-  blobMissing: 'File not available on this device — sync or try again.',
+  blobMissing: 'This file has not reached this workstation yet. Check the connection, then try again.',
 }
 
 export const settings: Strings['settings'] = {
@@ -1564,11 +1568,11 @@ export const settings: Strings['settings'] = {
   siteLatitude: 'Latitude',
   siteLongitude: 'Longitude',
   siteLocationHint:
-    'WGS84 decimal degrees for the public directory map. Both required, or leave both empty to hide the facility on the map.',
+    'In decimal degrees, for the public directory map. Fill in both, or leave both empty to stay off the map.',
   siteLocationInvalid: 'Enter both latitude and longitude, or clear both.',
   dhis2Config: 'DHIS2 export (SNIS)',
   dhis2ConfigHint:
-    'Deployment-specific identifiers for the SNIS export to DHIS2. Without configuration the export still works, but internal keys travel as-is (file marked “unmapped”).',
+    'DHIS2 identifiers specific to your installation, for the SNIS export. Without them, the export still works, but indicators leave under their internal name and the file carries the “unmapped” marker.',
   dhis2OrgUnit: 'Organisation unit (UID)',
   dhis2DataSet: 'Data set (UID)',
   dhis2ElementMap: 'Data-element mapping (JSON)',
@@ -1606,7 +1610,7 @@ export const settings: Strings['settings'] = {
   demoAlready: 'Demonstration data is already present.',
   demoModulesMissing:
     'Demonstration not loaded: its records go through modules this facility does not run ({modules}). Nothing was written.',
-  demoTestOnly: 'Testing tool — remove before any production deployment.',
+  demoTestOnly: 'For demonstration only: remove before seeing real patients.',
   demoBulkLoad: 'Force a full reload',
   demoBulkHint:
     'Deletes the existing demo and regenerates its 19 records (a few seconds). Useful after an application update.',
@@ -1635,13 +1639,13 @@ export const settings: Strings['settings'] = {
   accessAttestation: {
     title: 'Central audit journal',
     intro:
-      'The server compares the author the workstation declared to the token identity, and keeps reads, exports and writes to charts / questionnaires. On a shared workstation, a mismatch can flag a read attributed to the wrong person. Clinical values are not stored here — only identifiers and field names.',
+      'The server compares the person the workstation names with the person actually signed in, and keeps reads, exports and writes to records and questionnaires. On a shared workstation, a mismatch can flag an access attributed to the wrong person. Clinical values are not kept here — only identifiers and field names.',
     serverRequired:
-      'This workstation is not enrolled to a server: the central journal is unavailable here.',
+      'This workstation is not linked to the server: the central journal is unavailable here.',
     loadFailed: 'The central journal could not be loaded — so this screen proves nothing. Try again.',
-    allAttested: 'Every recent access is attributed to the token holder.',
+    allAttested: 'Every recent access is attributed to the person signed in.',
     mismatchWarn:
-      '{n} access(es) attributed to a caregiver other than the token holder. On a shared workstation this is routine; check the volume and the reason.',
+      '{n} access(es) attributed to a clinician other than the person signed in. On a shared workstation this is common; check how many and why.',
     attested: 'Attributed',
     unbound: 'Unbound',
     mismatch: 'Mismatches',
@@ -1660,7 +1664,7 @@ export const settings: Strings['settings'] = {
     filterActionAny: 'Any',
     filterActionPlaceholder: 'view-record',
     filterTarget: 'Chart / object',
-    filterTargetPlaceholder: 'uuid…',
+    filterTargetPlaceholder: 'Identifier…',
     exportCsv: 'Export CSV',
     olderFailed: 'The older entries could not be loaded. Try again.',
     exportFailed: 'The export could not be made. Try again.',
@@ -1672,7 +1676,7 @@ export const settings: Strings['settings'] = {
     intro:
       'Every break-glass and every overridden clinical alert waits for the decision of someone other than its author. Read the reason, then say whether the access was justified. The decision is recorded once, under your name, and cannot be changed.',
     serverRequired:
-      'This workstation is not enrolled to a server: the review of emergency accesses is unavailable here.',
+      'This workstation is not linked to the server: the review of emergency accesses is unavailable here.',
     loadFailed: 'The list could not be loaded — so this screen proves nothing. Try again.',
     viewLabel: 'Accesses shown',
     pending: 'To review ({n})',
@@ -1769,7 +1773,7 @@ export const settings: Strings['settings'] = {
   usersRoleMidwife: 'Midwife',
   usersRoleMedicalSecretary: 'Medical receptionist',
   usersRoleCashier: 'Cashier',
-  usersRoleDataEngineer: 'Data engineer (ETL)',
+  usersRoleDataEngineer: 'Data engineer',
   usersRoleTechnicalSupport: 'Technical support',
   entitlementReviewTitle: 'Entitlement review',
   entitlementReviewHint:
@@ -1783,7 +1787,7 @@ export const settings: Strings['settings'] = {
   entitlementReviewSave: 'Record the review',
   entitlementReviewRecorded: 'Review recorded: {kept} account(s) kept, {removed} access removed.',
   entitlementReviewOutOfSync:
-    'The accounts on this workstation and on the server differ. Sync this workstation, then start the review again.',
+    'The accounts on this workstation and on the server differ. Wait until this workstation is up to date with the server, then start the review again.',
   entitlementReviewRemoveFailed:
     'The access of “{name}” could not be removed; the review is not recorded.',
   entitlementReviewOverdue: 'Review overdue or never done',
@@ -1857,17 +1861,17 @@ export const settings: Strings['settings'] = {
   usersReactivated: '“{name}” has been reactivated.',
   usersReactivateFor: 'Reactivate {name}’s account',
   usersReactivateHint:
-    'Reactivation requires a new password: the facility key must be re-sealed for this account.',
+    'Reactivation requires a new password: it is what gives this account access to the encrypted records again.',
   usersError: 'The operation failed. Try again.',
   termsTitle: 'Diagnoses to code',
   termsHint:
-    'Diagnoses written as free text that the catalog does not code. Link each one to a coded diagnosis, or dismiss it: a dismissed term is not exported, but it stays counted. Choosing the code is a coding decision for a clinician.',
+    'Diagnoses written as free text that are not in the diagnosis list. Link each one to a diagnosis from the list, or dismiss it: a dismissed term is not exported, but it stays counted. Choosing the code is a clinician’s decision.',
   termsCounts: '{proposed} waiting · {mapped} coded · {rejected} dismissed',
   termsEmpty: 'No diagnosis waiting to be coded.',
   termsLoadFailed: 'The list of diagnoses to code could not be loaded.',
   termsEntry: '“{text}” — {concept}, on {date}',
   termsMap: 'Code',
-  termsPickLabel: 'Matching coded diagnosis',
+  termsPickLabel: 'Matching diagnosis from the list',
   termsMapSave: 'Save the code',
   termsReject: 'Dismiss',
   termsRejectConfirm:
@@ -1878,12 +1882,12 @@ export const settings: Strings['settings'] = {
   policyEdit: 'Exceptions',
   policyFor: 'Exceptions for “{name}”',
   policyHint:
-    'Grant or revoke permissions relative to the base role. The reason is kept for the audit. The user concerned will see the change when they return to the application or after synchronisation.',
+    'Grant or revoke permissions relative to the base role. The reason is kept for the audit. The user concerned will see the change when they return to the application, or at the next update with the server.',
   policyReason: 'Reason (audit)',
   policyReasonRequired: 'Give a reason when you grant or revoke permissions.',
   policySave: 'Save the exceptions',
   policySaved: 'Exceptions saved for “{name}”.',
-  policyUpdatedBanner: 'Your access permissions have been updated (administrator exceptions).',
+  policyUpdatedBanner: 'An administrator has changed your access rights.',
   policyDismiss: 'Got it',
   policyColPermission: 'Permission',
   policyColRoleDefault: 'Role',
@@ -1913,7 +1917,8 @@ export const settings: Strings['settings'] = {
   policyHistoryBy: 'By {name}',
   policyActiveBadge: 'Exceptions',
   policyEffectiveTitle: 'Effective permissions (preview)',
-  policyEffectiveHint: 'The “Effective” column = base role + exceptions ticked above (live).',
+  policyEffectiveHint:
+    'The “Effective” column shows the role’s rights, with the exceptions ticked above.',
   policyEffectiveCol: 'Effective',
   policyEffectiveChanged: 'Changed',
 }
@@ -2008,15 +2013,16 @@ export const sync: Strings['sync'] = {
   syncDone: (acked: number, errors: number, review: number, pulled: number, skipped: number) =>
     `Sync: ${acked} sent, ${pulled} received (${skipped} skipped — already up to date), ${errors} error(s), ${review} to review.`,
   syncPullOnly: (pulled: number, skipped: number) =>
-    `Nothing to send. ${pulled} entity(ies) received (${skipped} already up to date).`,
+    `Nothing to send. ${pulled} item(s) received (${skipped} already up to date).`,
   usernameRenamed: (name: string, from: string, to: string) =>
-    `Login renamed for “${name}”: @${from} → @${to} (multi-device collision).`,
-  usernameRenamesHeader: (n: number) => `${n} login(s) renamed after sync (multi-device collision):`,
+    `Login renamed for “${name}”: @${from} → @${to} (the same login had been created on two workstations).`,
+  usernameRenamesHeader: (n: number) =>
+    `${n} login(s) renamed because they had been created twice on two workstations:`,
   error: 'Sync failed.',
   serverCounts: 'On the server',
   serverCount: '{kind} {n}',
   review: 'Conflicts pending',
-  reviewHint: 'Changes rejected by the server requiring human intervention.',
+  reviewHint: 'Changes the server refused: someone must decide what to do with them.',
   reviewDismiss: 'Dismiss',
   reviewDismissed: (n: number) => `${n} conflict(s) dismissed.`,
   reviewEmpty: 'No pending conflicts.',
@@ -2048,7 +2054,7 @@ export const sync: Strings['sync'] = {
       default:
         return reason.startsWith('unknown_op:')
           ? 'Operation not recognised by the server: the change is unusable.'
-          : `Reason: ${reason}`
+          : `Refused by the server (code ${reason}). Report it to technical support.`
     }
   },
   reviewFrom: (label: string) => `Device: ${label}`,
@@ -2062,7 +2068,7 @@ export const sync: Strings['sync'] = {
 export const stability: Strings['stability'] = {
   title: 'This workstation\u2019s stability',
   hint: 'What crashed, restarted or slowed down ON THIS WORKSTATION over the last 7 days. Technical counters only \u2014 no patient data, no user names.',
-  empty: 'No measurements yet. This workstation was just commissioned, or the counters were purged.',
+  empty: 'No measurements yet. This workstation was just put into service, or the counters were reset.',
   noIncident: 'No incident in the last 7 days.',
   loadError: 'Unable to read this workstation\u2019s counters.',
   refresh: 'Refresh',
@@ -2077,7 +2083,7 @@ export const stability: Strings['stability'] = {
   recentFailures: 'Latest failures, in order',
   times: (n: number) => (n > 1 ? `${n} times` : 'once'),
   writeFailures: (n: number) =>
-    `\u26a0\ufe0f ${n} measurement(s) could not be stored on this workstation \u2014 local storage is refusing writes.`,
+    `\u26a0\ufe0f ${n} stability reading(s) could not be stored on this workstation: the browser is refusing writes.`,
   droppedHint: (n: number) =>
     `Daily cap reached: ${n} measurement(s) were not broken down. Existing counters keep counting.`,
   localOnly: 'These measurements stay inside your establishment and are not sent anywhere else.',
@@ -2092,7 +2098,7 @@ export const systemHealth: Strings['systemHealth'] = {
   title: 'System status',
   hint: 'Health of the server components every facility shares. It carries no patient data.',
   scopeHint:
-    'API-server view only: database, internal storage, local backup freshness, disk as seen by sync-api. The reverse proxy, the PWA shell, and the browser path to storage are not covered here — green here does not prove the public site answers.',
+    'This screen shows only what the server sees: database, file storage, latest local backup, disk space. It covers neither the website itself nor browsers’ access to files: green here does not prove the public site answers.',
   overallOk: 'All systems operational',
   overallDegraded: 'Degraded service',
   componentDatabase: 'Database',
@@ -2131,15 +2137,16 @@ export const systemHealth: Strings['systemHealth'] = {
 
 export const clinicalContent: Strings['clinicalContent'] = {
   title: 'Clinical content',
-  hint: 'The clinical content pack running on this workstation, and its validation status.',
-  versionLine: (version: string, keyId: string) => `pack ${version} · key ${keyId}`,
-  approved: 'Pack marked approved',
+  hint: 'The clinical content installed on this workstation, and its declared approval status.',
+  versionLine: (version: string, keyId: string) => `version ${version} · key ${keyId}`,
+  approved: 'Approval declared',
   approvedBy: (name: string, country: string) => `Approval declared by ${name} (${country}).`,
-  draft: 'Signed draft',
-  integrityFailure: 'Integrity compromised',
-  draftHint: 'Clinical pack is a draft. A production build refuses to boot on this pack.',
+  draft: 'Test version, not approved',
+  integrityFailure: 'Content altered or of unknown origin',
+  draftHint:
+    'Clinical content is a test version. An installation for real patients refuses to start with it.',
   integrityHint:
-    'The pack does not match its signature (altered content or unrecognised key). Reinstall a signed version.',
+    'The clinical content does not match its signature: it was altered, or its source is not recognised. Reinstall an official version.',
   alerts: {
     title: 'Prescription alerts by rule',
     hint: 'Over the last 30 days, across every workstation: how often each rule blocked a prescription, how often the block was overridden with a reason, and how many warnings it gave. A rule that is often overridden needs a review with a clinician: the rule itself, or the practice. No patient and no name in these figures.',
@@ -2171,43 +2178,43 @@ export const clinicalContent: Strings['clinicalContent'] = {
 }
 
 export const syncStatus: Strings['syncStatus'] = {
-  liveSynced: 'Connected · synced',
-  liveSyncedShort: 'Synced',
-  livePending: 'Connected · pending',
-  livePendingShort: 'Pending',
-  syncing: 'Syncing…',
-  syncingShort: 'Syncing…',
-  offlineWorking: 'Offline · local work',
+  liveSynced: 'Online · up to date',
+  liveSyncedShort: 'Up to date',
+  livePending: 'Online · waiting to send',
+  livePendingShort: 'To send',
+  syncing: 'Updating…',
+  syncingShort: 'Updating…',
+  offlineWorking: 'Offline · entries kept on this workstation',
   offlineShort: 'Offline',
   serverDown: 'Server unavailable',
-  serverDownShort: 'Server down',
-  notEnrolled: 'Server not configured',
-  notEnrolledShort: 'Not set up',
-  divergence: 'Different server — synchronisation stopped',
-  divergenceTitle: 'Sync is stopped: this is no longer the same server.',
+  serverDownShort: 'Server unavailable',
+  notEnrolled: 'Workstation not linked to the server',
+  notEnrolledShort: 'Not linked',
+  divergence: 'Server changed — exchanges stopped',
+  divergenceTitle: 'Exchanges with the server are stopped: it is no longer the same server.',
   divergenceReplaced:
     'The central server was reinstalled or reset. Records saved on THIS workstation before today may no longer be there, in which case this workstation holds the only copy.',
   divergenceRollback:
     'The central server was restored from a backup, so it has moved back in time. Work done after that backup is no longer there, while this workstation still holds it.',
   divergenceAdvice:
-    'Synchronisation stopped before anything was exchanged: this workstation keeps its data as it was. Do not reinstall the app and do not clear the browser data: tell whoever runs your IT before doing anything else.',
+    'Exchanges stopped before anything was sent: this workstation keeps its data as it was. Do not reinstall the app and do not clear the browser data: tell whoever runs your IT before doing anything else.',
   divergenceResume: 'Send this workstation’s data to the restored server',
   divergenceResumeConfirm:
     'This workstation will send the restored server every change it still holds, then download everything again. The server ignores what it already has and applies the rest. Do it on every workstation once the restore is finished.',
   divergenceResumeFailed:
     'The server no longer presents itself as the restored server this workstation saw: nothing was sent. Check the restore before trying again.',
   checking: 'Checking…',
-  storageWarnShort: 'Storage',
+  storageWarnShort: 'Install',
   storageWarnTitle:
-    'Install the app: without installation, the browser may clear the data stored on this workstation.',
+    'Install the app: without installation, the browser may erase the data on this workstation.',
   failureDetail:
-    'The last sync did not go through. Your entries stay on this workstation; sync resumes on its own.',
+    'The last update with the server did not go through. Your entries stay on this workstation; it resumes by itself.',
   timeoutError:
-    'The network is too slow to sync. Your entries stay on this workstation; sync resumes on its own.',
-  partialFailure: 'Incomplete sync',
+    'The network is too slow to update with the server. Your entries stay on this workstation; it resumes by itself.',
+  partialFailure: 'Incomplete update',
   partialFailureShort: 'Incomplete',
-  attachmentsDegraded: 'Records synced · files pending',
-  attachmentsDegradedShort: 'Files pending',
+  attachmentsDegraded: 'Records up to date · documents pending',
+  attachmentsDegradedShort: 'Documents pending',
   partialFailureDetail:
     'Part of it has not reached the server yet. Your entries stay on this workstation; sending resumes on its own.',
   attachmentErrors: (n: number) =>
@@ -2216,7 +2223,7 @@ export const syncStatus: Strings['syncStatus'] = {
       : `${n} documents (images or PDFs) have not transferred yet. The rest of the record is up to date.`,
   retry: 'Retry',
   personSessionExpired:
-    'Sync is paused until you confirm it is still you. Your local changes are kept on this workstation.',
+    'Exchanges with the server are paused: confirm it is still you. Your entries stay on this workstation.',
   reauthenticate: 'Confirm with my password',
   accountDeactivated:
     'This account was deactivated by the facility administrator. The session is closed on this workstation.',
@@ -2226,18 +2233,18 @@ export const syncStatus: Strings['syncStatus'] = {
     'Access to this account is closed for inactivity. The session is closed on this workstation; an administrator can reopen the access.',
   workstationRevoked:
     'This workstation was removed by the facility administrator. Its data is being erased.',
-  lastSyncAt: 'Last successful sync on {day} at {time}',
+  lastSyncAt: 'Last update with the server on {day} at {time}',
   clockAhead:
     'This workstation’s clock is {n} min ahead of the server. Fix the device’s date and time: consultations are dated with it.',
   clockBehind:
     'This workstation’s clock is {n} min behind the server. Fix the device’s date and time: consultations are dated with it.',
-  reviewQueue: 'Changes need review',
-  reviewQueueShort: 'Review',
+  reviewQueue: 'Refused entries',
+  reviewQueueShort: 'Refused',
   reviewBannerTitle: (n: number) =>
     n === 1 ? '1 change refused by the server' : `${n} changes refused by the server`,
   reviewBannerBody:
-    'Some entries could not be applied to the central record. An administrator must review them in sync settings.',
-  reviewBannerAction: 'Open review queue',
+    'The server refused some entries. An administrator must review them in Settings → Technical.',
+  reviewBannerAction: 'See refused entries',
 }
 
 export const summary: Strings['summary'] = {
@@ -2266,10 +2273,10 @@ export const summary: Strings['summary'] = {
   externalNone: 'No external treatment recorded.',
   externalAdd: 'Record an external treatment',
   externalName: 'Medicine or remedy',
-  externalNamePlaceholder: 'Name, or search the catalogue',
+  externalNamePlaceholder: 'Name, or search the medicine list',
   externalCatalogHint:
-    'Picked from the catalogue, it is recognised by the prescription checks (duplicates, interactions). A free name is not.',
-  externalRecognised: 'Recognised in the catalogue',
+    'Picked from the medicine list, it is taken into account by the prescription alerts (duplicates, interactions), when they are on. A name typed freely is not.',
+  externalRecognised: 'Found in the medicine list',
   externalSource: 'Source',
   externalSources: {
     'self-medication': 'self-medication',
@@ -2293,9 +2300,9 @@ export const summary: Strings['summary'] = {
   lastVisitConclusion: 'Conclusion',
   lastVisitPlan: 'Plan',
   readFailed: 'This part of the summary could not be read.',
-  concurrentMeasuresTitle: 'More than one active value for the same measure',
+  concurrentMeasuresTitle: 'Several values for the same measure',
   concurrentMeasuresBody:
-    'Fields: {fields}. Another entry is still active on the visit that recorded it — correct the measure to keep only one.',
+    'Measures: {fields}. Another value still counts in the visit where it was entered: correct the measure to keep only one.',
 }
 
 export const register: Strings['register'] = {
@@ -2333,9 +2340,9 @@ export const carnet: Strings['carnet'] = {
 }
 
 export const clinical: Strings['clinical'] = {
-  contentIntegrityTitle: 'Clinical content integrity compromised.',
+  contentIntegrityTitle: 'The app’s clinical content is not recognised.',
   contentIntegrityBody:
-    'The signature of the bundled clinical content could not be verified (content modified or key not recognised). Report this problem to the technical lead.',
+    'The clinical content installed on this workstation may have been altered, or its source is not recognised. Report it to the technical lead.',
   visitEarly: 'Visit early: GA {saWeeks} weeks (recommended window {saMin}–{saMax} weeks).',
   visitLate: 'Visit late: GA {saWeeks} weeks (recommended window {saMin}–{saMax} weeks).',
   alerts: {
@@ -2359,8 +2366,8 @@ export const clinical: Strings['clinical'] = {
     imcHigh: 'BMI {imc}: obesity — risk factor.',
     maternalAge: 'Maternal age {age} years: risk factor (< 18 or ≥ 35).',
     grandeMultiparite: 'Grand multiparity (gravidity ≥ 5): risk factor.',
-    codedRuleSource: 'Coded rule',
-    compositePreeclampsiaSource: 'Composite rule',
+    codedRuleSource: 'App rule',
+    compositePreeclampsiaSource: 'Multi-criteria rule',
     huAgSource: 'Empirical SFH≈GA rule',
     clinicalUsageSource: 'Clinical practice',
   },
@@ -2429,10 +2436,10 @@ export const encounter: Strings['encounter'] = {
   levelWarning: 'Out of range',
   valueImpossible: 'Impossible value',
   valueToCheck: 'Value to check',
-  concurrentMeasuresTitle: 'More than one active value for the same measure',
+  concurrentMeasuresTitle: 'Several values for the same measure',
   concurrentMeasuresBody:
-    'Fields: {fields}. Two workstations recorded the same measure before syncing. The value shown is the most recent; correct the field to keep only one.',
-  concurrentMeasureFlag: 'Another value still active',
+    'Measures: {fields}. Two workstations recorded the same measure without seeing each other’s entry. The value shown is the most recent; correct it to keep only one.',
+  concurrentMeasureFlag: 'Another value exists',
 }
 
 export const help: Strings['help'] = {
@@ -2445,7 +2452,7 @@ export const help: Strings['help'] = {
       body: [
         'Search for a record by number or name before creating a new one: that is what prevents duplicates.',
         'The “New patient” button opens record creation; the search checks that no close record already exists before saving.',
-        'Offline, the list stays readable and data entry continues: everything is kept on this workstation and syncs when the connection returns. If the workstation itself is unavailable, write on paper and re-enter afterwards (see the “offline day” guide).',
+        'Offline, the list stays readable and data entry continues: everything is kept on this workstation and goes to the server when the connection returns. If the workstation itself is unavailable, write on paper and re-enter afterwards (see the “No internet, no power” guide).',
       ],
     },
   },
@@ -2508,12 +2515,12 @@ export const helpCentre: Strings['helpCentre'] = {
         record:
           'Enter the motive, the examination, the vital signs and the diagnosis, chosen from the list.',
         prescribe:
-          '“Prescribe” from the visit: the app flags allergies, duplicates and some interactions, from lists that no health professional has validated. The absence of an alert proves nothing; the decision stays yours.',
+          '“Prescribe” from the visit. When alerts are on, the app may flag allergies, duplicates and some interactions, from lists that no health professional has validated. The absence of an alert proves nothing; the decision stays yours.',
         finish: '“Finish the visit” closes it: it joins the history of the record.',
         bill: 'The act of a finished visit goes to the cash desk.',
         followUp: 'The follow-up suggested at the end of the visit can be booked.',
         write:
-          'Reports and certificates are written from the record; they are sealed when you sign them.',
+          'Reports and certificates are written from the record; once signed, they can no longer be changed.',
         resume: 'An interrupted visit is resumed from the patient’s record: “Resume”.',
       },
     },
@@ -2524,7 +2531,7 @@ export const helpCentre: Strings['helpCentre'] = {
           'By default you only see what was done in the organisation where you work. The rest stays where it was produced.',
         card: 'On the patient’s record, the “Sharing across organisations” card shows what they already opened for you, and lets you ask them to open another organisation.',
         answer:
-          'The patient answers on My account (`/patient`): they tick what they open, for how long, and can withdraw access. Their colleagues do not see what they opened for you.',
+          'The patient answers in “My account”: they tick what they open, for how long, and can withdraw access. Your colleagues do not see what they opened for you.',
         open: 'The patient can also open an organisation for a doctor without waiting for a request, still from My account.',
       },
     },
@@ -2552,7 +2559,7 @@ export const helpCentre: Strings['helpCentre'] = {
     offline: {
       title: 'No internet, no power',
       steps: {
-        work: 'Without internet, keep working: everything is saved on the workstation and goes to the server when the connection returns. The sync indicator says where you are.',
+        work: 'Without internet, keep working: everything is saved on the workstation and goes to the server when the connection returns. The indicator at the top of the screen shows what is left to send.',
         power:
           'After a power cut, open the app again: it reads back what was saved on the workstation and resumes the visit in progress from its draft.',
         browser:
@@ -2563,9 +2570,9 @@ export const helpCentre: Strings['helpCentre'] = {
   assistant: {
     title: 'Assistant',
     intro:
-      'Ask a question about using Kéné Lafia. The guides above still work without a model connection.',
+      'Ask a question about using Kéné Lafia. The guides above stay available even when the assistant does not answer.',
     disclaimer:
-      'This assistant helps you use the product. It is not medical advice, and it does not read patient records. Do not paste identifying information here.',
+      'This assistant helps you use Kéné Lafia. It is not medical advice, and it does not read patient records. Do not paste identifying information here.',
     empty: 'No question yet. Example: “How do I print a prescription?”',
     you: 'You',
     assistant: 'Assistant',
@@ -2596,7 +2603,7 @@ export const helpCentre: Strings['helpCentre'] = {
     },
     {
       q: 'A workstation was stolen.',
-      a: 'The administrator revokes it (Settings → Team → Workstations): the server then refuses its requests, and the workstation erases its local data if it reconnects. Until it reconnects, that data stays on its disk, encrypted.',
+      a: 'The administrator revokes it (Settings → Team → Workstations): the server then refuses its requests, and the workstation erases the data it holds if it reconnects. Until it reconnects, that data stays on its disk, encrypted.',
     },
     {
       q: 'How does a doctor see what was done elsewhere?',
@@ -2634,9 +2641,9 @@ export const enrollment: Strings['enrollment'] = {
   errPasswordNoLetter: 'Password must contain at least one letter.',
   errPasswordNoDigit: 'Password must contain at least one digit.',
   errPasswordMismatch: 'Passwords do not match.',
-  errLoginAfter: 'Unable to sign in after enrollment.',
+  errLoginAfter: 'Unable to sign in after setting up the workstation.',
   cpnSchedule: 'ANC schedule',
-  scheduleFanc4: '4 ANC visits (FANC)',
+  scheduleFanc4: '4 ANC visits (focused ANC)',
   scheduleWho8: '8 WHO 2016 contacts',
   termDays: 'Term convention',
   term280: '40 weeks (280 days — WHO)',
@@ -2649,9 +2656,9 @@ export const enrollment: Strings['enrollment'] = {
   recoveryAck: 'I have saved this recovery key securely.',
   recoveryContinue: 'Continue',
   serverEnrolled: 'Workstation registered on the central server.',
-  serverFailed: 'Could not register on the server — retry from Settings → Synchronisation.',
+  serverFailed: 'Could not register the workstation on the server — retry from Settings → Technical.',
   serverRequired:
-    'This facility uses the central server. You can continue locally; synchronisation will resume when the server is reachable.',
+    'This facility uses the central server. You can continue on this workstation; exchanges with the server will resume as soon as it is reachable.',
 }
 
 export const consent: Strings['consent'] = {
@@ -2671,12 +2678,12 @@ export const consent: Strings['consent'] = {
   purposeQuality: 'Quality & management',
   purposeQualityDesc: 'Internal aggregated statistics and SNIS/DHIS2 reports (aggregated data).',
   purposeResearch: 'Research',
-  purposeResearchDesc: 'Pseudonymised reuse for clinical research (RWD/RWE).',
+  purposeResearchDesc: 'Pseudonymised reuse for clinical research.',
   purposeDataSharing: 'Sharing',
   purposeDataSharingDesc: 'Sharing data with the facility’s partners.',
   purposeSecondaryReuse: 'Secondary reuse',
   purposeSecondaryReuseDesc:
-    'Reuse of the record outside care (warehouse, off-site statistics). A refusal blocks those exports.',
+    'Reuse of the record outside care (data warehouse, statistics outside the facility). A refusal blocks those exports.',
   purposeSms: 'Text-message reminders',
   purposeSmsDesc:
     'Appointment confirmation and reminders by text message, to the number on record, if the facility sends them.',
@@ -2721,14 +2728,14 @@ export const snis: Strings['snis'] = {
   morbidityTitle: 'Morbidity',
   morbidityCode: 'ICD-10 code (operator)',
   morbidityCount: 'Cases',
-  morbidityEmpty: 'No coded diagnosis for this period.',
-  dxWithheld: '{n} coded diagnosis cases are excluded from morbidity and from the DHIS2 export.',
+  morbidityEmpty: 'No diagnosis with an ICD-10 code in this period.',
+  dxWithheld: '{n} diagnosed case(s) are not counted in morbidity or in the DHIS2 export.',
   morbidityNeedsCodingPack:
-    'Morbidity is counted by ICD-10 code, and this distribution ships none: an operator who holds the right to use ICD-10 adds its codes in the coding pack.',
+    'Morbidity is counted by ICD-10 code, and this installation contains none: the service operator, if it holds the right to use ICD-10, adds its codes.',
   consentExcluded:
     '{n} patient(s) who declined the “Quality & stewardship” purpose are excluded from this report.',
   unmappedElements:
-    '{n} indicator(s) are exported under their internal key: no DHIS2 identifier is configured for this deployment. The file must be remapped before import — it will be rejected as is.',
+    '{n} indicator(s) leave under their internal name: no DHIS2 identifier is configured for this installation. The mapping must be done before importing into DHIS2: as is, the file will be refused.',
   exportDhis2: 'Export DHIS2 (JSON, period {period})',
 }
 
@@ -2743,7 +2750,7 @@ export const activity: Strings['activity'] = {
   averageWait: 'Average wait',
   averageWaitValue: '{minutes} min',
   averageWaitNone: '—',
-  waitSampleOnly: 'from {sample} arrivals with a check-in timestamp',
+  waitSampleOnly: 'from {sample} visits whose arrival time was recorded',
   belowFloor: '< {floor}',
   otherRolledUp: 'Other (grouped)',
   suppressedNote: 'Counts below {floor} are grouped or withheld so that no one can be identified.',
@@ -2767,7 +2774,7 @@ export const activity: Strings['activity'] = {
 
 export const cohort: Strings['cohort'] = {
   title: 'Research cohort — preview',
-  hint: 'Define a population using coded criteria. The preview shows counts only — no list of names, no file produced at this stage.',
+  hint: 'Define a population with criteria picked from the lists. The preview shows counts only — no list of names, no file produced at this stage.',
   ageMin: 'Min age',
   ageMax: 'Max age',
   gender: 'Sex',
@@ -2783,18 +2790,19 @@ export const cohort: Strings['cohort'] = {
   pregnancyHas: 'Has a pregnancy',
   diagnoses: 'Diagnoses',
   diagnosisSearchPlaceholder: 'Search for a diagnosis (e.g. paludisme, diabète…)…',
-  diagnosisPickerHint: 'Multiple selection — OR logic between the chosen diagnoses.',
+  diagnosisPickerHint:
+    'Several choices allowed: a patient counts if they have at least one of the chosen diagnoses.',
   diagnosisSuggestions: 'Diagnosis suggestions',
   diagnosisRemove: 'Remove {label}',
-  allergens: 'Allergies (coded allergen)',
+  allergens: 'Allergies',
   allergenSearchPlaceholder: 'Search for an allergen (e.g. pénicilline, arachide…)…',
   allergenPickerHint:
-    'Patient allergic (allergy not refuted) to one of the chosen allergens — OR logic.',
+    'A patient counts if they have an allergy, not ruled out, to at least one of the chosen allergens.',
   allergenSuggestions: 'Allergen suggestions',
   allergenRemove: 'Remove {label}',
-  histories: 'Coded history',
+  histories: 'Medical history',
   historySearchPlaceholder: 'Search for a history item (e.g. diabète familial, césarienne…)…',
-  historyPickerHint: 'Coded history item recorded for the patient — OR logic between the chosen items.',
+  historyPickerHint: 'A patient counts if they have at least one of the chosen history items.',
   historySuggestions: 'History suggestions',
   historyRemove: 'Remove {label}',
   studyFilter: 'Consent for the study (optional)',
@@ -2820,24 +2828,24 @@ export const cohort: Strings['cohort'] = {
   exportDone:
     '{n} included · {s} suppressed (groups of fewer than {k} people sharing an age band, sex and region). Files downloaded.',
   exportEmpty: 'No exportable patient (consent, then minimum group size). No file produced.',
-  dxWithheld: 'Coded diagnoses not included in this export.',
+  dxWithheld: 'Diagnoses picked from the list are not included in this export.',
   exportVaultLocked:
-    'Vault locked: sign in on an encrypted workstation to export (pseudonymisation required).',
+    'Export impossible here: sign in on a workstation where records are encrypted (needed to pseudonymise).',
   exportGate: '⚠️ Synthetic data only. Exporting REAL patients remains subject to legal validation.',
   omopBtn: 'Export OMOP (CDM 5.4)',
   omopExporting: 'Exporting OMOP…',
   omopDone: '{n} persons → OMOP CDM 5.4 archive ({t} tables, 1 ZIP).',
   omopCoverage:
-    'Standard coding coverage: {overall} % overall — diagnoses {cond} %, measurements {meas} %, observations {obs} %. The rest exports as concept_id = 0 (resolved at the warehouse). Medicines and vaccines always leave under their local catalogue code.',
+    'Share coded to the OMOP standard: {overall} % overall — diagnoses {cond} %, measurements {meas} %, observations {obs} %. The rest leaves without a standard code (concept_id = 0), to be matched later in the data warehouse. Medicines and vaccines always leave under the app’s own code.',
   omopEmpty: 'No exportable person (consent required). No file produced.',
   exportTooSmall: 'Cohort too small to export: {n} person(s), minimum {min}. Widen the criteria.',
   omopHint:
-    'Export in the OMOP CDM 5.4 research format (pseudonymised: birth year only, dates shifted; this is not anonymisation). ZIP archive: one CSV per table + a manifest (structure check, standard-coding rate). Distinct from the IDENTIFIED warehouse feed (facility data engineering).',
+    'Export in the OMOP CDM 5.4 research format (pseudonymised: birth year only, dates shifted; this is not anonymisation). ZIP archive: one CSV file per table and a check file (structure, share coded to the standard). Not to be confused with the IDENTIFIED feed to the facility’s data warehouse.',
 }
 
 export const reidentify: Strings['reidentify'] = {
   title: 'Re-identify a pseudonym',
-  hint: 'Find the patient behind a research pseudonym. Restricted to an authorised person, bounded purpose + justification, every access is recorded in the audit log.',
+  hint: 'Find the patient behind a research pseudonym. Restricted to an authorised person, for a purpose from the list and with a justification; every access is written to the audit log.',
   pseudonymLabel: 'Pseudonym (PSN-…)',
   pseudonymPlaceholder: 'PSN-XXXX-XXXX',
   purposeLabel: 'Purpose (required)',
@@ -2854,7 +2862,7 @@ export const reidentify: Strings['reidentify'] = {
   submitting: 'Searching…',
   reasonRequired: 'The justification is mandatory.',
   notFound: 'No patient matches this pseudonym (attempt recorded).',
-  vaultLocked: 'Vault locked: an encrypted workstation is required.',
+  vaultLocked: 'Not possible here: a workstation where records are encrypted is required.',
   foundName: 'Patient',
   foundRecord: 'Record',
   traced: '⚠️ This access has just been recorded in the audit log.',
@@ -2880,7 +2888,7 @@ export const login: Strings['login'] = {
    * itself the username oracle we are closing.
    */
   invalidCredentials:
-    'Incorrect username or password. If your account was just created, an administrator can set its password in Settings → Accounts.',
+    'Incorrect username or password. If your account was just created, an administrator can set its password in Settings → Team.',
   locked: 'Too many attempts. Try again in {sec} s.',
   forgotPassword: 'Forgot password? Use recovery key',
   otherFacility: 'Another establishment',
@@ -2925,18 +2933,22 @@ export const login: Strings['login'] = {
       'Your access to this facility has ended. To extend it, ask its administrator.',
     'auth.account_inactive':
       'Access to this account is closed for inactivity. A facility administrator can reopen it; your password stays the same.',
-    'auth.person_session_required': 'Person session expired — sign in again to sync.',
-    'auth.person_session_invalid': 'Person session invalid — sign in again to sync.',
-    'auth.person_device_mismatch': 'Person session does not match this workstation — sign in again.',
-    'auth.reauthentication_required': 'Your session has run for too long — sign in again to sync.',
+    'auth.person_session_required':
+      'Your session has expired — sign in again to resume exchanges with the server.',
+    'auth.person_session_invalid':
+      'Your session is no longer valid — sign in again to resume exchanges with the server.',
+    'auth.person_device_mismatch': 'Your session does not match this workstation — sign in again.',
+    'auth.reauthentication_required':
+      'Your session has run for too long — sign in again to resume exchanges with the server.',
     'enroll.installation_key_required': 'Installation key required on this workstation.',
     'enroll.invalid_installation_key': 'Invalid installation key.',
     'site.not_found': 'Facility not found.',
     'site.suspended': 'Facility suspended — contact support.',
     'rate.limited': 'Too many attempts. Wait a moment and try again.',
     server_offline: 'Central server unavailable. Try again when the network is back.',
-    offline_login_unavailable: 'Sign-in unavailable without local setup.',
-    local_login_failed: 'Local sign-in failed after sync.',
+    offline_login_unavailable: 'Sign-in impossible: this account is not set up on this workstation yet.',
+    local_login_failed:
+      'The server accepted the sign-in, but this workstation could not open the facility’s records. Try again.',
     key_not_shared:
       'This workstation cannot open the facility’s records with your account yet. Ask the administrator to open the app on a connected workstation, then try again.',
     'database.unavailable': 'The central server is temporarily unavailable. Try again in a moment.',
@@ -2969,7 +2981,7 @@ export const security: Strings['security'] = {
   mfaSecretOnce: 'Secret — save it now, it will not be shown again.',
   installationKeyTitle: 'Installation key',
   installationKeyDesc:
-    'Legacy operator key: sign-in no longer asks for it. It still identifies a site on the join API. Regenerate if it was leaked.',
+    'Legacy operator key: sign-in no longer asks for it, but it still serves to attach a workstation through the API. Regenerate it if it was leaked.',
   regenerateInstallKey: 'Regenerate installation key',
   newInstallKeyOnce: 'New key — note it and share with your team. It will not be shown again.',
   copyKey: 'Copy key',
@@ -3092,7 +3104,7 @@ export const mfa: Strings['mfa'] = {
   passkeyRemoved: 'Passkey removed.',
   passkeyBackedUp: 'backed up',
   stepUpTitle: 'Confirm your identity',
-  stepUpHint: 'For this action, enter your password again (a fresh proof is required).',
+  stepUpHint: 'For this action, enter your password again.',
   stepUpSubmit: 'Confirm',
   errors: {
     'auth.mfa_invalid': 'Incorrect verification code.',
@@ -3224,7 +3236,7 @@ export const platform: Strings['platform'] = {
   backToApp: 'Back to application',
   login: {
     title: 'Platform operator',
-    subtitle: 'Facility provisioning — no access to patient records.',
+    subtitle: 'Opening and managing facilities — no access to patient records.',
     username: 'Username',
     password: 'Password',
     submit: 'Sign in',
@@ -3251,14 +3263,14 @@ export const platform: Strings['platform'] = {
     },
   },
   console: {
-    title: 'Platform provisioning',
+    title: 'Facility management',
     subtitle: 'Create and manage facilities. Only the platform operator can do this.',
     createSite: 'Create a facility',
-    empty: 'No facility provisioned.',
+    empty: 'No facility opened yet.',
     logout: 'Sign out',
     loadError: 'Unable to load the list of facilities.',
     actionError: 'Action failed — try again.',
-    sitesCaption: 'Provisioned facilities',
+    sitesCaption: 'Facilities opened',
     colStatus: 'Status',
     colDevices: 'Workstations',
     colActions: 'Actions',
@@ -3374,7 +3386,7 @@ export const platform: Strings['platform'] = {
     title: 'Facility created',
     subtitle: 'Give the administrator username to the person who will open the facility.',
     siteName: 'Facility',
-    adminUsername: 'Admin',
+    adminUsername: 'Administrator',
     siteId: 'Facility ID',
     installationKey: 'Installation key',
     copySiteId: 'Copy the ID',
@@ -3587,7 +3599,7 @@ export const imaging: Strings['imaging'] = {
   reportSaved: 'Report signed and saved.',
   reportEmpty: 'The conclusion is required.',
   signedBy: 'Signed by {name} · {date}',
-  integrityBroken: 'Integrity broken — report changed since signing',
+  integrityBroken: 'Report changed after it was signed',
   toRead: {
     title: 'Imaging results to read',
     hint: 'Signed reports of the exams you ordered. Each stays here until you, or a colleague, have read it.',
@@ -3644,7 +3656,7 @@ export const pharmacy: Strings['pharmacy'] = {
   alertsLow: '{n} item(s) out of stock or running low',
   alertsExpired: '{n} item(s) with expired batch(es) still on shelf',
   alertsExpiring: '{n} item(s) close to expiry',
-  fefoPreviewTitle: 'FEFO issue (earliest expiry first)',
+  fefoPreviewTitle: 'Issue: the batch that expires first goes first',
   fefoPreviewLine: 'Batch {batch}: {qty}',
   fefoPreviewInsufficient: 'Not enough non-expired stock for this quantity.',
   fefoPreviewExpiredBlocked:
@@ -3668,16 +3680,14 @@ export const pharmacy: Strings['pharmacy'] = {
 
 export const growth: Strings['growth'] = {
   zScore: 'Weight-for-age z-score: {z}',
-  zScoreUnavailable:
-    'Weight-for-age z-score: unavailable (no reference table is included in the product).',
+  zScoreUnavailable: 'Weight-for-age z-score: unavailable (no reference table is installed).',
   nutritionSevereAcute: 'Possible SAM (z < −3 SD)',
   nutritionModerateAcute: 'Possible MAM (−3 ≤ z < −2 SD)',
   nutritionNormal: 'Within weight-for-age norm (−2…+2 SD)',
   nutritionOverweight: 'Possible overweight (z > +2 SD)',
   entryAlert: 'Weight-for-age at entry: {z} — {label}',
   zScoreHeight: 'Height-for-age z-score: {z}',
-  zScoreHeightUnavailable:
-    'Height-for-age z-score: unavailable (no reference table is included in the product).',
+  zScoreHeightUnavailable: 'Height-for-age z-score: unavailable (no reference table is installed).',
   stuntingSevere: 'Possible severe stunting (z < −3 SD)',
   stuntingModerate: 'Possible moderate stunting (−3 ≤ z < −2 SD)',
   stuntingNormal: 'Within height-for-age norm (−2…+2 SD)',
@@ -3685,11 +3695,10 @@ export const growth: Strings['growth'] = {
   entryAlertHeight: 'Height-for-age at entry: {z} — {label}',
   zScoreWeightLength: 'Weight-for-length z-score: {z}',
   zScoreWeightLengthUnavailable:
-    'Weight-for-length z-score: unavailable (no reference table is included in the product, or measurements are unpaired).',
+    'Weight-for-length z-score: unavailable (no reference table is installed, or weight and length were not measured together).',
   entryAlertWeightLength: 'Weight-for-length at entry: {z} — {label}',
   zScoreBmi: 'BMI-for-age z-score: {z}',
-  zScoreBmiUnavailable:
-    'BMI-for-age z-score: unavailable (no reference table is included in the product).',
+  zScoreBmiUnavailable: 'BMI-for-age z-score: unavailable (no reference table is installed).',
   entryAlertBmi: 'BMI-for-age at entry: {z} — {label}',
   bmiSevereThin: 'Possible severe thinness (z < −3 SD)',
   bmiThin: 'Possible thinness (−3 ≤ z < −2 SD)',
@@ -3698,7 +3707,7 @@ export const growth: Strings['growth'] = {
   bmiObese: 'Possible BMI obesity (z > +3 SD)',
   zScoreHeadCirc: 'Head-circumference-for-age z-score: {z}',
   zScoreHeadCircUnavailable:
-    'Head-circumference-for-age z-score: unavailable (no reference table is included in the product).',
+    'Head-circumference-for-age z-score: unavailable (no reference table is installed).',
   entryAlertHeadCirc: 'Head-circumference-for-age at entry: {z} — {label}',
   headCircSevereMicrocephaly: 'Possible severe microcephaly (z < −3 SD)',
   headCircModerateMicrocephaly: 'Possible moderate microcephaly (−3 ≤ z < −2 SD)',
@@ -3767,7 +3776,7 @@ export const procedures: Strings['procedures'] = {
   outcomeLabel: 'Outcome / complications',
   outcomePlaceholder: 'E.g. uneventful…',
   notesLabel: 'Notes',
-  tariffHint: 'Linked tariff: {code} — billing remains an explicit cashier action.',
+  tariffHint: 'Linked tariff: {code}. The cash desk bills the procedure.',
   unknownAct: 'Unknown act.',
   categoryNursing: 'Nursing',
   categoryMinorSurgery: 'Minor surgery',
@@ -3925,14 +3934,14 @@ export const history: Strings['history'] = {
 export const prescription: Strings['prescription'] = {
   title: 'Prescribing — prescriptions',
   hint: 'Queue of active prescriptions and history. To write one during the visit, open the consultation then “Prescribe”. The dosage is entered by the prescriber.',
-  safetyTitle: 'Safety check',
+  safetyTitle: 'Prescription alerts',
   safetyAllergyDirect: '{medication} — recorded allergy: {allergen}.',
   safetyAllergyClass: '{medication} — belongs to a class recorded as an allergy: {allergen}.',
   safetyDuplicate: '{medication} — same active ingredient as another line of this prescription.',
   safetyDuplicateOngoing:
     '{medication} — same active ingredient as a treatment already in progress ({other}).',
   safetyUnverifiable:
-    '{medication} — not verifiable: this medication cannot be identified, so it could not be cross-checked against the allergies.',
+    '{medication} — not in the medicine list: the app could not compare it with the allergies.',
   safetyDoseHighPerKg:
     '{medication} — computed dose {computed} mg/kg/day, above the maximum of {limit} mg/kg/day.',
   safetyDoseHighAdult:
@@ -3959,13 +3968,13 @@ export const prescription: Strings['prescription'] = {
   safetyDisabled:
     'The software checks nothing on this prescription: no allergies, doses, pregnancy or interactions.',
   safetyInteractionSilence:
-    'No interaction alert does not mean the combination is safe: the embedded list is a deliberately truncated subset (warning only).',
-  safetyScopeTitle: 'Assisted check — what the app verifies',
+    'No interaction alert does not mean the combination is without risk: the app knows only a small part of interactions, and only warns.',
+  safetyScopeTitle: 'App alerts — what they cover',
   safetyScopeBody:
-    'Cross-check against active allergies, duplicate active ingredients (on this prescription and against treatments already in progress), doses (weight and age when known), ongoing pregnancy, and a curated subset of interactions between the lines of this prescription and active treatments (warning only — not an exhaustive database). Thresholds and lists are draft clinical content, not validated by a health professional: the prescriber alone is responsible for the therapeutic decision.',
+    'The app compares the prescription with active allergies, looks for the same active ingredient twice (on this prescription and against current treatments), looks at doses when weight and age are known, takes an ongoing pregnancy into account, and knows only part of the interactions between the prescription lines and current treatments (warnings only, not an exhaustive list). These thresholds and lists are a draft that no health professional has validated: the prescriber alone is responsible for the therapeutic decision.',
   reconTitle: 'Reconciliation with current treatments',
   reconHint:
-    'Indicative comparison between current treatments (prescriptions whose course is still running, dispensed or not, and treatments taken outside them) and the lines of this prescription. Matching uses code, INN or label — it is not a clinical decision.',
+    'Indicative comparison between current treatments (prescriptions whose course is still running, dispensed or not, and treatments taken outside them) and the lines of this prescription. Matching uses the listed medicine, the INN or the written name — it is not a clinical decision.',
   reconContinued: 'Continued (same posology)',
   reconChanged: 'Changed (different posology)',
   reconNew: 'New',
@@ -3973,7 +3982,7 @@ export const prescription: Strings['prescription'] = {
   newRx: 'New prescription',
   activeTitle: 'Active prescriptions',
   activeEmpty: 'No active prescriptions.',
-  colSeal: 'Seal',
+  colSeal: 'Signature',
   searchPatient: 'Search for a patient…',
   templateUse: 'Start from a template',
   templateChoose: 'Choose a template…',
@@ -3999,8 +4008,8 @@ export const prescription: Strings['prescription'] = {
   reviseHint:
     'Replaces the prescription of {date}. Read every medicine and its dosage again: the original stays on the chart; only the new revision is to be dispensed.',
   searchMed: 'Search for a medication (INN)…',
-  catalogNote: 'Facility medication catalogue.',
-  addFreeLine: 'Free-text line',
+  catalogNote: 'The facility’s medicine list.',
+  addFreeLine: 'Medicine not on the list',
   medication: 'Medication',
   medicationPlaceholder: 'Medication name',
   dosage: 'Dosage',
@@ -4032,17 +4041,17 @@ export const prescription: Strings['prescription'] = {
     'This prescription was changed after it was signed: it cannot be revised. Write a new prescription.',
   issueFailed: 'The prescription could not be saved. Your lines are kept: try again.',
   safetyBlockedAtIssue:
-    'The safety check found a block when issuing: review the alerts and enter a reason to override.',
+    'An alert blocks issuing the prescription: review the alerts and enter a reason to override.',
   safetyFreeTextAllergy:
-    'Allergy noted as free text: “{allergy}”. The prescription is not checked against it. Record it in the chart’s allergy list to have it checked.',
+    'Allergy noted as free text: “{allergy}”. The app does not compare the prescription with this allergy. Record it in the chart’s allergy list so that the alerts take it into account.',
   safetyReadAllergiesFailed:
-    'This patient’s allergies could not be read: the prescription cannot be checked against them.',
+    'This patient’s allergies could not be read: no allergy alert is possible for this prescription.',
   safetyReadWeightFailed:
-    'This patient’s last weight could not be read: per-kilogram doses cannot be checked.',
+    'This patient’s last weight could not be read: no alert on per-kilogram doses is possible.',
   safetyReadPregnancyFailed:
-    'The ongoing pregnancy could not be read: pregnancy contraindications cannot be checked.',
+    'The ongoing pregnancy could not be read: no pregnancy contraindication alert is possible.',
   safetyReadActiveTreatmentsFailed:
-    'Current treatments could not be read: duplicates and interactions with them cannot be checked.',
+    'Current treatments could not be read: no duplicate or interaction alert with them is possible.',
   allergiesUnread: 'This patient’s allergies could not be read: they are not shown above.',
   safetyReadRetry: 'Read the record again',
   asNeeded: 'As needed',
@@ -4050,7 +4059,7 @@ export const prescription: Strings['prescription'] = {
   asNeededReasonPlaceholder: 'E.g. if fever',
   dose: {
     label: 'Dose in numbers',
-    hint: 'Optional. The dose check reads it before the quantity to dispense. If the posology is empty, it is written from it.',
+    hint: 'Optional. When alerts are on, dose alerts rely on it rather than on the quantity to dispense. If the posology is empty, it is filled in from this dose.',
     amount: 'Dose per take',
     unit: 'Dose unit',
     timesPerDay: 'Takes per day',
@@ -4075,9 +4084,9 @@ export const prescription: Strings['prescription'] = {
   cancelled: 'Prescription cancelled.',
   cancelFailed: 'The prescription could not be cancelled. Try again.',
   /** Seal matches the prescribed lines. */
-  sealIntact: 'Seal verified',
+  sealIntact: 'Unchanged since signing',
   /** Seal missing or no longer matches the prescribed lines. */
-  sealBroken: 'Prescription seal broken',
+  sealBroken: 'Changed after signing',
   statusActive: 'Active',
   statusCompleted: 'Dispensed',
   /** Its course is over: the last day prescribed has passed. */
@@ -4175,7 +4184,7 @@ export const billing: Strings['billing'] = {
   changePatient: 'Change',
   lines: 'Procedures and services',
   addFromCatalog: 'Add from the tariff grid',
-  addFreeLine: 'Custom line',
+  addFreeLine: 'Item not in the price list',
   catalogEmpty: 'Tariff grid is empty.',
   seedCatalog: 'Load the starter tariff grid',
   lineLabel: 'Label',
@@ -4195,7 +4204,7 @@ export const billing: Strings['billing'] = {
     'Estimate based on the declared rate — not contractual. The cash desk records what is actually collected.',
   estCovered: 'Estimated coverage',
   estPatientShare: 'Estimated patient share',
-  estRateUnknown: 'Rate not recorded — patient share defaults to the full amount.',
+  estRateUnknown: 'Rate not recorded: the estimate puts the full amount on the patient.',
   estCeilingApplied: 'Coverage ceiling reached.',
   estDirectBilling: 'Direct billing: the insurer pays the facility directly.',
   noCoverage: 'Self-pay (no coverage recorded).',
@@ -4678,9 +4687,9 @@ export const privacy: Strings['privacy'] = {
 export const staffPrivacy: Strings['staffPrivacy'] = {
   title: 'Data protection — clinician workstation',
   body: 'This workstation keeps an access journal (who viewed or changed which record) and aggregated technical counters for stability — with no patient name and no clinical content. Use only your own session.',
-  counselNote: 'Technical notice for the facility’s counsel to validate before real patients.',
+  counselNote: 'Text for the facility’s legal counsel to review before real patients are seen.',
   settingsTitle: 'Data protection',
-  settingsHint: 'What this workstation journals, and the platform’s public legal pages.',
+  settingsHint: 'What this workstation writes to its journal, and the service’s public legal pages.',
 }
 
 export const ecosystem: Strings['ecosystem'] = {
@@ -4778,7 +4787,7 @@ export const ecosystem: Strings['ecosystem'] = {
     'You can sign in with this organisation’s username and password. Your single account is still {login}.',
   entryErrors: {
     local_password_mismatch:
-      'This workstation was sealed with the organisation’s password, which differs from your account password. Sign in with the organisation’s password.',
+      'On this workstation, records are protected by the organisation’s password, which differs from your account password. Sign in with the organisation’s password.',
     local_bootstrap_failed: 'The workstation could not prepare this organisation’s record.',
     site_mismatch: 'This workstation is already attached to another organisation.',
     'ecosystem.membership_required': 'This organisation has not added you, or no longer does.',
@@ -4801,7 +4810,7 @@ export const ecosystem: Strings['ecosystem'] = {
   },
   requestsTitle: 'Sharing-across-organisations requests',
   requestsHint:
-    'A doctor is asking you to open what was done elsewhere (the “Sharing across organisations” journey). Choose what you open; their colleagues will not see it.',
+    'A doctor is asking you to show them what was done in other organisations. Choose what you open for them; their colleagues will not see it.',
   requestLine: '{name} ({site}) sent you this request on {date}.',
   requestReason: 'Reason: {reason}',
   requestChoose: 'Organisations to open for this doctor',
@@ -4810,8 +4819,7 @@ export const ecosystem: Strings['ecosystem'] = {
   requestDecline: 'Decline',
   requestGone: 'This request has already been answered.',
   sharedAsk: 'Ask for sharing across organisations',
-  sharedAskHint:
-    'The patient receives the request on My account (the “Sharing across organisations” journey) and chooses what to open for you.',
+  sharedAskHint: 'The patient receives the request in “My account” and chooses what to open for you.',
   sharedAskReasonCount: '{n} / {max} characters',
   sharedAskReason: 'Reason (optional)',
   sharedAskReasonPlaceholder: 'E.g. second opinion, transfer…',
@@ -4823,7 +4831,7 @@ export const ecosystem: Strings['ecosystem'] = {
   emptyRecord: 'No record is linked to this account yet.',
   grantsTitle: 'Sharing across organisations',
   grantsHint:
-    'Named journey: by default a doctor only sees what was done where they work. Here you open another organisation for that doctor, the allergies noted there included; their colleagues do not see it. They can also ask you, and you answer in the section below.',
+    'By default a doctor only sees what was done where they work. Here you open another organisation for that doctor, the allergies noted there included; their colleagues do not see it. They can also ask you: you answer in the section below.',
   clinicianLogin: 'Doctor’s username',
   sourceSite: 'Organisation to open',
   grant: 'Allow this doctor',

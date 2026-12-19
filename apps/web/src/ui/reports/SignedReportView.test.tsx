@@ -58,7 +58,7 @@ describe('SignedReportView - the badge tells the truth', () => {
     // EXACT text: the « Signé le … par … » line also appears in the view, and a loose `/Signé/`
     // would match it even if the badge had gone.
     await waitFor(() => expect(screen.getByText('Signé')).toBeInTheDocument())
-    expect(screen.queryByText(/Intégrité rompue/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Modifié après la signature/)).not.toBeInTheDocument()
   })
 
   it('WARNS when the content changed after signing', async () => {
@@ -67,7 +67,7 @@ describe('SignedReportView - the badge tells the truth', () => {
     const tampered = { ...intact, narrative: 'Texte remplacé après signature.' } as ClinicalReport
 
     view(tampered)
-    await waitFor(() => expect(screen.getByText(/Intégrité rompue/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Modifié après la signature/)).toBeInTheDocument())
     // And above all: the green shield does not coexist with the alert.
     expect(screen.queryByText('Signé')).not.toBeInTheDocument()
   })
@@ -75,6 +75,6 @@ describe('SignedReportView - the badge tells the truth', () => {
   it('FAIL-CLOSED: an unsigned report attests to nothing', async () => {
     const unsigned = { ...BASE, signature: undefined } as unknown as ClinicalReport
     view(unsigned)
-    await waitFor(() => expect(screen.getByText(/Intégrité rompue/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Modifié après la signature/)).toBeInTheDocument())
   })
 })

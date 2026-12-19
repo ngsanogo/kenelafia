@@ -82,7 +82,7 @@ test('the desk checks a patient in; the physician bills, prescribes and finishes
   })
 
   // Coded diagnosis required to finish. React Aria opens the list on ArrowDown; typing alone does not.
-  const diagnosis = page.getByRole('combobox', { name: /Diagnostic codé/ })
+  const diagnosis = page.getByRole('combobox', { name: /^Diagnostic\b/ })
   await diagnosis.click()
   await diagnosis.fill('Paludisme')
   await diagnosis.press('ArrowDown')

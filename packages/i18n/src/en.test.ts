@@ -138,7 +138,6 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'billing.selectPatient', // Patient
   'billing.total', // Total
   'home.metaSite', // Site
-  'platform.created.adminUsername', // Admin
   'activity.belowFloor', // < {floor} (a comparison, identical in both languages)
   'imaging.conclusion', // Conclusion (identical word in both languages)
   'prescription.dose.times', // × — a multiplication sign
@@ -154,6 +153,8 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'delivery.apgar10',
   'delivery.apgarSummary',
   'delivery.complications', // Complications — same clinical noun in both languages
+  'cohort.allergens', // Allergies — same clinical noun in both languages
+  'prescription.colSeal', // Signature — same noun in both languages
 
   // Geographic terms identical in both languages (dwelling geolocation).
   'patient.dwellingLatitude', // Latitude
@@ -170,7 +171,6 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'prescription.routes.iv', // IV
   'prescription.routes.im', // IM
   'prescription.routes.sc', // SC
-  'home.cpnFanc4', // FANC-4 (Focused Antenatal Care) — WHO acronym, identical in French
 
   // Brands and product terms.
   'billing.methodMobileMoney', // Mobile money

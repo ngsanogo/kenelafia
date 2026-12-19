@@ -32,7 +32,7 @@ export const CONSENT_PURPOSES: readonly ConsentPurposeDef[] = [
   {
     id: 'research',
     label: 'Recherche',
-    description: 'Réutilisation pseudonymisée pour la recherche clinique (RWD/RWE).',
+    description: 'Réutilisation pseudonymisée pour la recherche clinique.',
     secondaryUse: true,
   },
   {
