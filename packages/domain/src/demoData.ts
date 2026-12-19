@@ -31,7 +31,7 @@ import type {
  * Marker written in admin notes of each seeded record — stable idempotency / purge key, not a
  * clinician-facing watermark. The demo is the product: charts must read like ordinary usage.
  */
-export const DEMO_SEED_VERSION = 18
+export const DEMO_SEED_VERSION = 19
 /** Quiet admin-notes stamp: identifies synthetic rows without a clinician-facing « DÉMO » banner. */
 export const DEMO_MARKER = `seed:${DEMO_SEED_VERSION} — synthetic`
 
@@ -221,8 +221,8 @@ export const DEMO_PATIENTS: readonly DemoPatientSeed[] = [
     birthDate: '1987-02-19',
     birthDatePrecision: 'day',
     birthDateEstimated: false,
-    village: 'Demo Quartier V',
-    commune: 'Demo',
+    village: 'Badalabougou',
+    commune: 'Bamako',
     phone: '+223 00 33 22 11',
     occupation: 'Couturière',
     maritalStatus: 'married',
@@ -302,7 +302,7 @@ export const DEMO_PATIENTS: readonly DemoPatientSeed[] = [
     family: 'Diop',
     given: ['Moussa'],
     gender: 'male',
-    birthDate: '1926-03-15',
+    birthDate: '1944-03-15',
     birthDatePrecision: 'day',
     birthDateEstimated: false,
     village: 'Quartier du Fleuve',
@@ -497,7 +497,7 @@ const BULK_PLACES: readonly (readonly [string, string])[] = [
   ['Kalabancoro', 'Kati'],
   ['Ségou centre', 'Ségou'],
   ['Sikasso Wayerma', 'Sikasso'],
-  ['Demo Quartier V', 'Demo'],
+  ['Hamdallaye', 'Bamako'],
   ['Niono', 'Ségou'],
   ['Bougouni', 'Sikasso'],
   ['Kolokani', 'Koulikoro'],

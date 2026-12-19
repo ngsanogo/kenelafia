@@ -18,6 +18,17 @@ describe('demo patients', () => {
     for (let i = 0; i < 500; i++) expect(bulkPatientSeed(i).phone).toMatch(NOBODY_HOLDS)
   })
 
+  it('live in places a patient of the practice could name, at ages its patients reach', () => {
+    const bulk = Array.from({ length: 500 }, (_, i) => bulkPatientSeed(i))
+    for (const p of [...DEMO_PATIENTS, ...bulk]) {
+      expect(`${p.village ?? ''} ${p.commune ?? ''}`, `${p.family} ${p.given.join(' ')}`).not.toMatch(
+        /\bdemo\b/i,
+      )
+      // A centenarian among thirty records stops a physician's reading; the oldest is in his eighties.
+      expect(Number(p.birthDate.slice(0, 4)), `${p.family} ${p.given.join(' ')}`).toBeGreaterThan(1930)
+    }
+  })
+
   it('reads the seed version from the admin-notes marker', () => {
     expect(demoSeedVersionFromNotes(DEMO_MARKER)).toBe(DEMO_SEED_VERSION)
     expect(demoSeedVersionFromNotes('seed:11 — synthetic')).toBe(11)
