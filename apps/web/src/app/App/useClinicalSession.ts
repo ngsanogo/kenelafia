@@ -65,8 +65,6 @@ export type ClinicalSessionState = {
   setDirty: Dispatch<SetStateAction<boolean>>
   dbNotice: DbLifecycleEvent | null
   locked: boolean
-  unlockServerSessionPending: boolean
-  setUnlockServerSessionPending: Dispatch<SetStateAction<boolean>>
   resuming: boolean
   setResuming: Dispatch<SetStateAction<boolean>>
   resumed: number
@@ -104,8 +102,6 @@ export function useClinicalSession({
   const [dbNotice, setDbNotice] = useState<DbLifecycleEvent | null>(null)
   const [locked, setLocked] = useState(false)
   const lockedTokens = useRef<SyncTokenSnapshot | null>(null)
-  /** Set when unlock re-derived the DEK but the server refused a fresh person session. */
-  const [unlockServerSessionPending, setUnlockServerSessionPending] = useState(false)
   // Between the local unlock and the server's answer to the re-proof: the screen is open, sync and
   // the calls to the server wait, so none goes out with the session the lock held.
   const [resuming, setResuming] = useState(false)
@@ -128,7 +124,6 @@ export function useClinicalSession({
     // no credential that reaches the server's cleartext endpoints. Restored on unlock.
     const siteId = session?.ctx.siteId
     if (siteId) lockedTokens.current = detachSyncTokens(siteId)
-    setUnlockServerSessionPending(false)
     setSession((s) => (s ? { ...s, dek: undefined, pseudonymKey: undefined } : s))
     runtime?.readGuard.set(SIGN_IN_SCOPE)
     setLocked(true)
@@ -357,7 +352,6 @@ export function useClinicalSession({
     } finally {
       clearTabSession()
       lockedTokens.current = null
-      setUnlockServerSessionPending(false)
       setResuming(false)
       setLocked(false)
       setSession(null)
@@ -393,8 +387,6 @@ export function useClinicalSession({
     setDirty,
     dbNotice,
     locked,
-    unlockServerSessionPending,
-    setUnlockServerSessionPending,
     resuming,
     resumed,
     setResuming,

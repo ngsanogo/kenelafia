@@ -26,6 +26,9 @@ import { fmt, S } from '@/i18n'
 // timeout does not cover hooks.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
+/** What a test says of sync, over the quiet default (not enrolled, nothing to say). */
+const syncState = vi.hoisted(() => ({ over: {} as Record<string, unknown> }))
+
 vi.mock('@/sync/useSyncEngine', () => ({
   useSyncEngine: () => ({
     snapshot: {
@@ -38,6 +41,7 @@ vi.mock('@/sync/useSyncEngine', () => ({
       lastSuccessAt: null,
       lastError: null,
       lastAttachmentErrors: 0,
+      ...syncState.over,
     },
     refreshStatus: async () => {},
     triggerSync: () => Promise.resolve(null),
@@ -83,6 +87,7 @@ async function setup(role: 'ItAdmin' | 'Physician' = 'ItAdmin') {
 
 afterEach(async () => {
   cleanup()
+  syncState.over = {}
   // The shell writes the screen into the address; the next test opens on a clean one.
   window.history.replaceState(null, '', '/')
   for (const rt of openDbs) rt.db.close()
@@ -114,6 +119,50 @@ describe('Workspace — modular shell (step 1.1)', () => {
     expect(screen.getByRole('button', { name: /Paramètres/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Statistiques/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Recherche/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the state of sync in the bar: offline, a partial send, documents to transfer raise no note', async () => {
+    const { rt, site, session } = await setup('Physician')
+    syncState.over = { enrolled: true, live: true, lastError: 'sync_partial', lastAttachmentErrors: 6 }
+    const { unmount } = render(
+      <Workspace rt={rt} site={site} session={session} storage={null} onLogout={() => {}} />,
+    )
+    expect(await findHome()).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain(S.syncStatus.attachmentErrors(6))
+    expect(document.body.textContent).not.toContain(S.syncStatus.partialFailureDetail)
+    // The bar says it, in so many words, to whoever looks.
+    expect(
+      screen.getByRole('status', { name: new RegExp(S.syncStatus.partialFailure) }),
+    ).toHaveAccessibleName(expect.stringContaining(S.syncStatus.attachmentErrors(6)))
+    unmount()
+
+    syncState.over = { enrolled: true, browserOnline: false }
+    render(<Workspace rt={rt} site={site} session={session} storage={null} onLogout={() => {}} />)
+    expect(await findHome()).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('Aucune connexion réseau')
+    expect(
+      screen.getByRole('status', { name: new RegExp(S.syncStatus.offlineWorking) }),
+    ).toBeInTheDocument()
+  })
+
+  it('still asks for the password under the bar when the person session lapsed', async () => {
+    const { rt, site, session } = await setup('Physician')
+    syncState.over = { enrolled: true, live: true, lastError: 'auth.person_session_required' }
+    const onReauthenticate = vi.fn()
+    render(
+      <Workspace
+        rt={rt}
+        site={site}
+        session={session}
+        storage={null}
+        onLogout={() => {}}
+        onReauthenticate={onReauthenticate}
+      />,
+    )
+    expect(await findHome()).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(S.syncStatus.personSessionExpired)
+    fireEvent.click(screen.getByRole('button', { name: S.syncStatus.reauthenticate }))
+    expect(onReauthenticate).toHaveBeenCalledOnce()
   })
 
   it('asks to install the app in a line above the screen, never over it, and remembers “Later”', async () => {

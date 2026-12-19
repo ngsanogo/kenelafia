@@ -67,14 +67,14 @@ export async function syncNow(
   const attachmentsPost = await syncAttachmentBlobs(db, repos, siteId, deviceId, {
     ...opts,
     keyProvider,
-    countParked: false,
   })
   const attachments: AttachmentSyncReport = {
     uploadsAttempted: attachmentsPre.uploadsAttempted + attachmentsPost.uploadsAttempted,
     uploadsCompleted: attachmentsPre.uploadsCompleted + attachmentsPost.uploadsCompleted,
     downloadsAttempted: attachmentsPre.downloadsAttempted + attachmentsPost.downloadsAttempted,
     downloadsCompleted: attachmentsPre.downloadsCompleted + attachmentsPost.downloadsCompleted,
-    errors: attachmentsPre.errors + attachmentsPost.errors,
+    // A document both passes failed to move is one document, not two.
+    errors: new Set([...attachmentsPre.failed, ...attachmentsPost.failed]).size,
   }
 
   let auditPushed = 0

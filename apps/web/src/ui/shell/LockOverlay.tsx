@@ -94,8 +94,8 @@ export function LockOverlay({
       // The password was just verified locally: prove the person to the server too, which restarts
       // the person session and its ceiling. The UI unlock stays instant; sync and the
       // other calls to the server resume only once it has answered, so none goes out with the
-      // session the lock held, which may have lapsed. A failed re-proof is surfaced in the workspace
-      // so sync is not silently broken behind a green screen.
+      // session the lock held, which may have lapsed. A failed re-proof shows at the next sync: if
+      // the session it needed is refused, the note under the bar asks for the password.
       const restored = user.username
         ? await reprovePersonSession(session.ctx.siteId, {
             username: user.username,

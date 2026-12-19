@@ -91,8 +91,6 @@ function ClinicalApp({ ecosystemClient }: { ecosystemClient: EcosystemClient }) 
     workspaceActivity: clinicalSession.workspaceActivity,
     locked: clinicalSession.locked,
     resuming: clinicalSession.resuming,
-    unlockServerSessionPending: clinicalSession.unlockServerSessionPending,
-    setUnlockServerSessionPending: clinicalSession.setUnlockServerSessionPending,
     setWorkspaces: boot.setWorkspaces,
     setSite: boot.setSite,
     setEntry,
@@ -161,15 +159,13 @@ function ClinicalApp({ ecosystemClient }: { ecosystemClient: EcosystemClient }) 
                 persistTabSession(boot.selected.dbName, activeSession.ctx.siteId, activeSession.user.id)
               }
               clinicalSession.reattachLockedTokens()
-              clinicalSession.setUnlockServerSessionPending(false)
               clinicalSession.setResuming(true)
               clinicalSession.setSession(auth.session)
               clinicalSession.setLocked(false)
             }}
-            onResumed={(restored) => {
+            onResumed={() => {
               clinicalSession.setResuming(false)
               clinicalSession.setResumed((n) => n + 1)
-              if (!restored) clinicalSession.setUnlockServerSessionPending(true)
             }}
             onSwitchUser={() => {
               clinicalSession.setLocked(false)

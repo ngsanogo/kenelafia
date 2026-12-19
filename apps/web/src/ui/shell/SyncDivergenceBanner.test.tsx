@@ -114,7 +114,7 @@ describe('SyncDivergenceBanner', () => {
 
   it('and the error banner, which does offer Retry, is what it replaces', () => {
     // Same snapshot, both banners rendered as Workspace renders them: only one may speak.
-    const diverged = snap({ divergence: 'rollback', lastError: 'sync_timeout' })
+    const diverged = snap({ divergence: 'rollback', lastError: 'auth.person_session_required' })
     render(
       <>
         <SyncDivergenceBanner sync={diverged} />

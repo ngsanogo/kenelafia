@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { lastSyncSentence, pendingShown, shortSyncLabel, resolveSyncLabel } from './SyncStatusBadge'
+import {
+  lastSyncSentence,
+  pendingShown,
+  shortSyncLabel,
+  resolveSyncLabel,
+  syncChipAriaLabel,
+  syncWordClass,
+} from './SyncStatusBadge'
 import { S } from '@/i18n'
 import type { SyncEngineSnapshot } from '@/sync/engine'
 
@@ -81,6 +88,29 @@ describe('SyncStatusBadge helpers', () => {
     expect(shortSyncLabel(snap({ lastError: 'x', lastAttachmentErrors: 3 }), 'full')).toBe(
       S.syncStatus.partialFailureShort,
     )
+  })
+
+  it('reads as sentences: one period between them, never two', () => {
+    const sync = snap({
+      lastError: 'sync_partial',
+      lastAttachmentErrors: 3,
+      lastSuccessAt: new Date(2026, 9, 5, 21, 42).toISOString(),
+    })
+    const { label } = resolveSyncLabel(sync)
+    const sentence = syncChipAriaLabel(sync, label, shortSyncLabel(sync, label))
+    expect(sentence).toContain(S.syncStatus.partialFailureDetail)
+    expect(sentence).toContain(S.syncStatus.attachmentErrors(3))
+    expect(sentence).not.toContain('..')
+    expect(sentence).toMatch(/5 oct.* à 21:42/)
+  })
+
+  it('keeps the word on a laptop when something is wrong, and folds it only while all is well', () => {
+    const offline = resolveSyncLabel(snap({ browserOnline: false }))
+    expect(syncWordClass(offline.tone)).not.toContain('lg:hidden')
+    const documents = resolveSyncLabel(snap({ lastAttachmentErrors: 6 }))
+    expect(syncWordClass(documents.tone)).not.toContain('lg:hidden')
+    const synced = resolveSyncLabel(snap())
+    expect(syncWordClass(synced.tone)).toContain('lg:hidden')
   })
 
   it('names the last successful sync by day and 24-hour time, and nothing before the first (OFF-04)', () => {

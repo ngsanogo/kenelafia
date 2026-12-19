@@ -26,6 +26,21 @@ import { syncNow } from './syncNow'
 
 const db = {} as KenelafiaDB
 
+/** Push and pull that move nothing: the test is about what runs around them. */
+function quietPushAndPull(): void {
+  vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
+  vi.mocked(pullAll).mockResolvedValue({
+    types: [],
+    fetched: 0,
+    applied: 0,
+    skipped: 0,
+    held: 0,
+    incompatible: 0,
+    usernameRenames: [],
+    purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
+  })
+}
+
 beforeEach(() => {
   vi.mocked(pushAll).mockReset()
   vi.mocked(pullAll).mockReset()
@@ -41,6 +56,7 @@ beforeEach(() => {
     downloadsAttempted: 0,
     downloadsCompleted: 0,
     errors: 0,
+    failed: [],
   })
   vi.mocked(markAttachmentsPendingDownload).mockResolvedValue(0)
   vi.mocked(assertServerIdentity).mockReset()
@@ -83,6 +99,7 @@ describe('syncNow', () => {
         downloadsAttempted: 0,
         downloadsCompleted: 0,
         errors: 0,
+        failed: [],
       })
     })
     vi.mocked(markAttachmentsPendingDownload).mockImplementation(() => {
@@ -97,79 +114,40 @@ describe('syncNow', () => {
     expect(report.changelogPurged).toBe(3)
   })
 
-  it('skips the acked-changelog purge when purgeChangelog is false (once-per-session, #346)', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
+  it('counts a document once when both passes of the cycle failed to move it', async () => {
+    quietPushAndPull()
+    const pass = (failed: string[]) => ({
+      uploadsAttempted: 0,
+      uploadsCompleted: 0,
+      downloadsAttempted: failed.length,
+      downloadsCompleted: 0,
+      errors: failed.length,
+      failed,
     })
+    vi.mocked(syncAttachmentBlobs)
+      .mockResolvedValueOnce(pass(['doc-a', 'doc-b', 'doc-c']))
+      .mockResolvedValueOnce(pass(['doc-a', 'doc-b', 'doc-c', 'doc-d']))
+
+    const report = await syncNow(db, 'site', 'device')
+    expect(report.attachments.errors).toBe(4)
+  })
+
+  it('skips the acked-changelog purge when purgeChangelog is false (once-per-session, #346)', async () => {
+    quietPushAndPull()
     const report = await syncNow(db, 'site', 'device', { purgeChangelog: false })
     expect(purgeAckedChangeLog).not.toHaveBeenCalled()
     expect(report.changelogPurged).toBe(0)
   })
 
   it('runs the purge by default (a standalone call still tidies up)', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     const report = await syncNow(db, 'site', 'device')
     expect(purgeAckedChangeLog).toHaveBeenCalledTimes(1)
     expect(report.changelogPurged).toBe(5)
   })
 
-  it('counts a parked attachment once, though blob sync runs twice in a cycle', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
-    // One row parked at `error`: each pass counts it unless told it was counted already.
-    vi.mocked(syncAttachmentBlobs).mockImplementation((_db, _repos, _site, _device, opts) =>
-      Promise.resolve({
-        uploadsAttempted: 0,
-        uploadsCompleted: 0,
-        downloadsAttempted: 0,
-        downloadsCompleted: 0,
-        errors: opts?.countParked === false ? 0 : 1,
-      }),
-    )
-    const report = await syncNow(db, 'site', 'device')
-    expect(syncAttachmentBlobs).toHaveBeenCalledTimes(2)
-    expect(report.attachments.errors).toBe(1)
-  })
-
   it('sets auditFailed when the audit push throws, without failing the whole cycle', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     vi.mocked(pushAccessAudit).mockRejectedValue(new Error('audit_push_malformed'))
     const report = await syncNow(db, 'site', 'device')
     expect(report.auditFailed).toBe(true)

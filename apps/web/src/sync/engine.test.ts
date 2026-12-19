@@ -520,6 +520,7 @@ describe('SyncEngine — sync-applied refresh signal (#307)', () => {
     pushErrors?: number
     uploaded?: number
     downloaded?: number
+    documentErrors?: number
   }): SyncReport {
     return {
       push: { pushed: 0, acked: 0, errors: over.pushErrors ?? 0, review: 0, skipped: 0 },
@@ -542,7 +543,7 @@ describe('SyncEngine — sync-applied refresh signal (#307)', () => {
         uploadsCompleted: over.uploaded ?? 0,
         downloadsAttempted: over.downloaded ?? 0,
         downloadsCompleted: over.downloaded ?? 0,
-        errors: 0,
+        errors: over.documentErrors ?? 0,
       },
     }
   }
@@ -619,6 +620,13 @@ describe('SyncEngine — sync-applied refresh signal (#307)', () => {
     const r = await runCycle(reportWith({ applied: 0, deleted: 0 }))
     expect([r.completed, r.partial]).toEqual([1, 0])
     expect(r.lastError).toBeNull()
+  })
+
+  it('keeps documents still to transfer as their own state, not an incomplete sync of the record', async () => {
+    const r = await runCycle(reportWith({ applied: 1, documentErrors: 3 }))
+    expect(r.lastError).toBeNull()
+    // Still not a clean cycle: the documents did not all move.
+    expect([r.completed, r.partial]).toEqual([0, 1])
   })
 
   it('counts a soft-failed cycle as sync.partial (and never sync.completed)', async () => {

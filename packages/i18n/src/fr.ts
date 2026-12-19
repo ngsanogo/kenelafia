@@ -605,8 +605,6 @@ export const fr = {
     unlock: 'Déverrouiller',
     wrongPassword: 'Mot de passe incorrect. {left} essai(s) avant déconnexion.',
     inactivityWarning: 'Inactivité détectée — verrouillage de la session dans {sec} s.',
-    serverSessionPending:
-      'Poste déverrouillé, mais le serveur n’a pas renouvelé la session : la synchronisation peut rester bloquée. Réessayez une fois en ligne, ou confirmez à nouveau votre mot de passe via l’alerte de sync.',
   },
   patient: {
     listTitle: 'Dossiers patients',
@@ -2267,19 +2265,20 @@ export const fr = {
     storageWarnShort: 'Stockage',
     storageWarnTitle:
       'Installez l’application : sans installation, le navigateur peut purger les données de ce poste.',
-    errorBanner:
-      'La synchronisation a échoué. Vos modifications locales sont conservées ; réessayez dès que le réseau le permet.',
-    timeoutError: 'La synchronisation a expiré (réseau trop lent). Réessayez dans un instant.',
+    failureDetail:
+      'La dernière synchronisation n’a pas abouti. Vos saisies restent sur ce poste ; elle reprend toute seule.',
+    timeoutError:
+      'Le réseau est trop lent pour synchroniser. Vos saisies restent sur ce poste ; la synchronisation reprend toute seule.',
     partialFailure: 'Synchronisation incomplète',
     partialFailureShort: 'Incomplet',
     attachmentsDegraded: 'Dossier synchronisé · documents en attente',
     attachmentsDegradedShort: 'Docs en attente',
     partialFailureDetail:
-      'La synchronisation n’a pas tout transmis (modifications, documents ou journal d’accès). Vos données locales sont conservées ; réessayez.',
+      'Une partie n’a pas encore été envoyée au serveur. Vos saisies restent sur ce poste ; l’envoi reprend tout seul.',
     attachmentErrors: (n: number) =>
       n === 1
-        ? '1 document n’a pas pu être synchronisé (image ou PDF). Réessayez ; le dossier texte reste à jour.'
-        : `${n} documents n’ont pas pu être synchronisés (images ou PDF). Réessayez ; le dossier texte reste à jour.`,
+        ? '1 document (image ou PDF) n’est pas encore transféré. Le reste du dossier est à jour.'
+        : `${n} documents (images ou PDF) ne sont pas encore transférés. Le reste du dossier est à jour.`,
     retry: 'Réessayer',
     // The person session lapsed (long outage, or the 8-hour ceiling). The button locks the
     // screen so the unlock prompt re-proves the password and resumes sync.
@@ -2303,10 +2302,6 @@ export const fr = {
       'L’horloge de ce poste a {n} min d’avance sur le serveur. Corrigez la date et l’heure de l’appareil : les consultations sont datées avec elle.',
     clockBehind:
       'L’horloge de ce poste a {n} min de retard sur le serveur. Corrigez la date et l’heure de l’appareil : les consultations sont datées avec elle.',
-    offlineBannerTitle: 'Hors-ligne',
-    offlineBannerBody:
-      'Aucune connexion réseau. Vous pouvez continuer à travailler : vos saisies sont enregistrées sur ce poste et synchronisées automatiquement au retour du réseau.',
-    offlineBannerDismiss: 'Masquer',
     reviewQueue: 'Modifications à valider',
     reviewQueueShort: 'À valider',
     reviewBannerTitle: (n: number) =>

@@ -8,6 +8,9 @@ import { userFacingSyncError } from '../common/syncErrorMessage'
 type SyncTone = 'primary' | 'warn' | 'error' | 'default'
 
 /** The tone only repeats what the icon and the word say (status is never colour alone). */
+/** Where the bar is crowded a word that only says all is well gives way to the module links. */
+const WORD_FOLDS = 'hidden sm:inline lg:hidden 2xl:inline'
+
 const TONE_TEXT: Record<SyncTone, string> = {
   primary: 'text-muted',
   default: 'text-muted',
@@ -17,11 +20,15 @@ const TONE_TEXT: Record<SyncTone, string> = {
 
 /**
  * Connectivity + sync status in the top bar: an icon and a short word, written in the
- * second ink while all is well and in the status tone when it is not. The word folds away where
- * the bar is crowded (a phone, and beside the module links below 1536 px); a fault that needs an
- * action is also spelled out by a note under the bar. The icon, what waits to be sent and the time
- * of the last success stay at every width — a tablet in portrait is where an outage is lived
- * through. The full sentence is the status's accessible name.
+ * second ink while all is well and in the status tone when it is not. This is where the state of
+ * sync lives: offline, a slow or partial send, documents still to transfer. Only a fault the person
+ * must act on is also spelled out by a note under the bar.
+ *
+ * While all is well the word folds away where the bar is crowded (a phone, and beside the module
+ * links below 1536 px); when it is not, it stays from the tablet up, so a laptop reads "Hors-ligne"
+ * and not a bare icon. The icon, what waits to be sent and the time of the last success stay at
+ * every width — a tablet in portrait is where an outage is lived through. The full sentence is the
+ * status's accessible name and its tooltip.
  */
 export function SyncStatusBadge({
   sync,
@@ -48,7 +55,7 @@ export function SyncStatusBadge({
         ) : (
           <Icon size={16} aria-hidden />
         )}
-        <span className="hidden sm:inline lg:hidden 2xl:inline">{shortLabel}</span>
+        <span className={syncWordClass(tone)}>{shortLabel}</span>
         {pendingShown(sync) ? <span className="tabular-nums">({sync.pendingCount})</span> : null}
         {sync.lastSuccessAt ? (
           <span className="text-muted tabular-nums">{formatTime(sync.lastSuccessAt)}</span>
@@ -61,11 +68,16 @@ export function SyncStatusBadge({
           className="inline-flex items-center gap-1 whitespace-nowrap text-warn"
         >
           <ShieldAlert size={16} aria-hidden />
-          <span className="hidden sm:inline lg:hidden 2xl:inline">{S.syncStatus.storageWarnShort}</span>
+          <span className={WORD_FOLDS}>{S.syncStatus.storageWarnShort}</span>
         </span>
       ) : null}
     </div>
   )
+}
+
+/** The status word folds beside the module links only while it says all is well. */
+export function syncWordClass(tone: SyncTone): string {
+  return tone === 'warn' || tone === 'error' ? 'hidden sm:inline' : WORD_FOLDS
 }
 
 /**
@@ -143,12 +155,25 @@ export function resolveSyncLabel(sync: SyncEngineSnapshot): {
   return { label: S.syncStatus.checking, tone: 'default', Icon: Cloud }
 }
 
-function syncChipAriaLabel(sync: SyncEngineSnapshot, fullLabel: string, shortLabel: string): string {
+/** The status's sentence: its label, then what is wrong, then the last success, one period each. */
+export function syncChipAriaLabel(
+  sync: SyncEngineSnapshot,
+  fullLabel: string,
+  shortLabel: string,
+): string {
   const pending =
     sync.enrolled && sync.pendingCount > 0 && sync.phase !== 'syncing' ? ` (${sync.pendingCount})` : ''
-  const facing = userFacingSyncError(sync.lastError)
-  const error = facing ? `. ${facing}` : ''
-  return `${fullLabel || shortLabel}${pending}${error}${lastSyncSentence(sync)}`
+  const parts = [
+    `${fullLabel || shortLabel}${pending}`,
+    userFacingSyncError(sync.lastError),
+    sync.lastAttachmentErrors > 0 ? S.syncStatus.attachmentErrors(sync.lastAttachmentErrors) : null,
+    lastSyncSentence(sync).replace(/^\. /, ''),
+  ]
+  const [first = '', ...rest] = parts.filter((part): part is string => Boolean(part))
+  return rest.reduce(
+    (sentence, part) => `${sentence}${/[.!?…]$/.test(sentence) ? ' ' : '. '}${part}`,
+    first,
+  )
 }
 
 /** `. Last successful sync on 5 Oct at 21:42`, in the interface language; empty before the first success. */

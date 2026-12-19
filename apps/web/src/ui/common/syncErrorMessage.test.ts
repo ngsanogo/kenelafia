@@ -17,9 +17,9 @@ describe('userFacingSyncError', () => {
     expect(userFacingSyncError('auth.account_inactive')).toBe(S.syncStatus.accountInactive)
   })
 
-  it('maps other tokens to the generic sync banner — never the raw token', () => {
+  it('maps other tokens to the generic sentence — never the raw token', () => {
     const shown = userFacingSyncError('HTTP 503')
-    expect(shown).toBe(S.syncStatus.errorBanner)
+    expect(shown).toBe(S.syncStatus.failureDetail)
     expect(shown).not.toContain('503')
   })
 
