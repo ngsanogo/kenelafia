@@ -142,11 +142,11 @@ export function CashClosingPanel({
           }}
         >
           <p className="text-sm text-muted tabular-nums">
-            {fmt(S.billing.closingMeta, {
-              date: formatRecordedDay(`${draft.businessDate}T12:00:00.000Z`),
-              series: draft.stationSeries,
-              n: String(draft.payments.length),
-            })}
+            {S.billing.closingMeta(
+              formatRecordedDay(`${draft.businessDate}T12:00:00.000Z`),
+              draft.stationSeries,
+              draft.payments.length,
+            )}
           </p>
 
           {alreadyClosed ? <Alert tone="info">{S.billing.closingAlreadyDone}</Alert> : null}

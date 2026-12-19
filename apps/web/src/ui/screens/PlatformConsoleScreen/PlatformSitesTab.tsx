@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { Building2, Plus } from 'lucide-react'
 import type { PlatformPlan, SiteSummary } from '@kenelafia/api-contract'
 import { Button, EmptyState, Field, NativeSelect, Table, TH_CLASS } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { filterSites, type SiteFilter } from '@/ui/platform/siteFilter'
 import { ListSkeleton } from '@/ui/common/ListSkeleton'
 import { todayLocalIso } from '@/core/clock'
@@ -122,7 +122,7 @@ export function PlatformSitesTab({
       ) : (
         <>
           <p role="status" className="text-sm text-muted">
-            {fmt(S.platform.sites.count, { count: String(shown.length), total: String(sites.length) })}
+            {S.platform.sites.count(shown.length, sites.length)}
           </p>
           {shown.length === 0 ? (
             <p className="text-base text-muted">{S.platform.sites.noMatch}</p>

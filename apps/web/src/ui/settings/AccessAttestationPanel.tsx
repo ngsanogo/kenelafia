@@ -240,7 +240,7 @@ export function AccessAttestationPanel({
           <>
             {data.counts.mismatch > 0 ? (
               <Alert tone="error" role="status" icon={<ShieldAlert size={16} aria-hidden />}>
-                {fmt(T.mismatchWarn, { n: data.counts.mismatch })}
+                {T.mismatchWarn(data.counts.mismatch)}
               </Alert>
             ) : (
               <p className="flex items-center gap-2 text-sm text-ink">

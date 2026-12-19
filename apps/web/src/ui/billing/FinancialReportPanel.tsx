@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { ArrowLeft, Download } from 'lucide-react'
 import { Button, TD_CLASS, TR_CLASS } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { todayLocalIso } from '@/core/clock'
@@ -202,10 +202,10 @@ function ReportBody({
         <div className="col-span-2">
           <dt className="text-muted">{S.billing.financialOutstanding}</dt>
           <dd className="font-semibold tabular-nums text-alert">
-            {fmt(S.billing.financialOutstandingSummary, {
-              patients: report.outstandingPatients,
-              total: money(report.outstandingTotalXof),
-            })}
+            {S.billing.financialOutstandingSummary(
+              report.outstandingPatients,
+              money(report.outstandingTotalXof),
+            )}
           </dd>
         </div>
       </dl>

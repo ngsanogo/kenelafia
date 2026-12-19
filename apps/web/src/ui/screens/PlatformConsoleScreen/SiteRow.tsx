@@ -108,9 +108,7 @@ export function SiteRow({
             )}
             <span className="block text-xs text-muted tabular-nums">
               {site.verificationDocumentsReady > 0
-                ? fmt(S.platform.console.documentsReady, {
-                    count: String(site.verificationDocumentsReady),
-                  })
+                ? S.platform.console.documentsReady(site.verificationDocumentsReady)
                 : S.platform.console.documentsNone}
             </span>
           </div>

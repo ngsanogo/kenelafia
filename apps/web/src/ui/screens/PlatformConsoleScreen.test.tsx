@@ -242,7 +242,7 @@ describe('PlatformConsoleScreen', () => {
     })
     expect(screen.getByText('Cabinet Nord')).toBeInTheDocument()
     expect(screen.queryByText('Clinique Sud')).not.toBeInTheDocument()
-    expect(screen.getByText(fmt(S.platform.sites.count, { count: '1', total: '2' }))).toBeInTheDocument()
+    expect(screen.getByText(S.platform.sites.count(1, 2))).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('searchbox', { name: S.platform.sites.search }), {
       target: { value: '' },

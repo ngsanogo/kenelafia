@@ -119,11 +119,14 @@ describe('the screens of a clinician’s day speak a clinician’s language', ()
     expect(offending(en as unknown as Rec, DEVELOPER_EN)).toEqual([])
   })
 
-  it('counting in words, never « (s) »', () => {
+  it('counting in words, never « (s) », on every screen', () => {
     // A field that takes one name or several, and an alert's text that is reread with its rules.
     const notACount = new Set(['patient.given', 'clinical.alerts.signesDanger'])
     for (const bundle of [fr, en] as unknown as Rec[]) {
-      const left = offending(bundle, [/\(s\)/]).filter((line) => !notACount.has(line.split(':')[0]))
+      const left = Object.keys(bundle)
+        .flatMap((ns) => texts(bundle[ns], ns))
+        .filter(([path, text]) => /\((?:s|es)\)/.test(text) && !notACount.has(path))
+        .map(([path]) => path)
       expect(left).toEqual([])
     }
   })

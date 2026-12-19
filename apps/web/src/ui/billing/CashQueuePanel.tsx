@@ -135,9 +135,7 @@ export function CashQueuePanel({
       title={S.billing.cashQueueTitle}
       description={S.billing.cashQueueHint}
       action={
-        <p className="text-sm text-muted tabular-nums">
-          {fmt(S.billing.cashQueuePatients, { n: rows.length })}
-        </p>
+        <p className="text-sm text-muted tabular-nums">{S.billing.cashQueuePatients(rows.length)}</p>
       }
     >
       {error ? (

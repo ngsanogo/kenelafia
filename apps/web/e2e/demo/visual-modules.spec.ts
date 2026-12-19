@@ -16,6 +16,8 @@ visualRegression(
     // Cash-queue count is part of the accessible name (same as a11y-smoke).
     await openWorkspaceNav(page, new RegExp(`^${fr.nav.billing}`))
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    // The queue loads after the heading: snap it loaded, with its count, not its skeleton.
+    await expect(page.getByText(/^\d+ patients?$/)).toBeVisible()
     await snap('billing')
 
     await openWorkspaceNav(page, fr.nav.imaging)

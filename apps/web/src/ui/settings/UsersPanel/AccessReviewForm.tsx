@@ -133,7 +133,7 @@ export function AccessReviewForm({
       </Table>
       {remaining > 0 ? (
         <p className="text-sm text-muted" role="status">
-          {fmt(S.settings.entitlementReviewRemaining, { n: remaining })}
+          {S.settings.entitlementReviewRemaining(remaining)}
         </p>
       ) : null}
       {error ? (

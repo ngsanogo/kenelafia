@@ -261,24 +261,24 @@ export function SubjectRightsPanel({
         const file = downloadCopy(request, result.access)
         if (result.complete) setNotice(fmt(S.security.requestAccessReady, { file }))
         else {
-          setError(fmt(S.security.requestAccessIncomplete, { u: result.access.unreadableRows, file }))
+          setError(S.security.requestAccessIncomplete(result.access.unreadableRows, file))
         }
         return
       }
       if (result.erasure) {
         const e = result.erasure
         if (result.complete) {
-          setNotice(fmt(S.security.erasureDone, { n: e.purgedEntities, a: e.attachmentObjectsPurged }))
+          setNotice(S.security.erasureDone(e.purgedEntities, e.attachmentObjectsPurged))
         } else {
           // A partial erasure must never read as a completed one: the person at the desk is about
           // to tell someone their record is gone.
           setError(
-            fmt(S.security.erasureIncomplete, {
-              n: e.purgedEntities,
-              u: e.unreadableRows,
-              f: e.attachmentObjectsFailed,
-              r: e.attachmentObjectsUnreachable,
-            }),
+            S.security.erasureIncomplete(
+              e.purgedEntities,
+              e.unreadableRows,
+              e.attachmentObjectsFailed,
+              e.attachmentObjectsUnreachable,
+            ),
           )
         }
         return
