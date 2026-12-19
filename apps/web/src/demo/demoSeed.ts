@@ -16,6 +16,7 @@ import {
   DEMO_PATIENTS,
   DEMO_SEED_VERSION,
   bulkPatientSeed,
+  demoSeedVersionFromNotes,
   isSeededDemoPatient,
 } from '@kenelafia/domain/demoData'
 import { seedShowcaseTen } from './demoShowcaseTen'
@@ -137,14 +138,21 @@ async function findCosigner(repos: Repositories, ctx: WriteContext): Promise<Wri
  * A demo browser joining a server facility that another browser already seeded: the
  * pulled cohort is the facility's, so this browser records it as present — reseeding it would
  * soft-delete every demo patient on the server and create them again.
+ *
+ * The version stamped is the one encoded in the pulled rows' {@link DEMO_MARKER}, not the code's
+ * current {@link DEMO_SEED_VERSION}: stamping "current" over an older facility cohort would skip
+ * the reload and leave `pnpm demo` without the new chronic / family layers.
  */
 export async function adoptDemoCohortIfPresent(db: KenelafiaDB, index: PatientIndex): Promise<boolean> {
   const first = DEMO_PATIENTS[0]
-  const present = index
+  const hit = index
     .findDuplicates({ family: first.family, given: first.given, birthDate: first.birthDate })
-    .some((candidate) => candidate.match.level === 'exact')
-  if (!present) return false
-  await db.singletons.put({ key: SINGLETON.demoSeed, version: DEMO_SEED_VERSION, loadedAt: nowIso() })
+    .find((candidate) => candidate.match.level === 'exact')
+  if (!hit) return false
+  // Unreadable notes (decrypt miss) encode as 0, never as the current version: stamping
+  // "current" would skip the reload and leave `pnpm demo` on a stale facility cohort.
+  const version = demoSeedVersionFromNotes(hit.patient.adminNotes)
+  await db.singletons.put({ key: SINGLETON.demoSeed, version, loadedAt: nowIso() })
   return true
 }
 
@@ -580,6 +588,21 @@ export async function seedDemoData(
   const coverage = await seedExhaustiveCoverage(showcaseDeps, extras)
   Object.assign(d, extras)
   d.newborns += coverage.newbornIds.length
+
+  // Synthea-style chronic depth (external treatments, glycaemia trends, problem list) — local
+  // codes only; see `demoChronicEnrichment.ts` for why sample FHIR corpora are not shipped.
+  const { seedChronicEnrichment } = await import('./demoChronicEnrichment')
+  await seedChronicEnrichment(showcaseDeps)
+
+  // Open-EHR demo narratives (GNU Health Zenon-Betz shape, remapped) — no GPL dumps, no
+  // anonymised OpenMRS corpora; see `demoFamilyNarrative.ts`.
+  const { seedFamilyNarrative } = await import('./demoFamilyNarrative')
+  await seedFamilyNarrative(showcaseDeps)
+
+  // Research permits on the chronic cohort so an OMOP export from the demo is not empty.
+  // Eunomia stays off-tree (`pnpm eunomia:fetch`); see `demoOmopResearch.ts`.
+  const { seedOmopResearchConsents } = await import('./demoOmopResearch')
+  await seedOmopResearchConsents(showcaseDeps)
 
   // Demo signed reports — visible immediately in records. SINGLE owner of the surface:
   // the slices below are disjoint, so no consultation ever carries two unrelated signed reports.

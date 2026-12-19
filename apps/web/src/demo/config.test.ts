@@ -92,6 +92,6 @@ describe('demonstration tools — the gate', () => {
     expect(DEMO_CREDENTIALS.role).toBe('ItAdmin')
     expect(DEMO_PERSON_CREDENTIALS.login).toBe('aissata')
     expect(DEMO_PERSON_CREDENTIALS.password).toBe(DEMO_CREDENTIALS.password)
-    expect(DEMO_BOOTSTRAP_VERSION).toBeGreaterThanOrEqual(9)
+    expect(DEMO_BOOTSTRAP_VERSION).toBeGreaterThanOrEqual(11)
   })
 })

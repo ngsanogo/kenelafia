@@ -34,6 +34,7 @@
     "db:status": "docker compose -f docker-compose.dev.yml ps",
     "vocabulary:fetch": "pnpm --filter @kenelafia/sync-api vocabulary:fetch",
     "vocabulary:load": "pnpm --filter @kenelafia/sync-api vocabulary:load",
+    "eunomia:fetch": "pnpm --filter @kenelafia/sync-api eunomia:fetch",
     "demo": "bash scripts/demo.sh up",
     "demo:down": "bash scripts/demo.sh down",
     "demo:clean": "bash scripts/demo.sh clean",

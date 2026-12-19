@@ -4,7 +4,7 @@ import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { S } from '@/i18n'
 
 /** Bump when the multi-facility demo matrix changes (triggers re-seed on next load). */
-export const DEMO_BOOTSTRAP_VERSION = 9
+export const DEMO_BOOTSTRAP_VERSION = 11
 export const DEMO_BOOTSTRAP_VERSION_KEY = 'kenelafia:demo-bootstrap-version'
 
 /** Demo bootstrap is active only when baked into the demo bundle (`VITE_DEMO_BOOTSTRAP=true`). */

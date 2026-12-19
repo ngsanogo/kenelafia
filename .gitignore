@@ -46,4 +46,6 @@ playwright-report/
 # ICD-10-CM/PCS, HCPCS Level II, NDC, CVX, optional Athena CSVs — large, refreshed
 # from CDC/CMS/FDA/Athena, never committed.
 /var/vocabulary/
+# OHDSI Eunomia GiBleed from `pnpm eunomia:fetch` — zip/CSV with Athena concept ids, never committed.
+/var/eunomia/
 

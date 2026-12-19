@@ -12,6 +12,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "vocabulary:fetch": "tsx src/vocabulary/fetchCli.ts",
     "vocabulary:load": "tsx src/vocabulary/loadCli.ts",
+    "eunomia:fetch": "tsx src/eunomia/fetchCli.ts",
     "rekey": "tsx src/crypto/rekeyCli.ts",
     "erasure-ledger:reapply": "tsx src/sites/erasureLedgerReapplyCli.ts",
     "audit:verify": "tsx src/audit/auditVerifyCli.ts",
