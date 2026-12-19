@@ -249,14 +249,42 @@ export async function seedDemoData(
   /** Date only (YYYY-MM-DD) at `delta` days. */
   const date = (delta: number): string => addDays(today, delta)
 
+  // One height per adult. Several layers of the seed measure the same person, each with its own
+  // figure, and a grown woman read at 164 cm in June and 160 cm in August makes the chart look
+  // careless. The first height recorded for an adult stays hers; the BMI follows from it.
+  const adultHeights = new Map<string, number>()
+  const adults = new Map<string, boolean>()
+  const adultFrom = addDays(today, -18 * 365)
+  async function settleHeight(
+    patientId: string,
+    obs: Record<string, ObservationValue>,
+  ): Promise<Record<string, ObservationValue>> {
+    if (typeof obs.taille !== 'number') return obs
+    if (!adults.has(patientId)) {
+      const birthDate = (await repos.patients.get(patientId))?.birthDate
+      adults.set(patientId, birthDate != null && birthDate <= adultFrom)
+    }
+    if (!adults.get(patientId)) return obs
+    const taille = adultHeights.get(patientId) ?? obs.taille
+    adultHeights.set(patientId, taille)
+    if (taille === obs.taille) return obs
+    const settled: Record<string, ObservationValue> = { ...obs, taille }
+    if (typeof obs.imc === 'number' && typeof obs.poids === 'number') {
+      settled.imc = Math.round((obs.poids / (taille / 100) ** 2) * 10) / 10
+    }
+    return settled
+  }
+
   // Visit vitals: {conceptCode: value}. saveObservation derives type/unit from dictionary.
+  // Returns what was written: an adult's height, and the BMI with it, may differ from `obs`.
   async function vitals(
     enc: Encounter,
     when: string,
     obs: Record<string, ObservationValue>,
     pregnancyId?: string,
-  ): Promise<void> {
-    for (const [conceptCode, value] of Object.entries(obs)) {
+  ): Promise<Record<string, ObservationValue>> {
+    const written = await settleHeight(enc.patientId, obs)
+    for (const [conceptCode, value] of Object.entries(written)) {
       await saveObservation(
         db,
         repos,
@@ -272,6 +300,7 @@ export async function seedDemoData(
       )
       d.observations++
     }
+    return written
   }
 
   /** Starts a visit (gestational age frozen if `lmp` provided) and counts. */
@@ -454,8 +483,7 @@ export async function seedDemoData(
         pregnancy: preg,
         finish: true,
       })
-      const obs = cpnVitalsForRank(rank, { ...profile, pathology })
-      await vitals(enc, at(day), obs, preg.id)
+      const obs = await vitals(enc, at(day), cpnVitalsForRank(rank, { ...profile, pathology }), preg.id)
       if (typeof obs.imc === 'number') await bmi(enc, obs.imc)
       out.push(enc)
     }
@@ -561,6 +589,7 @@ export async function seedDemoData(
     at,
     date,
     vitals,
+    settleHeight,
     visit,
     invoice,
     pay,

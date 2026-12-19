@@ -562,6 +562,29 @@ describe('Demo data — complete care journey (every feature has an example)', (
     expect(survivorInvoices.length).toBeGreaterThan(0) // the duplicate's invoice follows the merge
   }, 180_000)
 
+  it('gives an adult one height: a grown woman does not shrink 4 cm between two visits', async () => {
+    await seedDemoData(db, repos, index, admin, {
+      skipPatientMerge: true,
+      backgroundCohortCount: DEMO_BACKGROUND_PATIENTS,
+    })
+    const today = todayLocalIso()
+    const adults = new Map(
+      (await repos.patients.listActive())
+        .filter((p) => p.birthDate <= addCalendarDays(today, -20 * 365))
+        .map((p) => [p.id, p]),
+    )
+    const heights = new Map<string, Set<number>>()
+    for (const o of await repos.observations.listActive()) {
+      if (o.conceptCode !== 'taille' || !adults.has(o.patientId) || typeof o.value !== 'number') continue
+      heights.set(o.patientId, (heights.get(o.patientId) ?? new Set()).add(o.value))
+    }
+    expect(heights.size).toBeGreaterThan(0)
+    const moving = [...heights]
+      .filter(([, values]) => values.size > 1)
+      .map(([id, values]) => `${adults.get(id)?.family} ${[...values].join('/')}`)
+    expect(moving).toEqual([])
+  }, 180_000)
+
   it('reads like a practice on the day it opens: no visit left open or dated ahead, no course current months on', async () => {
     await seedDemoData(db, repos, index, admin, {
       skipPatientMerge: true,

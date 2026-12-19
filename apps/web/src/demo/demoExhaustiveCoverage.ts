@@ -630,8 +630,9 @@ async function multiplyPatientSurface(
     // Open until the answers are written (saveFilledForm refuses a finished encounter), then
     // finished: a practice does not leave a visit open for months, and every chart would say so.
     const enc = await visit(patient, 'MG', 'Médecine générale', day, { finish: false })
-    // Recorded further down, through the form and only through it — see `formVitals`.
-    const governed = formVitals(n, i)
+    // Recorded further down, through the form and only through it — see `formVitals`. The height
+    // is the one the seed already recorded for her, if any.
+    const governed = await deps.settleHeight(patient.id, formVitals(n, i))
 
     // Follow-up visits code the chronic problem; the others an intercurrent acute episode.
     const visitDiagnosis = i % 2 === 0 ? chronic : ACUTE_DIAGNOSES[(n + i) % ACUTE_DIAGNOSES.length]

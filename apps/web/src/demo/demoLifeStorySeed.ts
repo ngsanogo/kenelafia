@@ -92,15 +92,19 @@ export async function seedProceduralLifeStory(
             pregnancy: preg,
             finish: true,
           })
-          const obs = cpnVitalsForRank(rank, {
-            poidsStart: event.poidsStart,
-            taille: event.taille,
-            taSysStart: event.taSysStart,
-            taDiaStart: event.taDiaStart,
-            hbStart: event.hbStart,
-            pathology: event.pathology,
-          })
-          await h.vitals(enc, h.at(day), obs, preg.id)
+          const obs = await h.vitals(
+            enc,
+            h.at(day),
+            cpnVitalsForRank(rank, {
+              poidsStart: event.poidsStart,
+              taille: event.taille,
+              taSysStart: event.taSysStart,
+              taDiaStart: event.taDiaStart,
+              hbStart: event.hbStart,
+              pathology: event.pathology,
+            }),
+            preg.id,
+          )
           if (typeof obs.imc === 'number') await h.bmi(enc, obs.imc)
           encs.push(enc)
           firstEnc ??= enc
