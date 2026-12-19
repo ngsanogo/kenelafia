@@ -148,7 +148,7 @@ pnpm eunomia:fetch           # OHDSI GiBleed zip into var/eunomia/ (gitignored);
 ```
 
 **Eunomia (OHDSI sample CDMs).** GiBleed and other EunomiaDatasets files are for local checks of
-OMOP *shape*, not for loading into the chart and not for a product warehouse (D23 removed
+OMOP *shape*, not for loading into the chart and not for a product warehouse (ADR 0019 removed
 `analytics/`). Column names used by the export package are pinned in
 `packages/omop-cdm/src/eunomiaHeaders.ts`; the zip stays off git because its rows carry Athena
 `concept_id` values. SynPUF and large Synthea Eunomia sets are hundreds of megabytes — fetch them

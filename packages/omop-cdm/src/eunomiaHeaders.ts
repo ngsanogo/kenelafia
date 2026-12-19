@@ -3,7 +3,7 @@
  *
  * Why headers only, not the corpus:
  * - OMOP is an export boundary here (`ARCHITECTURE.md`); the chart is never an OMOP store.
- * - The warehouse path left the product (D23 / analytics out); Eunomia is for local CDM checks.
+ * - The warehouse path left the product (ADR 0019); Eunomia is for local CDM checks.
  * - GiBleed rows carry Athena `concept_id` values (SNOMED and others) the public tree must not
  *   redistribute (ADR 0012). Headers are CDM column names already covered by the OHDSI CDM notice.
  *

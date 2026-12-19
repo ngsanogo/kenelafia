@@ -1,7 +1,7 @@
 /**
  * Research-consent density so a demo OMOP export is non-empty for the chronic cohort.
  *
- * Eunomia/GiBleed is not loaded into the chart (OMOP is outbound only; D23). The demo still needs
+ * Eunomia/GiBleed is not loaded into the chart (OMOP is outbound only; ADR 0019). The demo still needs
  * `research` permits on the patients whose conditions, drugs and measurements the export maps —
  * otherwise the DataEngineer ZIP is empty while the clinician UI looks full.
  */

@@ -5,7 +5,7 @@
  * derived synthetic data hosted under Apache-2.0; rows still embed Athena concept ids — do not
  * commit the unzipped CSVs. Use for local CDM shape checks beside `pnpm vocabulary:fetch`.
  *
- * Product note: OMOP is an export boundary; the analytics warehouse left the product (D23). This
+ * Product note: OMOP is an export boundary; the analytics warehouse left the product (ADR 0019). This
  * fetch does not load a warehouse and does not seed the demo chart.
  */
 import { createWriteStream } from 'node:fs'

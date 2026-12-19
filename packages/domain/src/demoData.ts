@@ -19,7 +19,7 @@ import type {
  * headers via `pnpm eunomia:fetch`), but: GPL SQL dumps must not enter this MIT tree; OpenMRS
  * "large" demo sets are de-identified real records (forbidden here); Eunomia rows embed Athena
  * concept ids the public tree must not redistribute (ADR 0012); and the chart is never an OMOP
- * store (D23). Clinical density is grafted in `apps/web/src/demo/` with local codes and Mali names.
+ * store (ADR 0019). Clinical density is grafted in `apps/web/src/demo/` with local codes and Mali names.
  *
  * Loaded via the REAL registration path (`repos.patients.create`): each record gets a real allocated
  * readable ID, at-rest encryption, change log, and enters search/dedup index — exactly like manual entry.
