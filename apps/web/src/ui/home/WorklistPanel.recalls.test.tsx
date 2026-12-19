@@ -14,6 +14,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { generateDek, importDek } from '@/core/keyvault'
 import { S, fmt } from '@/i18n'
+import { formatRecordedDay } from '@/ui/agenda/agendaFormat'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { SessionKeyProvider } from '@/repo/keyProvider'
 import { makeRepositories } from '@/repo/repositories'
@@ -174,6 +175,32 @@ describe('recalls by text message from the worklist', () => {
 
     expect(await screen.findByText(S.worklist.recallOutcome.no_consent)).toBeInTheDocument()
     expect(await rt.repos.contactAttempts.listActive()).toEqual([])
+  })
+
+  it('says when a woman lost to follow-up was last seen, not when the desk noticed', async () => {
+    loadWorklistData.mockResolvedValueOnce({
+      overdue: [],
+      toConfirm: [],
+      unpaid: [],
+      lost: [
+        {
+          patientId: MOTHER,
+          enrollmentId: ENROLMENT,
+          programId: 'cpn',
+          programLabel: 'CPN',
+          since: '2026-12-19T08:00:00Z',
+          lastVisitAt: '2026-04-13T09:00:00Z',
+        },
+      ],
+      epi: [],
+      contacted: new Set<string>(),
+    })
+    renderPanel(sessionAs('Nurse'))
+    const line = await screen.findByText(
+      `CPN · ${fmt(S.worklist.lostLastVisit, { date: formatRecordedDay('2026-04-13T09:00:00Z') })}`,
+    )
+    expect(line).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(formatRecordedDay('2026-12-19T08:00:00Z')))).toBeNull()
   })
 
   it('offers no recall where the facility sends none', async () => {

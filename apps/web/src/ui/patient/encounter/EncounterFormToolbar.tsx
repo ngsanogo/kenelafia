@@ -76,7 +76,7 @@ export function EncounterFormToolbar({
           {errorCount > 0 ? (
             <p className="flex items-center gap-1 font-semibold text-alert">
               <AlertTriangle size={16} aria-hidden />
-              <span>{fmt(S.encounter.requiredCount, { n: errorCount })}</span>
+              <span>{S.encounter.requiredCount(errorCount)}</span>
             </p>
           ) : null}
           {saveError ? (

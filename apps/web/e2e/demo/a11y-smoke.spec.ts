@@ -8,7 +8,7 @@ import { formatAxeViolations, runAxe, type AxeViolation } from '../a11y'
 import { fr } from '@kenelafia/i18n/fr'
 
 const MODULES: (string | RegExp)[] = [
-  // Accueil may carry the follow-up count in its accessible name (`…, N relance(s) à traiter`).
+  // Accueil may carry the follow-up count in its accessible name (`…, 72 relances à traiter`).
   new RegExp(`^${fr.nav.dashboard}`),
   fr.nav.agenda,
   fr.nav.patients,

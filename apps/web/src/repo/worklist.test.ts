@@ -197,6 +197,9 @@ describe('lostToFollowUpPatients — ANC inactivity sweep on Accueil', () => {
     const rows = await lostToFollowUpPatients(db, repos, new Set(), '2026-04-10T09:00:00Z', ctx)
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ patientId, programId: 'cpn' })
+    // The desk says when she was last seen, not the morning the sweep noticed.
+    expect(rows[0].lastVisitAt).toMatch(/^2026-02-01/)
+    expect(rows[0].since).toMatch(/^2026-04-10/)
   })
 
   it('returns already-flagged women even without write permission', async () => {

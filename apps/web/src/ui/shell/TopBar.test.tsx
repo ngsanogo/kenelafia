@@ -76,7 +76,7 @@ describe('TopBar', () => {
   it('says what the cash-queue count means, and routes each link', () => {
     const h = renderBar()
     const billing = screen.getByRole('button', {
-      name: fmt(S.nav.billingBadgeAria, { label: S.nav.billing, n: 3 }),
+      name: S.nav.billingBadgeAria(S.nav.billing, 3),
     })
     // The count shows beside the link, and the link's visible words start its name (WCAG 2.5.3).
     expect(billing).toHaveTextContent(S.nav.billing)
@@ -93,7 +93,7 @@ describe('TopBar', () => {
     renderBar({ followUpBadge: 4 })
     expect(
       within(screen.getByRole('navigation', { name: S.topBar.mainNav })).getByRole('button', {
-        name: fmt(S.nav.followUpBadgeAria, { label: S.nav.dashboard, n: 4 }),
+        name: S.nav.followUpBadgeAria(S.nav.dashboard, 4),
       }),
     ).toBeInTheDocument()
   })

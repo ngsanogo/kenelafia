@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Keyboard, LogOut, Menu } from 'lucide-react'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import type { TabModuleId } from '@kenelafia/api-contract'
 import type { Session } from '@/auth/session'
 import { roleLabel } from '@/auth/roleLabel'
@@ -259,9 +259,8 @@ function useFoldsWhenCrowded() {
 /** The accessible name of a link that carries a count: the label and what the count means. */
 function badgeLabel(e: NavEntry): string | undefined {
   if (e.badge <= 0) return undefined
-  if (e.id === 'home') return fmt(S.nav.followUpBadgeAria, { label: e.label, n: e.badge })
-  if (e.id === 'billing') return fmt(S.nav.billingBadgeAria, { label: e.label, n: e.badge })
-  return fmt(S.nav.billingBadgeAria, { label: e.label, n: e.badge })
+  if (e.id === 'home') return S.nav.followUpBadgeAria(e.label, e.badge)
+  return S.nav.billingBadgeAria(e.label, e.badge)
 }
 
 function CountBadge({ n }: { n: number }) {

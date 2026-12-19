@@ -136,7 +136,7 @@ describe('VisitForm — a visit in progress', () => {
 
     fireEvent.click(finish)
     await waitFor(() => expect(visibleRequiredErrors()).toHaveLength(1))
-    expect(screen.getByText('1 champ(s) obligatoire(s) à compléter')).toBeInTheDocument()
+    expect(screen.getByText('1 champ obligatoire à compléter')).toBeInTheDocument()
     expect(onDone).not.toHaveBeenCalled()
     expect((await repos.encounters.get(encounter.id))?.status).toBe('in-progress')
   })

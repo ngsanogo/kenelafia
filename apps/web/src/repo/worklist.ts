@@ -5,7 +5,12 @@ import type { Appointment, Immunization, Invoice, Patient } from '@kenelafia/dom
 import { invoiceBalanceXof, settlementStatus, type SettlementStatus } from '@kenelafia/domain/billing'
 import { overdueImmunizations, type ImmunizationDue } from '@kenelafia/domain/immunization'
 import { listPaymentsForInvoices } from './billing'
-import { listActiveEnrollmentsByProgram, readCurrentStates, sweepInactivePathways } from './programs'
+import {
+  lastVisitOf,
+  listActiveEnrollmentsByProgram,
+  readCurrentStates,
+  sweepInactivePathways,
+} from './programs'
 import { listPatientImmunizations } from './immunizations'
 import { getProgram } from '@/clinical/catalog'
 import { hideContactedRecalls, recentlyContactedKeys } from './contactAttempt'
@@ -138,6 +143,11 @@ export interface LostToFollowUpRow {
   programLabel: string
   /** When the pathway entered `perdue-de-vue` (enrolment day if somehow initial — should not happen). */
   since: string
+  /**
+   * Her last visit of any kind, the day the inactivity rule counts from. `since` is only the day
+   * a workstation noticed, which reads as « lost since this morning » on the desk.
+   */
+  lastVisitAt?: string
 }
 
 /**
@@ -182,9 +192,12 @@ export async function lostToFollowUpPatients(
       programId: enrollment.programId,
       programLabel: program?.frLabel ?? enrollment.programId,
       since: lost.since,
+      lastVisitAt: await lastVisitOf(db, repos, enrollment.patientId),
     })
   }
-  return out.sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))
+  // Longest without a visit first: the one to call before the others.
+  const key = (r: LostToFollowUpRow) => r.lastVisitAt ?? ''
+  return out.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
 }
 
 /** One child with at least one overdue EPI dose — Accueil recall line. */

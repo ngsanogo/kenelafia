@@ -10,7 +10,7 @@ import {
   TH_CLASS,
   TR_CLASS,
 } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import { sessionCan, type Session } from '@/auth/session'
 import type { Patient } from '@kenelafia/domain/entities'
@@ -117,7 +117,7 @@ export function PatientList({
             <HelpButton topic="patients" />
           </div>
           <p className="mt-1 text-sm text-muted tabular-nums">
-            {fmt(S.patient.listCount, { n: rt.patientIndex.size })}
+            {S.patient.listCount(rt.patientIndex.size)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

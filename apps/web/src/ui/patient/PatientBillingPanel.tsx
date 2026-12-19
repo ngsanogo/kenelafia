@@ -82,10 +82,7 @@ export function PatientBillingPanel({
       {outstandingXof > 0 ? (
         <p className="flex items-center gap-2 text-base font-semibold text-alert tabular-nums">
           <CircleAlert size={18} aria-hidden className="shrink-0" />
-          {fmt(S.patient.billingOutstanding, {
-            amount: money(outstandingXof),
-            n: openBalances.length,
-          })}
+          {S.patient.billingOutstanding(money(outstandingXof), openBalances.length)}
         </p>
       ) : (
         <p className="flex items-center gap-2 text-sm text-muted">

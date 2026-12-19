@@ -2,7 +2,7 @@ import type { Immunization, Patient } from '@kenelafia/domain/entities'
 import { dueImmunizations, immunizationCoverage } from '@kenelafia/domain/immunization'
 import { birthLine } from '@/ui/patient/patientLabels'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { localCalendarDate } from '@/core/clock'
 
 interface VaccinationCarnetField {
@@ -84,10 +84,7 @@ export function buildVaccinationCarnet(input: VaccinationCarnetInput): Vaccinati
     siteName: input.siteName,
     title: S.immunization.carnetTitle,
     identity,
-    coverageLabel: fmt(S.immunization.coverageLabel, {
-      settled: String(coverage.settled),
-      due: String(coverage.due),
-    }),
+    coverageLabel: S.immunization.coverageLabel(coverage.settled, coverage.due),
     doses,
     due: due.map((d) => ({
       label: d.label,
