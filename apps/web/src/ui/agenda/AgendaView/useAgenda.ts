@@ -101,8 +101,10 @@ export function useAgenda({
   /** An online booking opened from its row in the day, or found by its confirmation code. */
   const [attaching, setAttaching] = useState<StaffBooking | null>(null)
   const [code, setCode] = useState('')
-  // From `lg` the chosen appointment shows beside the register; below, it opens in a sheet.
-  const wide = useMediaQuery('(min-width: 1024px)')
+  // The chosen appointment shows beside the register only where the register keeps its columns:
+  // from 1,200 px, with the navigation rail beside both (`AgendaBoard`'s grid says the same).
+  // Below, from 1,024 px, the panel overlapped the register's last columns; it opens in a sheet.
+  const wide = useMediaQuery('(min-width: 1200px)')
   const nowStamp = useNowStamp()
 
   const start = weekStart(anchor)

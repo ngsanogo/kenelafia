@@ -153,7 +153,7 @@ export function AgendaBoard({
     )
   }
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid items-start gap-8 min-[1200px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0">
         {loading ? (
           <ListSkeleton rows={6} />
