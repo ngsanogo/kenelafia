@@ -144,12 +144,12 @@ describe('buildConsultationReport — what a printed general consultation says',
     expect(report().observations.map((o) => o.label)).toEqual([
       'Motif de consultation',
       'Pression artérielle systolique',
-      'Diagnostic codé',
+      'Diagnostic',
       'Conduite à tenir / prescription',
     ])
   })
 
   it('prints the coded diagnosis by its label, with no ICD-10 code while no coding pack supplies one', () => {
-    expect(report().observations.find((o) => o.label === 'Diagnostic codé')?.value).toBe('Paludisme')
+    expect(report().observations.find((o) => o.label === 'Diagnostic')?.value).toBe('Paludisme')
   })
 })

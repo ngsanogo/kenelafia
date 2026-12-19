@@ -99,7 +99,7 @@ describe('EnterEstablishmentScreen', () => {
       />,
     )
     expect(await screen.findByText(/Impossible d’entrer/)).toBeInTheDocument()
-    expect(screen.getByText(/scellé avec le mot de passe de l’établissement/)).toBeInTheDocument()
+    expect(screen.getByText(/protégés par le mot de passe de l’établissement/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Continuer vers la connexion/ }))
     expect(onFallback).toHaveBeenCalledTimes(1)
   })

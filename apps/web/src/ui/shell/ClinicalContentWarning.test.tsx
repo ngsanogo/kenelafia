@@ -29,7 +29,7 @@ describe('ClinicalContentWarning', () => {
     })
     render(<ClinicalContentWarning />)
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent(/intégrité du contenu clinique compromise/i)
+    expect(alert).toHaveTextContent(/contenu clinique de l’application n’est pas reconnu/i)
   })
 
   it('renders nothing when the content is verified and approved', () => {

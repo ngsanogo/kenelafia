@@ -30,9 +30,9 @@ function snap(over: Partial<SyncEngineSnapshot> = {}): SyncEngineSnapshot {
 
 describe('SyncStatusBadge helpers', () => {
   it('shortSyncLabel returns compact labels for known states', () => {
-    expect(shortSyncLabel(snap(), 'full')).toMatch(/Synchronisé|Synced/)
-    expect(shortSyncLabel(snap({ pendingCount: 2 }), 'full')).toMatch(/attente|Pending/i)
-    expect(shortSyncLabel(snap({ browserOnline: false }), 'full')).toMatch(/Hors-ligne|Offline/i)
+    expect(shortSyncLabel(snap(), 'full')).toMatch(/À jour|Up to date/)
+    expect(shortSyncLabel(snap({ pendingCount: 2 }), 'full')).toMatch(/À envoyer|To send/i)
+    expect(shortSyncLabel(snap({ browserOnline: false }), 'full')).toMatch(/Hors ligne|Offline/i)
   })
 
   it('counts the changes to send only while they are held back', () => {

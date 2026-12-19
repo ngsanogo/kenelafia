@@ -77,14 +77,14 @@ describe('ImagingReportSignature — the line tells the truth', () => {
     const order = await signedOrder()
     render(<ImagingReportSignature order={order} />)
     await waitFor(() => expect(screen.getByText(/Signé par/)).toBeInTheDocument())
-    expect(screen.queryByText(/Intégrité rompue/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/modifié après sa signature/)).not.toBeInTheDocument()
   })
 
   it('warns when report text changed after signing', async () => {
     const order = await signedOrder()
     const tampered = { ...order, reportConclusion: 'Texte remplacé après signature.' }
     render(<ImagingReportSignature order={tampered} />)
-    await waitFor(() => expect(screen.getByText(/Intégrité rompue/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/modifié après sa signature/)).toBeInTheDocument())
     expect(screen.queryByText(/Signé par/)).not.toBeInTheDocument()
   })
 

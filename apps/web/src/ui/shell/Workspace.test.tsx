@@ -108,9 +108,9 @@ describe('Workspace — modular shell (step 1.1)', () => {
 
     // Home is day-of-clinic: worklist marker present; IT chrome absent.
     expect(await findHome()).toBeInTheDocument()
-    expect(screen.queryByText(/Fondations en place/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ce poste est prêt/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Sauvegarde chiffrée/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Diagnostic de durabilité/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Test des coupures de courant/)).not.toBeInTheDocument()
 
     // Tabs generated from the registry (solo: Agenda + Patients; no optional modules).
     expect(screen.getByRole('button', { name: S.nav.dashboard })).toBeInTheDocument()
@@ -196,10 +196,10 @@ describe('Workspace — modular shell (step 1.1)', () => {
     expect(
       await screen.findByRole('heading', { name: S.settings.pages.facility.title }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: /Fondations en place/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Ce poste est prêt/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: S.settings.pages.technical.title }))
-    expect(await screen.findByRole('heading', { name: /Fondations en place/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Diagnostic de durabilité/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Ce poste est prêt/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Test des coupures de courant/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.settings.pages.data.title }))
     expect(await screen.findByRole('heading', { name: /Sauvegarde chiffrée/ })).toBeInTheDocument()
   })

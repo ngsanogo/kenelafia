@@ -28,7 +28,7 @@ describe('BackupRiskBanner', () => {
     const text = screen.getByRole('status').textContent ?? ''
     expect(text).toContain('7') // exactly how many
     expect(text).toContain('2') // since when
-    expect(text).toMatch(/Sauvegardez ou synchronisez/) // what to do about it
+    expect(text).toMatch(/Faites une sauvegarde/) // what to do about it
   })
 
   it('escalates to a stronger tone after several days', () => {

@@ -52,7 +52,7 @@ test('the coded diagnosis list paints the arrow-key choice apart from the one al
   await signIn(page, 'medecin')
   await registerRow(page, SLOT).getByRole('button', { name: fr.appointment.startVisit }).click()
 
-  const diagnosis = page.getByRole('combobox', { name: /Diagnostic codé/ })
+  const diagnosis = page.getByRole('combobox', { name: /^Diagnostic\b/ })
   await expect(diagnosis).toBeVisible({ timeout: 60_000 })
   // Store a diagnosis first so the list later carries a selected option alongside the highlight.
   await diagnosis.click()

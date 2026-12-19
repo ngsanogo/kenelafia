@@ -17,7 +17,7 @@ const VS_HABITUS = 'VS_HABITUS'
 export const HISTORY_VALUE_SETS: ValueSetDef[] = [
   {
     id: VS_ATCD_MEDICAUX,
-    frLabel: 'Antécédents médicaux codés',
+    frLabel: 'Liste des antécédents médicaux',
     answers: [
       { code: 'ANEMIE_CHRONIQUE', frLabel: 'Anémie chronique' },
       { code: 'CANCER', frLabel: 'Antécédent néoplasique' },
@@ -34,7 +34,7 @@ export const HISTORY_VALUE_SETS: ValueSetDef[] = [
   },
   {
     id: VS_ATCD_CHIRURGICAUX,
-    frLabel: 'Antécédents chirurgicaux codés',
+    frLabel: 'Liste des antécédents chirurgicaux',
     answers: [
       { code: 'APPENDICECTOMIE', frLabel: 'Appendicectomie' },
       { code: 'CESARIENNE_ANT', frLabel: 'Césarienne antérieure', offeredTo: { sex: 'female' } },
@@ -46,7 +46,7 @@ export const HISTORY_VALUE_SETS: ValueSetDef[] = [
   },
   {
     id: VS_ATCD_FAMILIAUX,
-    frLabel: 'Antécédents familiaux codés',
+    frLabel: 'Liste des antécédents familiaux',
     answers: [
       { code: 'CARDIOPATHIE_FAM', frLabel: 'Cardiopathie familiale' },
       { code: 'DIABETE_FAM', frLabel: 'Diabète familial' },
@@ -70,8 +70,8 @@ export const HISTORY_VALUE_SETS: ValueSetDef[] = [
 export const HISTORY_CONCEPTS: ConceptDef[] = [
   {
     code: 'atcd-medicaux-codes',
-    frLabel: 'Antécédents médicaux (codés)',
-    frLabelShort: 'ATCD méd. codés',
+    frLabel: 'Antécédents médicaux',
+    frLabelShort: 'ATCD méd.',
     valueType: 'code',
     section: 'Anamnèse',
     answerSet: VS_ATCD_MEDICAUX,
@@ -82,8 +82,8 @@ export const HISTORY_CONCEPTS: ConceptDef[] = [
   },
   {
     code: 'atcd-chirurgicaux-codes',
-    frLabel: 'Antécédents chirurgicaux (codés)',
-    frLabelShort: 'ATCD chir. codés',
+    frLabel: 'Antécédents chirurgicaux',
+    frLabelShort: 'ATCD chir.',
     valueType: 'code',
     section: 'Anamnèse',
     answerSet: VS_ATCD_CHIRURGICAUX,
@@ -94,8 +94,8 @@ export const HISTORY_CONCEPTS: ConceptDef[] = [
   },
   {
     code: 'atcd-familiaux-codes',
-    frLabel: 'Antécédents familiaux (codés)',
-    frLabelShort: 'ATCD fam. codés',
+    frLabel: 'Antécédents familiaux',
+    frLabelShort: 'ATCD fam.',
     valueType: 'code',
     section: 'Anamnèse',
     answerSet: VS_ATCD_FAMILIAUX,
@@ -106,7 +106,7 @@ export const HISTORY_CONCEPTS: ConceptDef[] = [
   },
   {
     code: 'habitus-codes',
-    frLabel: 'Habitus / mode de vie (codés)',
+    frLabel: 'Habitus / mode de vie',
     frLabelShort: 'Habitus',
     valueType: 'code',
     section: 'Anamnèse',

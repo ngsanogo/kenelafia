@@ -111,7 +111,7 @@ describe('WaitlistPanel', () => {
       target: { value: 'Tra' },
     })
     fireEvent.click(await screen.findByRole('button', { name: /Traoré/ }))
-    fireEvent.change(await screen.findByLabelText('Note (optionnelle, chiffrée)'), {
+    fireEvent.change(await screen.findByLabelText('Note (facultative, confidentielle)'), {
       target: { value: 'souhaite un créneau plus tôt' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))

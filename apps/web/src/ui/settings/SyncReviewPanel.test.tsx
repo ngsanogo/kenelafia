@@ -107,7 +107,9 @@ describe('SyncReviewPanel', () => {
     expect(screen.getByText(/Poste : Poste-Demo/)).toBeTruthy()
     expect(screen.queryByText(new RegExp(TERMINAL.createdAt))).toBeNull()
     // The operator gets a sentence explaining what happened...
-    expect(screen.getByText(/Réécriture directe d’une donnée clinique/)).toBeTruthy()
+    expect(
+      screen.getByText(/Une donnée clinique déjà enregistrée ne peut pas être réécrite/),
+    ).toBeTruthy()
     // ...and never the internal identifier.
     expect(screen.queryByText(/clinical_inplace_update/)).toBeNull()
   })

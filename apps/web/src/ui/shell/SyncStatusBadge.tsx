@@ -25,7 +25,7 @@ const TONE_TEXT: Record<SyncTone, string> = {
  * must act on is also spelled out by a note under the bar.
  *
  * While all is well the word folds away where the bar is crowded (a phone, and beside the module
- * links below 1536 px); when it is not, it stays from the tablet up, so a laptop reads "Hors-ligne"
+ * links below 1536 px); when it is not, it stays from the tablet up, so a laptop reads "Hors ligne"
  * and not a bare icon. The icon, what waits to be sent and the time of the last success stay at
  * every width — a tablet in portrait is where an outage is lived through. The full sentence is the
  * status's accessible name and its tooltip.

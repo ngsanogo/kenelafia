@@ -1151,8 +1151,8 @@ export const GENERAL_DIAGNOSIS_VALUE_SETS: ValueSetDef[] = [
 export const GENERAL_DIAGNOSIS_CONCEPTS: ConceptDef[] = [
   {
     code: GENERAL_DIAGNOSIS_CONCEPT_CODE,
-    frLabel: 'Diagnostic codé',
-    frLabelShort: 'Diag. codé',
+    frLabel: 'Diagnostic',
+    frLabelShort: 'Diagnostic',
     valueType: 'code',
     answerSet: VS_DIAGNOSTIC_GENERAL,
     section: 'Conclusion',
