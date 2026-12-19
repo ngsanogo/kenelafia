@@ -114,11 +114,26 @@ export async function ensureDemoToday(
         ).map((r) => r.patientId),
       )
     : new Set<string>()
-  const patients = (await rt.repos.patients.listActive()).filter(
+  const seeded = (await rt.repos.patients.listActive()).filter(
     (p) => isSeededDemoPatient(p.adminNotes) && !lost.has(p.id),
   )
   // Stable order so every workstation assigns the same patient per slot.
-  patients.sort((a, b) => (a.readableId ?? a.id).localeCompare(b.readableId ?? b.id))
+  seeded.sort((a, b) => (a.readableId ?? a.id).localeCompare(b.readableId ?? b.id))
+  // One record per person. The demo keeps a near-duplicate pair for the register to merge; booking
+  // both would list the same woman twice in one morning. A record the register would propose as a
+  // duplicate of one already kept is left out of the day.
+  const patients: Patient[] = []
+  for (const p of seeded) {
+    const twins = rt.patientIndex.findDuplicates({
+      family: p.family,
+      given: p.given,
+      birthDate: p.birthDate,
+      birthDatePrecision: p.birthDatePrecision,
+      gender: p.gender,
+      excludeId: p.id,
+    })
+    if (!twins.some((t) => patients.some((kept) => kept.id === t.patient.id))) patients.push(p)
+  }
   const consultation = (await listTariffs(rt.db, rt.repos)).find(
     (t) => t.active && t.category === 'consultation',
   )

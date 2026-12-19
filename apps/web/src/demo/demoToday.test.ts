@@ -197,6 +197,34 @@ describe('ensureDemoToday', () => {
     expect(hers).toEqual([])
   })
 
+  it('books one record per person: a near-duplicate of a patient already booked is left out', async () => {
+    const { rt, session } = await clinic()
+    // The same woman registered twice, the second time with an estimated birth date.
+    await rt.repos.patients.create(
+      {
+        family: 'Konaté',
+        given: ['Aïssata'],
+        gender: 'female',
+        birthDate: '1992-01-01',
+        birthDatePrecision: 'year',
+        birthDateEstimated: true,
+        adminNotes: DEMO_MARKER,
+      },
+      session.ctx,
+    )
+    rt.patientIndex.replaceAll(await rt.repos.patients.listActive())
+
+    await ensureDemoToday(rt, session, `${DAY}T10:05:00`)
+
+    const konate = new Set(
+      (await rt.repos.patients.listActive()).filter((p) => p.family === 'Konaté').map((p) => p.id),
+    )
+    const booked = (await rt.repos.appointments.listActive()).filter(
+      (a) => konate.has(a.patientId) && a.scheduledStart.startsWith(DAY),
+    )
+    expect(new Set(booked.map((a) => a.patientId)).size).toBe(1)
+  })
+
   it('writes nothing for a person who may not book', async () => {
     const { rt, session } = await clinic()
     const cashier = { ...session, ctx: { ...session.ctx, role: 'Cashier' as const } }
