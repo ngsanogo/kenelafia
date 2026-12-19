@@ -72,3 +72,17 @@ test('on an 8-inch tablet held upright, the record keeps the name whole and its 
   await expect(programs.getByRole('button', { name: fr.encounter.new }).first()).toBeAttached()
   expect(await programs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
+
+test('on a 1,280-pixel laptop, the prescriptions board keeps every action of a row on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openDemoFacility(page, 'medecin')
+  await waitForDemoPatientList(page)
+  await page.getByRole('button', { name: fr.nav.prescription, exact: true }).first().click()
+  const board = page.getByRole('region', { name: fr.prescription.activeTitle })
+  // The last action of a row, « Annuler », ran past the board's edge: half a word, and the rest out
+  // of sight unless one scrolled the table sideways.
+  await expect(board.getByRole('button', { name: fr.prescription.cancel }).first()).toBeAttached()
+  expect(await board.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})

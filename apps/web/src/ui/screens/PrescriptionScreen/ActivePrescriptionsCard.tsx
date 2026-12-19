@@ -108,7 +108,9 @@ export function ActivePrescriptionsCard({
                   />
                 </td>
                 <td className="px-3 align-baseline">
-                  <div className="flex justify-end gap-1 whitespace-nowrap">
+                  {/* Four actions do not fit beside the seal on a laptop: they wrap in their cell
+                      rather than push the last one past the board's edge. */}
+                  <div className="flex flex-wrap justify-end gap-1">
                     <RowAction icon={Printer} label={S.prescription.print} onPress={() => onPrint(rx)} />
                     <RowAction
                       icon={Repeat}
