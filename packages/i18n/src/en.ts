@@ -218,7 +218,7 @@ export const home: Strings['home'] = {
   gettingStarted: {
     title: 'Getting started',
     hint: 'What is left to do for the facility to run. Each line opens the place to do it.',
-    progress: '{done} of {total} steps',
+    progress: (done, total) => `${done} of ${total} ${total === 1 ? 'step' : 'steps'}`,
     dismiss: 'Hide this list',
     open: 'Open',
     done: 'Done',
@@ -544,7 +544,8 @@ export const lock: Strings['lock'] = {
   subtitle: 'Enter the password for {name} to continue.',
   passwordLabel: 'Password',
   unlock: 'Unlock',
-  wrongPassword: 'Incorrect password. {left} attempt(s) before sign-out.',
+  wrongPassword: (left) =>
+    `Incorrect password. ${left} ${left === 1 ? 'attempt' : 'attempts'} before sign-out.`,
   inactivityWarning: 'Inactivity detected — session will lock in {sec} s.',
 }
 
@@ -571,8 +572,10 @@ export const patient: Strings['patient'] = {
   exportFhir: 'Export (FHIR)',
   exportingFhir: 'Exporting…',
   exportSummaryDone: 'Summary exported.',
-  exportFhirDone: 'Record exported ({n} measurement(s)). FHIR R4 file downloaded.',
-  exportFhirDocuments: 'Included: {r} report(s) and {d} document(s).',
+  exportFhirDone: (n) =>
+    `Record exported (${n} ${n === 1 ? 'measurement' : 'measurements'}). FHIR R4 file downloaded.`,
+  exportFhirDocuments: (reports, documents) =>
+    `Included: ${reports} ${reports === 1 ? 'report' : 'reports'} and ${documents} ${documents === 1 ? 'document' : 'documents'}.`,
   exportFhirDxWithheld: 'Diagnoses picked from the list are not included in this export.',
   exportFhirError: 'Export failed. Try again; if the problem persists, contact support.',
   family: 'Family name',
@@ -4148,8 +4151,9 @@ export const billing: Strings['billing'] = {
   balancesHint: 'Patients who still owe on one or more invoices. Open an invoice to take payment.',
   balancesLoadError:
     'Could not load outstanding balances. Retry; an empty screen here does not mean nothing is owed.',
-  balancesSummary: '{patients} patient(s) · {total}',
-  balancesInvoiceCount: '{n} open invoice(s)',
+  balancesSummary: (patients, total) =>
+    `${patients} ${patients === 1 ? 'patient' : 'patients'} · ${total}`,
+  balancesInvoiceCount: (n) => `${n} open ${n === 1 ? 'invoice' : 'invoices'}`,
   balancesOldest: 'oldest on {date}',
   quickPayCash: 'Take {amount}',
   quickPayPartial: 'Partial',

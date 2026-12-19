@@ -27,6 +27,17 @@ describe('counts read on a working day', () => {
     expect(fr.backup.atRiskWarn(1, 1)).toBe(
       'Depuis 1 jour, 1 modification n’est enregistrée que sur ce poste.',
     )
+    expect(fr.lock.wrongPassword(1)).toBe('Mot de passe incorrect. 1 essai avant déconnexion.')
+    expect(fr.lock.wrongPassword(4)).toBe('Mot de passe incorrect. 4 essais avant déconnexion.')
+    expect(fr.home.gettingStarted.progress(1, 5)).toBe('1 étape sur 5')
+    expect(fr.home.gettingStarted.progress(3, 5)).toBe('3 étapes sur 5')
+    expect(fr.patient.exportFhirDone(1)).toBe('Dossier exporté (1 mesure). Fichier FHIR R4 téléchargé.')
+    expect(fr.patient.exportFhirDocuments(1, 3)).toBe('Inclus : 1 compte-rendu et 3 documents.')
+    expect(fr.patient.exportFhirDocuments(2, 1)).toBe('Inclus : 2 comptes-rendus et 1 document.')
+    expect(fr.billing.balancesSummary(1, '3 500 FCFA')).toBe('1 patient · 3 500 FCFA')
+    expect(fr.billing.balancesSummary(4, '9 000 FCFA')).toBe('4 patients · 9 000 FCFA')
+    expect(fr.billing.balancesInvoiceCount(1)).toBe('1 facture ouverte')
+    expect(fr.billing.balancesInvoiceCount(2)).toBe('2 factures ouvertes')
   })
 
   it('agree with one and with several, in English', () => {
@@ -36,5 +47,11 @@ describe('counts read on a working day', () => {
     expect(en.encounter.requiredCount(3)).toBe('3 required fields to complete')
     expect(en.immunization.coverageLabel(1, 1)).toBe('1 of 1 expected dose')
     expect(en.backup.atRiskDanger(1, 9)).toBe('For 9 days, 1 change exists ONLY on this workstation.')
+    expect(en.lock.wrongPassword(1)).toBe('Incorrect password. 1 attempt before sign-out.')
+    expect(en.home.gettingStarted.progress(2, 5)).toBe('2 of 5 steps')
+    expect(en.patient.exportFhirDone(1)).toBe(
+      'Record exported (1 measurement). FHIR R4 file downloaded.',
+    )
+    expect(en.patient.exportFhirDocuments(1, 2)).toBe('Included: 1 report and 2 documents.')
   })
 })

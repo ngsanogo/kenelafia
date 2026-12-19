@@ -102,13 +102,9 @@ export function PatientExportButton({
   async function exportRecord(ctx: FhirExportContext): Promise<string> {
     const result = await exportPatientFhir(rt.db, rt.repos, patient.id, ctx)
     download('patient-record', result.bundle)
-    const parts = [S.patient.exportFhirDone.replace('{n}', String(result.observationCount))]
+    const parts = [S.patient.exportFhirDone(result.observationCount)]
     if (result.reportCount > 0 || result.documentCount > 0) {
-      parts.push(
-        S.patient.exportFhirDocuments
-          .replace('{r}', String(result.reportCount))
-          .replace('{d}', String(result.documentCount)),
-      )
+      parts.push(S.patient.exportFhirDocuments(result.reportCount, result.documentCount))
     }
     if (result.diagnosisCodesWithheld > 0) parts.push(S.patient.exportFhirDxWithheld)
     return parts.join(' ')

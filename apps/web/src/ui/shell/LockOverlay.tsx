@@ -81,7 +81,7 @@ export function LockOverlay({
           setError(fmt(S.login.locked, { sec: Math.ceil(after.remainingMs / 1000) }))
         } else {
           // The overlay signs the person out at MAX_LOCK_ATTEMPTS: say how many tries are left.
-          setError(fmt(S.lock.wrongPassword, { left: Math.max(0, MAX_LOCK_ATTEMPTS - after.failed) }))
+          setError(S.lock.wrongPassword(Math.max(0, MAX_LOCK_ATTEMPTS - after.failed)))
         }
         if (after.failed >= MAX_LOCK_ATTEMPTS) onForceLogout()
         return

@@ -275,7 +275,7 @@ export const fr = {
     gettingStarted: {
       title: 'Pour bien démarrer',
       hint: 'Ce qui reste à faire pour que l’établissement tourne. Chaque ligne ouvre l’endroit où le faire.',
-      progress: '{done} étape(s) sur {total}',
+      progress: (done: number, total: number) => `${done} ${done > 1 ? 'étapes' : 'étape'} sur ${total}`,
       dismiss: 'Masquer cette liste',
       open: 'Ouvrir',
       done: 'Fait',
@@ -605,7 +605,8 @@ export const fr = {
     subtitle: 'Saisissez le mot de passe de {name} pour reprendre.',
     passwordLabel: 'Mot de passe',
     unlock: 'Déverrouiller',
-    wrongPassword: 'Mot de passe incorrect. {left} essai(s) avant déconnexion.',
+    wrongPassword: (left: number) =>
+      `Mot de passe incorrect. ${left} ${left > 1 ? 'essais' : 'essai'} avant déconnexion.`,
     inactivityWarning: 'Inactivité détectée — verrouillage de la session dans {sec} s.',
   },
   patient: {
@@ -636,9 +637,11 @@ export const fr = {
     exportFhir: 'Exporter (FHIR)',
     exportingFhir: 'Export…',
     exportSummaryDone: 'Résumé exporté.',
-    exportFhirDone: 'Dossier exporté ({n} mesure(s)). Fichier FHIR R4 téléchargé.',
+    exportFhirDone: (n: number) =>
+      `Dossier exporté (${n} ${n > 1 ? 'mesures' : 'mesure'}). Fichier FHIR R4 téléchargé.`,
     // Suffixe ajouté quand des documents cliniques sont inclus (comptes-rendus + pièces jointes).
-    exportFhirDocuments: 'Inclus : {r} compte(s)-rendu(s) et {d} document(s).',
+    exportFhirDocuments: (reports: number, documents: number) =>
+      `Inclus : ${reports} ${reports > 1 ? 'comptes-rendus' : 'compte-rendu'} et ${documents} ${documents > 1 ? 'documents' : 'document'}.`,
     // Barrière 1.9 : suffixe ajouté au message quand le contenu clinique n'est pas validé.
     exportFhirDxWithheld: 'Diagnostics choisis dans la liste non inclus dans cet export.',
     exportFhirError: 'Échec de l’export. Réessayez ; si le problème persiste, prévenez le support.',
@@ -4267,8 +4270,9 @@ export const fr = {
       'Patients qui ont encore un solde sur une ou plusieurs factures. Ouvrez une facture pour encaisser.',
     balancesLoadError:
       'Impossible de charger les restes à payer. Réessayez ; cet écran vide ne signifie pas « rien à devoir ».',
-    balancesSummary: '{patients} patient(s) · {total}',
-    balancesInvoiceCount: '{n} facture(s) ouverte(s)',
+    balancesSummary: (patients: number, total: string) =>
+      `${patients} ${patients > 1 ? 'patients' : 'patient'} · ${total}`,
+    balancesInvoiceCount: (n: number) => `${n} ${n > 1 ? 'factures ouvertes' : 'facture ouverte'}`,
     balancesOldest: 'plus ancienne le {date}',
     quickPayCash: 'Encaisser {amount}',
     quickPayPartial: 'Partiel',

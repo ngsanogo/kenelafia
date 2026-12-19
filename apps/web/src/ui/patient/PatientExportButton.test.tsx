@@ -132,7 +132,7 @@ describe('PatientExportButton — 1.9 barrier (UI)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
 
-    const expected = `${S.patient.exportFhirDone.replace('{n}', '2')} ${S.patient.exportFhirDxWithheld}`
+    const expected = `${S.patient.exportFhirDone(2)} ${S.patient.exportFhirDxWithheld}`
     expect(await screen.findByText(expected)).toBeInTheDocument()
   })
 
@@ -150,7 +150,7 @@ describe('PatientExportButton — 1.9 barrier (UI)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
 
     // Exact match — success text alone, no withheld suffix.
-    expect(await screen.findByText(S.patient.exportFhirDone.replace('{n}', '2'))).toBeInTheDocument()
+    expect(await screen.findByText(S.patient.exportFhirDone(2))).toBeInTheDocument()
     expect(screen.queryByText(new RegExp('non inclus'))).toBeNull()
   })
 
@@ -167,9 +167,7 @@ describe('PatientExportButton — 1.9 barrier (UI)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Exporter \(FHIR\)/ }))
 
-    const expected = `${S.patient.exportFhirDone.replace('{n}', '1')} ${S.patient.exportFhirDocuments
-      .replace('{r}', '2')
-      .replace('{d}', '3')}`
+    const expected = `${S.patient.exportFhirDone(1)} ${S.patient.exportFhirDocuments(2, 3)}`
     expect(await screen.findByText(expected)).toBeInTheDocument()
   })
 })
