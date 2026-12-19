@@ -7,6 +7,7 @@ import { addUser } from '@/auth/userManagement'
 import { seedDefaultTariffs } from '@/repo/billing'
 import { DEMO_MARKER } from '@kenelafia/domain/demoData'
 import { enrollPatient, recordTransition } from '@/repo/programs'
+import { startEncounter } from '@/repo/clinical'
 import { ensureDemoToday } from './demoToday'
 
 const PASSWORD = 'SecurePass2024!'
@@ -162,6 +163,29 @@ describe('ensureDemoToday', () => {
         stateCode: 'perdue-de-vue',
         effectiveAt: `${DAY}T07:00:00.000Z`,
       },
+      session.ctx,
+    )
+
+    await ensureDemoToday(rt, session, `${DAY}T10:05:00`)
+
+    const hers = (await rt.repos.appointments.listActive()).filter(
+      (a) => a.patientId === konate.id && a.scheduledStart.startsWith(DAY),
+    )
+    expect(hers).toEqual([])
+  })
+
+  it("applies the desk's inactivity rule before booking: a woman unseen for 70 days is not booked", async () => {
+    const { rt, session } = await clinic()
+    const konate = (await rt.repos.patients.listActive()).find((p) => p.family === 'Konaté')
+    if (!konate) throw new Error('expected Konaté')
+    await enrollPatient(rt.db, rt.repos, { patientId: konate.id, programId: 'cpn' }, session.ctx)
+    // Her last visit, 70 days before; nothing has flagged her yet (the desk has not opened today).
+    const seen = new Date(`${DAY}T09:00:00.000Z`)
+    seen.setUTCDate(seen.getUTCDate() - 70)
+    await startEncounter(
+      rt.db,
+      rt.repos,
+      { patientId: konate.id, typeCode: 'CPN1', typeLabel: 'CPN 1', at: seen.toISOString() },
       session.ctx,
     )
 
