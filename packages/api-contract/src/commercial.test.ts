@@ -362,6 +362,8 @@ describe('a demo request', () => {
       rejection('phone', 'validation.max_length'),
     )
     expect(parseLeadRequest(lead({ email: 'awa@example.org' }))).toMatchObject({ ok: true })
+    // As loose as the pattern it replaced: any dot with something on each side.
+    expect(parseLeadRequest(lead({ email: 'awa@.example.org' }))).toMatchObject({ ok: true })
     for (const email of [
       'awa.example.org',
       'awa @example.org',

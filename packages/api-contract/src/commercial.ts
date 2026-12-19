@@ -66,9 +66,8 @@ function isLooseEmail(value: string): boolean {
   if (/\s/.test(value)) return false
   const at = value.indexOf('@')
   if (at <= 0 || at !== value.lastIndexOf('@')) return false
-  const domain = value.slice(at + 1)
-  const dot = domain.indexOf('.')
-  return dot > 0 && dot < domain.length - 1
+  // A dot with something on each side, anywhere in the domain: no tighter than the pattern it replaced.
+  return value.slice(at + 2, -1).includes('.')
 }
 export const CONTACT_NAME_MAX = 120
 export const EMAIL_MAX = 254
