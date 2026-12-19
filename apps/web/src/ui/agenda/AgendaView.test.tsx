@@ -75,6 +75,16 @@ function wideScreen(): void {
   }))
 }
 
+/** A window of this width: each `min-width` query answers as the browser would. */
+function screenOf(width: number): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? Infinity) <= width,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
 /** The server answers the online bookings the test gives it, and nothing else exists. */
 function serverWithBookings(bookings: unknown[]): void {
   // An enrolled workstation: the desk reads the server's waiting bookings.
@@ -201,6 +211,30 @@ describe('AgendaView — the chosen appointment follows what happened to it', ()
     ).toBeNull()
     const row = screen.getByRole('button', { name: 'Traoré Awa' }).closest('tr') as HTMLElement
     expect(within(row).getByText(S.agenda.checkedInAt('10:00'))).toBeInTheDocument()
+  })
+})
+
+describe('AgendaView — the chosen appointment never covers the register', () => {
+  it('opens it in a sheet on a 1,100 px laptop, where beside the register it would cover its columns', async () => {
+    screenOf(1100)
+    const awa = await patient('Traoré', 'Awa')
+    await booked(awa.id, '2026-10-14T11:00:00')
+    await renderAgenda(SECRETARY)
+
+    press(await screen.findByRole('button', { name: 'Traoré Awa' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Traoré Awa')
+    expect(screen.queryByRole('complementary', { name: S.appointment.title })).toBeNull()
+  })
+
+  it('shows it beside the register from 1,200 px, where both keep their room', async () => {
+    screenOf(1200)
+    const awa = await patient('Traoré', 'Awa')
+    await booked(awa.id, '2026-10-14T11:00:00')
+    await renderAgenda(SECRETARY)
+
+    press(await screen.findByRole('button', { name: 'Traoré Awa' }))
+    expect(await within(detail()).findByText('Traoré Awa')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 
