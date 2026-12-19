@@ -79,7 +79,7 @@ export function validateAttachmentUploadUrlRequest(
   const o = raw as Record<string, unknown>
   const sha256 = typeof o.sha256 === 'string' ? o.sha256.trim() : ''
   if (!SHA256_HEX.test(sha256)) return fail('sha256', 'validation.invalid_format')
-  const size = typeof o.size === 'number' ? o.size : NaN
+  const size = typeof o.size === 'number' ? o.size : Number.NaN
   if (!Number.isFinite(size) || size <= 0 || size > MAX_ATTACHMENT_BYTES) {
     return fail('size', 'validation.invalid_integer')
   }

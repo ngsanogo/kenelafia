@@ -48,9 +48,10 @@ ENV PATH=$PNPM_HOME:$PATH
 # Node 25 and later ship no corepack, so pnpm is installed by name at the exact version
 # package.json `packageManager` and `mise.toml` pin. A pnpm of another version would download the
 # pinned one and re-exec into it on every command: a self-download is not a pin.
-# `--allow-scripts=pnpm`: npm warns on an install script it was not told to allow, and
-# pnpm's is what puts its native binary in place.
-RUN npm install -g --allow-scripts=pnpm pnpm@12.16.1
+# `--ignore-scripts` skips every lifecycle script. pnpm's own installer is what replaces
+# the placeholder with the native binary; Node cannot load the placeholder as a module.
+RUN npm install -g --ignore-scripts pnpm@12.16.1 \
+ && node "$(npm root -g)/pnpm/install.js"
 WORKDIR /app
 
 # -----------------------------------------------------------------------------

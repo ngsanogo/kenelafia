@@ -10,7 +10,7 @@
  *   CHECK_PROD_ENV_FILE=/path/to/.env node scripts/check-prod-env.mjs
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, isAbsolute, relative, resolve } from 'node:path'
 import { ROOT, isEntryPoint } from './lib/entry.mjs'
 
 const LABEL = 'check-prod-env'
@@ -113,9 +113,41 @@ export function inspectProdEnv(env) {
   return findings
 }
 
+/**
+ * Resolve the env file the operator named. Relative paths stay inside the repository;
+ * an absolute path is accepted only when its name starts with `.env` (the go-live runbook
+ * passes `CHECK_PROD_ENV_FILE=/path/.env`). Anything else is refused before a read.
+ *
+ * @param {string} arg
+ * @param {string} [root]
+ */
+export function resolveProdEnvPath(arg, root = ROOT) {
+  if (typeof arg !== 'string' || arg.trim() === '') {
+    throw new Error(`${LABEL}: empty path`)
+  }
+  const resolved = resolve(root, arg)
+  const name = basename(resolved)
+  if (!name.startsWith('.env')) {
+    throw new Error(`${LABEL}: refusing to read a file whose name does not start with .env`)
+  }
+  if (!isAbsolute(arg)) {
+    const rel = relative(resolve(root), resolved)
+    if (rel.startsWith('..') || isAbsolute(rel)) {
+      throw new Error(`${LABEL}: refusing a path outside the repository`)
+    }
+  }
+  return resolved
+}
+
 function main() {
   const arg = process.argv[2] ?? process.env.CHECK_PROD_ENV_FILE ?? '.env.prod'
-  const path = arg.startsWith('/') ? arg : join(ROOT, arg)
+  let path
+  try {
+    path = resolveProdEnvPath(arg)
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err))
+    process.exit(2)
+  }
   if (!existsSync(path)) {
     console.error(`${LABEL}: missing ${path}`)
     console.error('Pass a path or set CHECK_PROD_ENV_FILE. Template: .env.prod.example')

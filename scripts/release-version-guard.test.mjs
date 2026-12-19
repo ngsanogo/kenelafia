@@ -14,7 +14,7 @@ function checkoutAt(version) {
 test('lets a release through when package.json already names its version', async (t) => {
   const cwd = checkoutAt('0.2.0')
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  await verifyRelease({}, { cwd, nextRelease: { version: '0.2.0' } })
+  await assert.doesNotReject(verifyRelease({}, { cwd, nextRelease: { version: '0.2.0' } }))
 })
 
 test('refuses a release package.json does not name, and says which version to set', async (t) => {

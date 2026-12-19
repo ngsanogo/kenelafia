@@ -9,7 +9,7 @@ import {
   queryCallSite,
   unlistedRlsAccess,
 } from './rlsScope.js'
-import { roleSwitch } from './rlsScopeGuard.js'
+import { endsTransaction, roleSwitch } from './rlsScopeGuard.js'
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -24,6 +24,16 @@ function stack(...frames: string[]): string {
     '\n',
   )
 }
+
+describe('endsTransaction', () => {
+  it('recognises COMMIT, ROLLBACK and END, with optional space and semicolon', () => {
+    expect(endsTransaction('COMMIT')).toBe(true)
+    expect(endsTransaction('  rollback ;  ')).toBe(true)
+    expect(endsTransaction('END;')).toBe(true)
+    expect(endsTransaction('COMMIT work')).toBe(false)
+    expect(endsTransaction(`COMMIT${' '.repeat(50_000)}x`)).toBe(false)
+  })
+})
 
 describe('rlsScope — which statements are checked, and who is held to account', () => {
   it('names the forced-RLS tables a statement reads or writes, whatever the verb', () => {

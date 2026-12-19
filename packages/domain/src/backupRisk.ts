@@ -50,7 +50,7 @@ export function assessBackupRisk(input: BackupRiskInput): BackupRisk {
 
   if (atRisk.length === 0) return { level: 'ok', atRiskCount: 0, atRiskDays: 0 }
 
-  const atRiskSince = atRisk.reduce((min, t) => (t < min ? t : min))
+  const atRiskSince = atRisk.reduce((min, t) => (t < min ? t : min), atRisk[0])
   const atRiskDays = wholeDaysBetween(atRiskSince, input.now)
   const level: BackupRiskLevel =
     atRiskDays >= DANGER_AFTER_DAYS ? 'danger' : atRiskDays >= WARN_AFTER_DAYS ? 'warn' : 'ok'

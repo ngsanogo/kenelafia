@@ -32,11 +32,18 @@ export interface Weighted<T> {
  * bundle to the diagnostics module for eight lines). `Math.random` is deliberately NOT used: the demo
  * must render the same cohort every run.
  */
+/** ECMAScript ToInt32, the 32-bit wrap mulberry32 relies on. */
+function toInt32(n: number): number {
+  const truncated = Math.trunc(n)
+  const modulo = ((truncated % 4294967296) + 4294967296) % 4294967296
+  return modulo >= 2147483648 ? modulo - 4294967296 : modulo
+}
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
+    a = toInt32(a)
+    a = toInt32(a + 0x6d2b79f5)
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296

@@ -98,7 +98,7 @@ export function satisfiesSpdx(expr, accept) {
 export function spdxIds(expr) {
   return expr
     .replace(/[()]/g, ' ')
-    .split(/\s+(?:OR|AND)\s+/i)
+    .split(/[ \t\n\r]+(?:OR|AND)[ \t\n\r]+/i)
     .map((s) => s.trim())
     .filter(Boolean)
 }
@@ -285,7 +285,10 @@ export function inspect({ policy, prod, all }) {
     for (const ex of exceptions) {
       if (!ex.used) unusedExceptions.push({ scope, packages: ex.packages, license: ex.license })
     }
-    stats[scope] = { packages: packages.length, families: [...families].sort() }
+    stats[scope] = {
+      packages: packages.length,
+      families: [...families].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    }
   }
 
   return { violations, unusedExceptions, stats }

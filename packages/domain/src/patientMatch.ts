@@ -75,7 +75,11 @@ const YEARS_APART_ESTIMATED = 5
  * "Coulibaly Traoré" = "Traoré Coulibaly", "Ba Diallo" ≈ "Diallo Ba".
  */
 function tokenSort(s: string): string {
-  return s.split(' ').filter(Boolean).sort().join(' ')
+  return s
+    .split(' ')
+    .filter(Boolean)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .join(' ')
 }
 
 function holds(longer: string, shorter: string): boolean {

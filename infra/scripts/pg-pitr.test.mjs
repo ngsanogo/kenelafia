@@ -2,7 +2,7 @@
  * Config shape guards for pgBackRest PITR (encryption, retention, no inline comments, socket wiring).
  * Documented --entrypoint scripts must exist in the service Dockerfile.
  */
-import { describe, it } from 'node:test'
+import { before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -28,16 +28,23 @@ function serviceBlock(text, name) {
 /** key=value pairs, ignoring [sections], blank lines and whole-line comments. */
 const settings = new Map()
 const valueLines = []
-for (const raw of conf.split('\n')) {
-  const line = raw.trim()
-  if (!line || line.startsWith('#') || line.startsWith('[')) continue
-  const eq = line.indexOf('=')
-  assert.ok(eq > 0, `non key=value config line: ${JSON.stringify(line)}`)
-  settings.set(line.slice(0, eq).trim(), line.slice(eq + 1).trim())
-  valueLines.push(line)
-}
 
 describe('pgbackrest.conf — the repository cannot be silently weakened (#257)', () => {
+  before(() => {
+    for (const raw of conf.split('\n')) {
+      const line = raw.trim()
+      if (!line || line.startsWith('#') || line.startsWith('[')) continue
+      const eq = line.indexOf('=')
+      assert.ok(eq > 0, `non key=value config line: ${JSON.stringify(line)}`)
+      settings.set(line.slice(0, eq).trim(), line.slice(eq + 1).trim())
+      valueLines.push(line)
+    }
+  })
+
+  it('is only key=value lines, so a stray comment cannot silently drop a setting', () => {
+    assert.ok(settings.size > 0, 'pgbackrest.conf named no settings')
+  })
+
   it('encrypts the repository at rest (aes-256)', () => {
     assert.equal(settings.get('repo1-cipher-type'), 'aes-256-cbc')
   })

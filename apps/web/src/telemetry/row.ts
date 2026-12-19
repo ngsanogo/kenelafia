@@ -60,18 +60,35 @@ export function telemetryKey(p: TelemetryKeyParts): string {
  * Browser engine as `${engine}-${major}`. Never store the raw UA (fingerprint; some ROMs put the
  * device name in it). Most-specific probe first — Samsung/Edge claim Chrome; iOS browsers claim Safari.
  */
+function webkitMajor(userAgent: string): string | null {
+  const at = userAgent.indexOf('Version/')
+  if (at < 0) return null
+  let i = at + 'Version/'.length
+  let major = ''
+  while (i < userAgent.length && userAgent[i] >= '0' && userAgent[i] <= '9') {
+    major += userAgent[i]
+    i += 1
+  }
+  if (!major) return null
+  while (i < userAgent.length && userAgent[i] !== ')') {
+    if (userAgent.startsWith('Safari', i)) return major
+    i += 1
+  }
+  return null
+}
+
 export function browserEngine(userAgent: string): string {
   const probes: readonly [BrowserEngine, RegExp][] = [
     ['samsung', /SamsungBrowser\/(\d+)/],
     ['firefox', /(?:Firefox|FxiOS)\/(\d+)/],
     ['chromium', /(?:Chrome|Chromium|CriOS)\/(\d+)/],
-    ['webkit', /Version\/(\d+)[^)]*Safari/],
   ]
   for (const [engine, probe] of probes) {
     const m = probe.exec(userAgent)
     if (m) return `${engine}-${m[1]}`
   }
-  return 'other-0'
+  const safari = webkitMajor(userAgent)
+  return safari ? `webkit-${safari}` : 'other-0'
 }
 
 /** Wall-clock ms onto a bucket — a raw duration is high-cardinality. */

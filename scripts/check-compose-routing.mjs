@@ -16,15 +16,16 @@ export function traefikLabels(text) {
   const out = []
   let inServices = false
   let service = null
-  text.split('\n').forEach((raw, i) => {
+  text.split('\n').forEach((line, i) => {
+    const raw = line.endsWith('\r') ? line.slice(0, -1) : line
     if (/^services:\s*$/.test(raw)) {
       inServices = true
       service = null
       return
     }
     if (inServices && /^[A-Za-z]/.test(raw)) inServices = false
-    if (inServices && /^  [a-zA-Z0-9_-]+:\s*$/.test(raw)) service = raw.trim().slice(0, -1)
-    const m = /^\s+(traefik\.[^:\s]+):\s*(.*)$/.exec(raw)
+    if (inServices && /^  [a-zA-Z0-9_-]+:[ \t]*$/.test(raw)) service = raw.trim().slice(0, -1)
+    const m = /^[ \t]+(traefik\.[^:\s]+):[ \t]*(.*)$/.exec(raw)
     if (m) {
       out.push({
         key: m[1],
@@ -43,7 +44,11 @@ export function traefikLabels(text) {
  * @param {string} rule
  */
 export function hostMatchers(rule) {
-  return JSON.stringify([...rule.matchAll(/Host(?:Regexp)?\(`[^`]*`\)/g)].map((m) => m[0]).sort())
+  return JSON.stringify(
+    [...rule.matchAll(/Host(?:Regexp)?\(`[^`]*`\)/g)]
+      .map((m) => m[0])
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  )
 }
 
 /**

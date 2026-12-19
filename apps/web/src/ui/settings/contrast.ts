@@ -14,14 +14,16 @@ export function parseColor(value: string): Rgb | null {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(text)?.[1]
   if (hex) {
     const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex
-    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as unknown as Rgb
+    return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16)) as unknown as Rgb
   }
   const fn = /^rgba?\(([^)]*)\)$/.exec(text)?.[1]
   if (!fn) return null
   const parts = fn.split(/[\s,/]+/).filter(Boolean)
   if (parts.length < 3 || parts.length > 4) return null
   if (parts.length === 4) {
-    const alpha = parts[3].endsWith('%') ? parseFloat(parts[3]) / 100 : parseFloat(parts[3])
+    const alpha = parts[3].endsWith('%')
+      ? Number.parseFloat(parts[3]) / 100
+      : Number.parseFloat(parts[3])
     if (!(alpha >= 1)) return null
   }
   const channels = parts.slice(0, 3).map(Number)

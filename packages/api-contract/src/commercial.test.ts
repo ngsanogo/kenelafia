@@ -364,6 +364,22 @@ describe('a demo request', () => {
     expect(parseLeadRequest(lead({ email: 'awa.example.org' }))).toEqual(
       rejection('email', 'validation.invalid_format'),
     )
+    expect(parseLeadRequest(lead({ email: 'awa@example.org' }))).toMatchObject({ ok: true })
+    expect(parseLeadRequest(lead({ email: 'awa @example.org' }))).toEqual(
+      rejection('email', 'validation.invalid_format'),
+    )
+    expect(parseLeadRequest(lead({ email: 'awa@example' }))).toEqual(
+      rejection('email', 'validation.invalid_format'),
+    )
+    expect(parseLeadRequest(lead({ email: 'awa@example.' }))).toEqual(
+      rejection('email', 'validation.invalid_format'),
+    )
+    expect(parseLeadRequest(lead({ email: 'awa@@example.org' }))).toEqual(
+      rejection('email', 'validation.invalid_format'),
+    )
+    expect(parseLeadRequest(lead({ email: 'awa@\u00a0example.org' }))).toEqual(
+      rejection('email', 'validation.invalid_format'),
+    )
     expect(parseLeadRequest(lead({ city: '' }))).toEqual(rejection('city', 'validation.required'))
     expect(parseLeadRequest(lead({ country: 'x'.repeat(81) }))).toEqual(
       rejection('country', 'validation.max_length'),

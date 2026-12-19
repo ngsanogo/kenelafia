@@ -43,6 +43,16 @@ function expectDistribution(
 const bandLabel = (v: readonly [number, number]): string => `${v[0]}-${v[1]}`
 const inBand = (n: number, band: readonly [number, number]): boolean => n >= band[0] && n <= band[1]
 
+describe('mulberry32', () => {
+  it('keeps the 32-bit wrap the demo cohort and the sync simulation already rely on', () => {
+    const rng = mulberry32(1)
+    expect([rng(), rng(), rng(), rng(), rng(), rng()]).toEqual([
+      0.6270739405881613, 0.002735721180215478, 0.5274470399599522, 0.9810509674716741,
+      0.9683778982143849, 0.281103502959013,
+    ])
+  })
+})
+
 describe('weightedPick', () => {
   it('honours the weights across many draws (a 90/10 table lands near 90/10)', () => {
     const rng = mulberry32(1)

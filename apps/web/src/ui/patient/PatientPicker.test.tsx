@@ -63,4 +63,9 @@ describe('PatientPicker', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('list')).toBeNull()
   })
+
+  it('puts the caret in the search field when the picker opens', () => {
+    show(null)
+    expect(screen.getByRole('searchbox', { name: 'Patient' })).toHaveFocus()
+  })
 })

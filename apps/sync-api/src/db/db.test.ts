@@ -17,6 +17,27 @@ const TEST_DB = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? dat
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+describe('databaseUrl', () => {
+  it('refuses to guess, and names no credential', () => {
+    const previous = process.env.DATABASE_URL
+    delete process.env.DATABASE_URL
+    try {
+      let thrown: unknown
+      try {
+        databaseUrl()
+      } catch (err) {
+        thrown = err
+      }
+      expect(thrown).toBeInstanceOf(Error)
+      expect(String(thrown)).toMatch(/DATABASE_URL must be set\. Refusing to guess\./)
+      expect(String(thrown)).not.toMatch(/postgres:\/\//)
+    } finally {
+      if (previous === undefined) delete process.env.DATABASE_URL
+      else process.env.DATABASE_URL = previous
+    }
+  })
+})
+
 describe('runMigrations', () => {
   let pool: pg.Pool
 

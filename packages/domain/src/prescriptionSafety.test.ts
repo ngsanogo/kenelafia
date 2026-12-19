@@ -755,14 +755,20 @@ describe('catalog integrity — the data the engine trusts', () => {
       category: 'medication',
       classes: ['opioid'],
     } as AllergenDef
+    const alsoUnreachable = {
+      code: 'AUTRE',
+      frLabel: '',
+      category: 'medication',
+      classes: ['opioid'],
+    } as AllergenDef
     const food = { code: 'PEANUT', frLabel: '', category: 'food' } as AllergenDef
     const catalog = [
       { code: 'D', dci: 'Amoxicilline', form: 'capsule', classes: ['penicillin'], category: '' },
     ] as MedicationCatalogItem[]
-    // `covered` matches amoxicillin (a penicillin), `food` is not a drug, only `FICTIF` is unmatched.
-    expect(medicationAllergensWithoutFormularyMatch([covered, unreachable, food], catalog)).toEqual([
-      'FICTIF',
-    ])
+    // `covered` matches amoxicillin (a penicillin), `food` is not a drug; unmatched codes come back sorted.
+    expect(
+      medicationAllergensWithoutFormularyMatch([covered, unreachable, alsoUnreachable, food], catalog),
+    ).toEqual(['AUTRE', 'FICTIF'])
   })
 
   it('the barrier now ACTUALLY fires for the three allergens #72 made reachable', () => {
@@ -814,13 +820,20 @@ describe('catalog integrity — the data the engine trusts', () => {
       classesB: ['opioid'],
       severity: 'warning',
     } as DrugInteractionDef
+    const alsoUnreachable = {
+      code: 'AUTRE',
+      frLabel: '',
+      classesA: ['penicillin'],
+      classesB: ['opioid'],
+      severity: 'warning',
+    } as DrugInteractionDef
     const catalog = [
       { code: 'A', dci: 'Amoxicilline', form: 'capsule', classes: ['penicillin'], category: '' },
       { code: 'B', dci: 'Ibuprofène', form: 'tablet', classes: ['nsaid'], category: '' },
     ] as MedicationCatalogItem[]
-    // `reachable` has both families stocked; no medicine of `unreachable`'s opioid side is.
-    expect(interactionPairsWithoutFormularyCoverage([reachable, unreachable], catalog)).toEqual([
-      'FICTIF',
-    ])
+    // `reachable` has both families stocked; unmatched pairs come back sorted.
+    expect(
+      interactionPairsWithoutFormularyCoverage([reachable, unreachable, alsoUnreachable], catalog),
+    ).toEqual(['AUTRE', 'FICTIF'])
   })
 })

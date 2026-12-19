@@ -651,7 +651,7 @@ export function medicationAllergensWithoutFormularyMatch(
   return allergens
     .filter((a) => a.category === 'medication' && !formularyCanMatch(a, catalog))
     .map((a) => a.code)
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
 /**
@@ -678,7 +678,7 @@ export function interactionPairsWithoutFormularyCoverage(
   return interactions
     .filter((r) => !(covered(r.classesA) && covered(r.classesB)))
     .map((r) => r.code)
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
 /**
