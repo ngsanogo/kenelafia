@@ -45,7 +45,11 @@ import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { can, permissionsOfModulesOff, resolveModuleFlags, type ModuleId } from '@kenelafia/api-contract'
 import { addDays } from '@/clinical/obstetric'
 import { nowIso } from '@/core/clock'
-import { startEncounter, finishEncounter, saveObservation } from '@/repo/clinical'
+import { LABOR_ENCOUNTER_TYPE, finishEncounter, saveObservation, startEncounter } from '@/repo/clinical'
+import { loadSite } from '@/app/runtime'
+import { encounterTypeLabel } from '@/clinical/catalog'
+import { resolveSchedule } from '@/clinical/schedule'
+import type { VisitScheduleEntry } from '@/clinical/types'
 import { openPregnancy } from '@/repo/pregnancy'
 import { DEMO_BACKGROUND_SEED, generateBackgroundCohort } from './weightedCohort'
 import { createAppointment, updateAppointmentStatus } from '@/repo/appointments'
@@ -303,14 +307,23 @@ export async function seedDemoData(
     return written
   }
 
-  /** Starts a visit (gestational age frozen if `lmp` provided) and counts. */
+  // The facility's antenatal schedule names each contact (« 2e CPN »), as when a midwife starts one.
+  let schedule: VisitScheduleEntry[] | undefined
+  /**
+   * Starts a visit (gestational age frozen if `lmp` provided) and counts. Named as the product
+   * names a visit it starts, so a seeded chart and a new visit read the same.
+   */
   async function visit(
     patient: Patient,
     typeCode: string,
-    typeLabel: string,
     whenDelta: number,
     opts: { pregnancy?: Pregnancy; finish?: boolean } = {},
   ): Promise<Encounter> {
+    schedule ??= resolveSchedule(await loadSite(db))
+    const typeLabel =
+      typeCode === LABOR_ENCOUNTER_TYPE.code
+        ? LABOR_ENCOUNTER_TYPE.label
+        : encounterTypeLabel(typeCode, schedule)
     const when = at(whenDelta)
     const enc = await startEncounter(
       db,
@@ -479,7 +492,7 @@ export async function seedDemoData(
       const day = cpnDay(lmpDelta, rank)
       // A visit after today has not happened: the chart would show it, open, dated next month.
       if (day > 0) break
-      const enc = await visit(patient, `CPN${rank}`, `CPN ${rank}`, day, {
+      const enc = await visit(patient, `CPN${rank}`, day, {
         pregnancy: preg,
         finish: true,
       })
@@ -501,7 +514,7 @@ export async function seedDemoData(
     const deltas = spacedVisitDeltas(count, lastDelta, spanDays)
     const out: Encounter[] = []
     for (let i = 0; i < deltas.length; i++) {
-      const enc = await visit(patient, 'MG', 'Médecine générale', deltas[i], { finish: true })
+      const enc = await visit(patient, 'MG', deltas[i], { finish: true })
       await vitals(enc, at(deltas[i]), mgVitalsForVisit({ ...base, visitIndex: i, visitCount: count }))
       out.push(enc)
     }
@@ -519,7 +532,7 @@ export async function seedDemoData(
     const deltas = spacedVisitDeltas(count, lastDelta, spanDays)
     const out: Encounter[] = []
     for (let i = 0; i < deltas.length; i++) {
-      const enc = await visit(patient, 'PED', 'Consultation pédiatrique', deltas[i], { finish: true })
+      const enc = await visit(patient, 'PED', deltas[i], { finish: true })
       await vitals(
         enc,
         at(deltas[i]),
@@ -539,7 +552,7 @@ export async function seedDemoData(
     const deltas = spacedVisitDeltas(3, lastDelta, 14)
     const out: Encounter[] = []
     for (let i = 0; i < 3; i++) {
-      const enc = await visit(patient, 'PALU', 'Consultation malaria', deltas[i], { finish: true })
+      const enc = await visit(patient, 'PALU', deltas[i], { finish: true })
       await vitals(enc, at(deltas[i]), paluVitalsForVisit(i, base))
       out.push(enc)
     }
@@ -730,7 +743,7 @@ export async function seedDemoData(
         ctx,
       )
       d.pregnancies++
-      const enc = await visit(patient, 'CPN', 'Consultation prénatale', visitDelta, {
+      const enc = await visit(patient, 'CPN', visitDelta, {
         pregnancy,
         finish: true,
       })

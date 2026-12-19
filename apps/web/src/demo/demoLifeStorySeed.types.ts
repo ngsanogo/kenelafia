@@ -23,7 +23,6 @@ export interface DemoSeedHelpers {
   visit: (
     patient: import('@kenelafia/domain/entities').Patient,
     typeCode: string,
-    typeLabel: string,
     whenDelta: number,
     opts?: { pregnancy?: import('@kenelafia/domain/entities').Pregnancy; finish?: boolean },
   ) => Promise<Encounter>

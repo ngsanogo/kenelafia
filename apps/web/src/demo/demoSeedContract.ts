@@ -86,7 +86,6 @@ export interface DemoShowcaseTenDeps {
   visit: (
     patient: Patient,
     typeCode: string,
-    typeLabel: string,
     whenDelta: number,
     opts?: { pregnancy?: Pregnancy; finish?: boolean },
   ) => Promise<Encounter>

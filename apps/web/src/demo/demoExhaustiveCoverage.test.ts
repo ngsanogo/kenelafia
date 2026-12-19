@@ -149,7 +149,7 @@ describe('exhaustive coverage — the audit trail contains no invented correctio
    */
   it('every consultation it creates keeps all six constants', async () => {
     const encounters = await repos.encounters.listActive()
-    const ours = encounters.filter((e) => e.type?.text === 'Médecine générale')
+    const ours = encounters.filter((e) => e.type?.text === 'Consultation générale')
     const observations = await repos.observations.listActive()
     const forms = await repos.formResponses.listActive()
     const withForm = new Set(forms.map((f) => f.encounterId))

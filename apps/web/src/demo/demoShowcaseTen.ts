@@ -186,7 +186,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
     ctx,
   )
 
-  const pharyngEnc = await deps.visit(konate, 'MG', 'Médecine générale', -2200, { finish: true })
+  const pharyngEnc = await deps.visit(konate, 'MG', -2200, { finish: true })
   await deps.vitals(pharyngEnc, deps.at(-2200), {
     poids: 61,
     taille: 165,
@@ -199,7 +199,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
   await deps.diagnosis(pharyngEnc, 'diagnostic-general', 'PHARYNGITE-AIGUE')
   await deps.history(pharyngEnc, 'atcd-medicaux-codes', ['ASTHME'])
 
-  const htaEnc = await deps.visit(konate, 'MG', 'Médecine générale', -1800, { finish: true })
+  const htaEnc = await deps.visit(konate, 'MG', -1800, { finish: true })
   await deps.vitals(htaEnc, deps.at(-1800), {
     poids: 63,
     taille: 165,
@@ -209,7 +209,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
   })
   await deps.diagnosis(htaEnc, 'diagnostic-general', 'HTA-ESSENTIELLE')
 
-  const asthmaEnc = await deps.visit(konate, 'MG', 'Médecine générale', -1650, { finish: true })
+  const asthmaEnc = await deps.visit(konate, 'MG', -1650, { finish: true })
   await deps.vitals(asthmaEnc, deps.at(-1650), {
     poids: 62,
     taille: 165,
@@ -226,7 +226,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
     'Crise d’asthme modérée — sibilants bilatéraux, salbutamol nébulisé, amélioration.',
   )
 
-  const chirEnc = await deps.visit(konate, 'CHIR', 'Consultation chirurgicale', -1600, { finish: true })
+  const chirEnc = await deps.visit(konate, 'CHIR', -1600, { finish: true })
   await deps.vitals(chirEnc, deps.at(-1600), {
     poids: 62,
     taille: 165,
@@ -318,7 +318,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
     taDiaStart: 76,
     taTrend: 'stable',
   })
-  const encDup = await deps.visit(p[SHOWCASE_TEN.DIARRA_DUP], 'MG', 'Médecine générale', -30, {
+  const encDup = await deps.visit(p[SHOWCASE_TEN.DIARRA_DUP], 'MG', -30, {
     finish: true,
   })
   await deps.vitals(encDup, deps.at(-30), {
@@ -536,7 +536,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
   })
   await deps.diagnosis(traoreVisits[0], 'diagnostic-general', 'HTA-ESSENTIELLE')
   await deps.history(traoreVisits[0], 'atcd-medicaux-codes', ['HTA_CHRONIQUE'])
-  const encChir = await deps.visit(traore, 'CHIR', 'Consultation chirurgicale', -3, { finish: true })
+  const encChir = await deps.visit(traore, 'CHIR', -3, { finish: true })
   await deps.vitals(encChir, deps.at(-3), {
     poids: 73,
     taille: 176,
@@ -680,7 +680,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
   await deps.history(diopVisits[0], 'atcd-chirurgicaux-codes', ['LAPAROTOMIE'])
   await deps.diagnosis(diopVisits[2], 'diagnostic-general', 'HTA-ESSENTIELLE')
   await seedVitalsScreening(diop, deps, 3, -120, 180)
-  const encCancel = await deps.visit(diop, 'MG', 'Médecine générale', -1)
+  const encCancel = await deps.visit(diop, 'MG', -1)
   await deps.vitals(encCancel, deps.at(-1), { poids: 57, 'ta-systolique': 138, 'ta-diastolique': 86 })
   const { cancelEncounter } = await import('@/repo/clinical')
   await cancelEncounter(db, repos, encCancel.id, ctx)

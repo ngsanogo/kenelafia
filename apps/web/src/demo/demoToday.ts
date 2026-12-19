@@ -10,6 +10,7 @@ import { getCurrentPregnancy } from '@/repo/pregnancy'
 import type { Appointment, Patient, User } from '@kenelafia/domain/entities'
 import { isSeededDemoPatient } from '@kenelafia/domain/demoData'
 import { lostToFollowUpPatients } from '@/repo/worklist'
+import { encounterTypeLabel } from '@/clinical/catalog'
 
 /**
  * DEMO ONLY — today's clinic for the wall-clock day the demo opens.
@@ -20,7 +21,6 @@ const DAY_PLAN: readonly {
   username: string
   programId: string
   typeCode: string
-  typeLabel: string
   morning: { start: string; count: number }
   afternoon?: { start: string; count: number }
   minutes: number
@@ -30,7 +30,6 @@ const DAY_PLAN: readonly {
     username: 'medecin',
     programId: 'general-medicine',
     typeCode: 'MG',
-    typeLabel: 'Médecine générale',
     morning: { start: '08:00', count: 8 },
     afternoon: { start: '14:30', count: 5 },
     minutes: 20,
@@ -40,7 +39,6 @@ const DAY_PLAN: readonly {
     username: 'sagefemme',
     programId: 'cpn',
     typeCode: 'CPN',
-    typeLabel: 'Consultation prénatale',
     morning: { start: '08:30', count: 6 },
     afternoon: { start: '15:00', count: 3 },
     minutes: 30,
@@ -50,7 +48,6 @@ const DAY_PLAN: readonly {
     username: 'infirmier',
     programId: 'pediatrics',
     typeCode: 'PED',
-    typeLabel: 'Consultation pédiatrique',
     morning: { start: '08:15', count: 7 },
     minutes: 15,
     sees: (_p, age) => age < 12,
@@ -178,7 +175,12 @@ export async function ensureDemoToday(
           ? await startEncounter(
               rt.db,
               rt.repos,
-              { patientId: patient.id, typeCode: plan.typeCode, typeLabel: plan.typeLabel, at: start },
+              {
+                patientId: patient.id,
+                typeCode: plan.typeCode,
+                typeLabel: encounterTypeLabel(plan.typeCode),
+                at: start,
+              },
               ctx,
             )
           : undefined
@@ -273,7 +275,7 @@ async function visit(
       patientId: patient.id,
       pregnancyId: pregnancy?.id,
       typeCode: plan.typeCode,
-      typeLabel: plan.typeLabel,
+      typeLabel: encounterTypeLabel(plan.typeCode),
       at: start,
       lmp: pregnancy?.lmp,
     },

@@ -37,6 +37,9 @@ import type { WriteContext } from '@/repo/repository'
 import { ENTITY_KIND_MODULE, resolveModuleFlags } from '@kenelafia/api-contract'
 import { addCalendarDays, nowIso, recordedCalendarDay, todayLocalIso } from '@/core/clock'
 import { LABOR_ENCOUNTER_TYPE } from '@/repo/clinical'
+import { loadSite } from '@/app/runtime'
+import { encounterTypeLabel } from '@/clinical/catalog'
+import { resolveSchedule } from '@/clinical/schedule'
 import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
 
 let dbCounter = 0
@@ -560,6 +563,24 @@ describe('Demo data — complete care journey (every feature has an example)', (
     expect(merged[0].deletedAt).not.toBeNull()
     const survivorInvoices = await listPatientInvoices(db, repos, merged[0].mergedInto!)
     expect(survivorInvoices.length).toBeGreaterThan(0) // the duplicate's invoice follows the merge
+  }, 180_000)
+
+  it('names every seeded visit as the product names a visit it starts', async () => {
+    await seedDemoData(db, repos, index, admin, {
+      skipPatientMerge: true,
+      backgroundCohortCount: DEMO_BACKGROUND_PATIENTS,
+    })
+    const schedule = resolveSchedule(await loadSite(db))
+    const misnamed = new Set<string>()
+    for (const e of await repos.encounters.listActive()) {
+      const code = e.type.coding?.[0]?.code ?? ''
+      const expected =
+        code === LABOR_ENCOUNTER_TYPE.code
+          ? LABOR_ENCOUNTER_TYPE.label
+          : encounterTypeLabel(code, schedule)
+      if (e.type.text !== expected) misnamed.add(`${code}: ${e.type.text} ≠ ${expected}`)
+    }
+    expect([...misnamed]).toEqual([])
   }, 180_000)
 
   it('gives an adult one height: a grown woman does not shrink 4 cm between two visits', async () => {
