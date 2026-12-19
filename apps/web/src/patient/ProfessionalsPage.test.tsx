@@ -63,6 +63,13 @@ describe('ProfessionalsPage', () => {
               yearlyPrice: null,
               modules: [],
             }),
+            plan({
+              id: 'cabinet-solo',
+              name: 'Cabinet solo',
+              maxPractitioners: 1,
+              highlighted: false,
+              modules: [],
+            }),
           ]),
         )}
       />,
@@ -82,6 +89,8 @@ describe('ProfessionalsPage', () => {
     const clinic = screen.getByRole('heading', { name: 'Clinique' }).closest('li')
     expect(clinic?.textContent).toContain(P.pro.practitionersUnlimited)
     expect(clinic?.textContent).not.toContain(P.pro.highlighted)
+    const solo = screen.getByRole('heading', { name: 'Cabinet solo' }).closest('li')
+    expect(solo?.textContent).toContain('Un seul soignant')
     expect(screen.queryByText(P.pro.onQuote)).not.toBeInTheDocument()
   })
 

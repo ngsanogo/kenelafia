@@ -440,7 +440,9 @@ function PlanCard({ plan, onChoose }: { plan: PublicPlan; onChoose: () => void }
         <li>
           {plan.maxPractitioners === null
             ? P.pro.practitionersUnlimited
-            : fmt(P.pro.practitioners, { count: String(plan.maxPractitioners) })}
+            : plan.maxPractitioners === 1
+              ? P.pro.practitionersOne
+              : fmt(P.pro.practitioners, { count: String(plan.maxPractitioners) })}
         </li>
         <li>{fmt(P.pro.smsIncluded, { count: String(plan.smsPerMonth) })}</li>
         {plan.modules.length > 0 ? (
