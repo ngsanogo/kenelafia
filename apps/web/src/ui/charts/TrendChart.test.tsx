@@ -164,8 +164,42 @@ describe('TrendChart — a flat series stays flat, in the reader’s notation', 
     ]
     const { container } = render(<TrendChart title="Taille" points={points} minSpan={6} />)
     const texts = [...container.querySelectorAll('text')].map((t) => t.textContent)
-    expect(texts).toContain('179,6')
-    expect(texts).toContain('172,4')
+    // The axis names what was measured, in the reader's notation; the 6 cm the plot spans to keep
+    // the line flat (172,4–179,6) is drawn, not printed. The lowest, a millimetre below, would
+    // print over the highest.
+    expect(texts).toContain('176,1')
+    expect(texts).not.toContain('179,6')
     expect(texts.some((t) => t?.includes('.'))).toBe(false)
+  })
+})
+
+describe('TrendChart — value axis', () => {
+  afterEach(cleanup)
+
+  const axisLabels = (container: HTMLElement) =>
+    [...container.querySelectorAll('svg text')].map((t) => t.textContent)
+
+  it('labels the highest and lowest saturation measured, never a margin no oximeter reads', () => {
+    const points: TrendPoint[] = [
+      { label: 'a', value: 94 },
+      { label: 'b', value: 97 },
+      { label: 'c', value: 100 },
+    ]
+    const { container } = render(<TrendChart title="SpO₂" unit="%" points={points} minSpan={6} />)
+    const labels = axisLabels(container)
+    expect(labels).toContain('100')
+    expect(labels).toContain('94')
+    // The plot's bounds with their margin: 100,6 and 93,4.
+    expect(labels).not.toContain('100,6')
+    expect(labels).not.toContain('93,4')
+  })
+
+  it('labels one value once when every measure is the same', () => {
+    const points: TrendPoint[] = [
+      { label: 'a', value: 162 },
+      { label: 'b', value: 162 },
+    ]
+    const { container } = render(<TrendChart title="Taille" unit="cm" points={points} minSpan={6} />)
+    expect(axisLabels(container).filter((t) => /^\d/.test(t ?? ''))).toEqual(['162'])
   })
 })

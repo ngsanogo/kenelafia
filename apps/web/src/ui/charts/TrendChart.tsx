@@ -136,7 +136,11 @@ export function TrendChart({
             />
           )
         })}
-        <ValueAxis yMin={yMin} yMax={yMax} />
+        <ValueAxis
+          y={y}
+          high={Math.max(...points.map((p) => p.value))}
+          low={Math.min(...points.map((p) => p.value))}
+        />
         <path d={path} fill="none" stroke="var(--color-ink)" strokeWidth={2} />
         {points.map((p, i) => (
           <circle key={i} cx={xAtIndex(i)} cy={y(p.value)} r={3} fill="var(--color-ink)" />
@@ -147,39 +151,44 @@ export function TrendChart({
   )
 }
 
-/** The two axes and the extreme values, in the second ink. Shared with the blood-pressure chart. */
+/** Height of a value label in view-box units: two closer than this would print over each other. */
+const LABEL_HEIGHT = 12
+
+/**
+ * The two axes and, in the second ink, the highest and the lowest value MEASURED, each at its own
+ * height. Not the plot's bounds: those carry a margin, and printed « 100,6 » beside a saturation or
+ * a height of « 165,6 » nobody measured. Shared with the blood-pressure chart.
+ */
 export function ValueAxis({
-  yMin,
-  yMax,
+  y,
+  high,
+  low,
   right = CHART.W - CHART.padR,
 }: {
-  yMin: number
-  yMax: number
+  y: (v: number) => number
+  high: number
+  low: number
   right?: number
 }) {
   const { H, padL, padT, padB } = CHART
+  const label = (v: number) => (
+    <text
+      key={v}
+      x={padL - 4}
+      y={y(v) + 4}
+      textAnchor="end"
+      fill="var(--color-muted)"
+      className="text-xs tabular-nums"
+    >
+      {formatAxisValue(v)}
+    </text>
+  )
   return (
     <g>
       <line x1={padL} y1={padT} x2={padL} y2={H - padB} stroke="var(--color-line)" />
       <line x1={padL} y1={H - padB} x2={right} y2={H - padB} stroke="var(--color-line)" />
-      <text
-        x={padL - 4}
-        y={padT + 4}
-        textAnchor="end"
-        fill="var(--color-muted)"
-        className="text-xs tabular-nums"
-      >
-        {formatAxisValue(yMax)}
-      </text>
-      <text
-        x={padL - 4}
-        y={H - padB}
-        textAnchor="end"
-        fill="var(--color-muted)"
-        className="text-xs tabular-nums"
-      >
-        {formatAxisValue(yMin)}
-      </text>
+      {label(high)}
+      {y(low) - y(high) >= LABEL_HEIGHT ? label(low) : null}
     </g>
   )
 }
