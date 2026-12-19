@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures'
 import { fr } from '@kenelafia/i18n/fr'
-import { openDemoFacility, waitForDemoPatientList } from '../helpers'
+import { openDemoFacility, openWorkspaceNav, waitForDemoPatientList } from '../helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -71,4 +71,20 @@ test('on an 8-inch tablet held upright, the record keeps the name whole and its 
   const programs = page.getByRole('region', { name: fr.programs.title })
   await expect(programs.getByRole('button', { name: fr.encounter.new }).first()).toBeAttached()
   expect(await programs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
+test('at 1280 px the active prescriptions keep every action on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openDemoFacility(page, 'medecin')
+  await openWorkspaceNav(page, fr.nav.prescription)
+  const region = page.getByRole('region', { name: fr.prescription.activeTitle, exact: true })
+  const cancel = region.getByRole('button', { name: fr.prescription.cancel }).first()
+  await expect(cancel).toBeVisible({ timeout: 240_000 })
+  // The four labelled actions and the signature used to sit past the right edge: a clinician
+  // had to scroll the table sideways to cancel a prescription.
+  expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  const box = await cancel.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(1280)
 })

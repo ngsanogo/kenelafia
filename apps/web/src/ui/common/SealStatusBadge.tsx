@@ -17,14 +17,14 @@ export function SealStatusBadge({
   if (intact) {
     return (
       // Inline, not flex: the word keeps the baseline of the row or line it sits in.
-      <span className="text-sm whitespace-nowrap text-ok">
+      <span className="text-sm text-ok">
         <ShieldCheck size={16} aria-hidden className="mr-1 inline align-text-bottom" />
         {intactLabel}
       </span>
     )
   }
   return (
-    <span className="text-sm font-semibold whitespace-nowrap text-alert">
+    <span className="text-sm font-semibold text-alert">
       <ShieldAlert size={16} aria-hidden className="mr-1 inline align-text-bottom" />
       {brokenLabel}
     </span>

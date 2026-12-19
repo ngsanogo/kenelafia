@@ -52,7 +52,7 @@ export function ActivePrescriptionsCard({
         emptyMessage={S.prescription.activeEmpty}
         loadError={loadError}
       >
-        {/* Sized by its section, not by its rows: a wide table scrolls in its own region. */}
+        {/* Signature and actions wrap so a 1 280 px desk still shows Cancel without a sideways scroll. */}
         <Table caption={S.prescription.activeTitle} captionHidden>
           <thead>
             <tr>
@@ -100,7 +100,7 @@ export function ActivePrescriptionsCard({
                 </td>
                 {/* The badge has no text baseline of its own (it starts with an icon): top-aligned,
                     padded to sit on the row's first line. */}
-                <td className="px-3 pt-3 pb-2 align-top whitespace-nowrap">
+                <td className="px-3 pt-3 pb-2 align-top">
                   <SealStatusBadge
                     intact={seals.get(rx.id) === true}
                     intactLabel={S.prescription.sealIntact}
@@ -108,7 +108,7 @@ export function ActivePrescriptionsCard({
                   />
                 </td>
                 <td className="px-3 align-baseline">
-                  <div className="flex justify-end gap-1 whitespace-nowrap">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <RowAction icon={Printer} label={S.prescription.print} onPress={() => onPrint(rx)} />
                     <RowAction
                       icon={Repeat}
