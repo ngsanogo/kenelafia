@@ -33,7 +33,7 @@ export const patientEn: PatientStrings = {
   callUs: 'Call {phone}.',
   nothingOnline: 'No appointment can be booked online here right now.',
   returningQuestion: 'Have you been to this facility before?',
-  returningYes: 'Yes, I am already a patient',
+  returningYes: 'Yes, I have been seen there before',
   returningNo: 'No, this is my first time',
   motiveQuestion: 'What is the visit for?',
   minutes: '{n} min',
@@ -82,7 +82,7 @@ export const patientEn: PatientStrings = {
   gender: 'Sex',
   genderFemale: 'Female',
   genderMale: 'Male',
-  genderUnknown: 'I prefer not to say',
+  genderUnknown: 'Prefer not to say',
   reason: 'In a few words, why are you coming?',
   required: 'Required',
   invalid: {
@@ -111,7 +111,7 @@ export const patientEn: PatientStrings = {
   instructionsTitle: 'Before you come',
   smsReminders: 'Get a text reminder at {phone}',
   confirm: 'Confirm the appointment',
-  inYourAccount: 'You are signed in: this appointment will appear in your account.',
+  inYourAccount: 'This appointment will appear in your account.',
   confirming: 'Saving…',
   doneTitle: 'Appointment confirmed',
   doneWhen: '{date} at {time}',
@@ -240,7 +240,7 @@ export const patientEn: PatientStrings = {
       p1: 'This page describes, in plain language, what the service does with your data.',
       controllersHeading: 'Who is responsible?',
       controllersBody:
-        'For your health and appointment data in a facility, that facility is the controller. For the single-person account (sign-in identifier), the operated platform may be controller or processor under the contract that binds it to the facilities.',
+        'For your health and appointment data in a facility, that facility is the controller. For your personal account (sign-in identifier), the operated platform may be controller or processor under the contract that binds it to the facilities.',
       purposesHeading: 'Why is data recorded?',
       purposesBody:
         'To arrange an appointment, care for you, keep the record, bill the planned acts and, if the facility provides for it, research (which you may object to) or quality stewardship. Text reminders are sent only if you ask for them.',
@@ -325,7 +325,7 @@ export const patientEn: PatientStrings = {
       },
       {
         title: 'Clinics',
-        body: 'The whole team on consultation; optionally pharmacy, imaging and statistics, turned on by the operator.',
+        body: 'The whole team in the same record, with pharmacy, imaging and statistics as options.',
       },
     ],
     postsTitle: 'Desk by desk',
@@ -336,11 +336,11 @@ export const patientEn: PatientStrings = {
       },
       {
         title: 'Consultation',
-        body: 'Vital signs, examination, coded diagnosis and signed report.',
+        body: 'Vital signs, examination, diagnosis and signed report.',
       },
       {
         title: 'Prescription',
-        body: 'A printed prescription, with indicative alerts on allergies and some interactions.',
+        body: 'A printed prescription, written during the visit or from a template.',
       },
       {
         title: 'Till',
@@ -363,7 +363,7 @@ export const patientEn: PatientStrings = {
     why: [
       {
         title: 'Without the internet, through power cuts',
-        body: 'Each workstation keeps working offline: what is typed is saved on the workstation, then syncs when the network returns.',
+        body: 'Each workstation keeps working offline: what is typed is saved on the workstation, then goes to the server as soon as the network returns.',
       },
       {
         title: 'Hosted and encrypted data',
@@ -382,7 +382,8 @@ export const patientEn: PatientStrings = {
     plansLoading: 'Loading the offers…',
     perMonth: '{price} per month',
     perYear: 'or {price} per year',
-    practitioners: 'Up to {count} clinician(s)',
+    practitioners: 'Up to {count} clinicians',
+    practitionersOne: 'One clinician',
     practitionersUnlimited: 'Unlimited clinicians',
     smsIncluded: '{count} text messages included per month',
     modulesIncluded: 'Includes: {modules}',
@@ -461,9 +462,8 @@ export const patientEn: PatientStrings = {
     brand: 'Kéné Lafia',
     brandAria: 'Kéné Lafia — home',
     title: 'Kéné Lafia — Book an appointment',
-    headline: 'Care near you — with peace of mind',
-    subhead:
-      'A clear directory and simple online booking: find a clinician without the stress, in every city.',
+    headline: 'A clinician near you',
+    subhead: 'Search by city and specialty, then choose a free time.',
     where: 'Where?',
     wherePlaceholder: 'City…',
     cities: 'Suggested cities',

@@ -36,7 +36,7 @@ export const patientFr = {
   callUs: 'Appelez le {phone}.',
   nothingOnline: 'Aucun rendez-vous ne peut être pris en ligne ici pour le moment.',
   returningQuestion: 'Avez-vous déjà consulté dans cet établissement ?',
-  returningYes: 'Oui, j’y suis déjà suivi',
+  returningYes: 'Oui, j’y ai déjà consulté',
   returningNo: 'Non, c’est ma première fois',
   motiveQuestion: 'Pour quel motif ?',
   minutes: '{n} min',
@@ -85,7 +85,7 @@ export const patientFr = {
   gender: 'Sexe',
   genderFemale: 'Féminin',
   genderMale: 'Masculin',
-  genderUnknown: 'Je préfère ne pas le dire',
+  genderUnknown: 'Ne pas préciser',
   reason: 'En quelques mots, pourquoi venez-vous ?',
   required: 'Obligatoire',
   invalid: {
@@ -114,7 +114,7 @@ export const patientFr = {
   instructionsTitle: 'À savoir avant de venir',
   smsReminders: 'Recevoir un rappel par SMS au {phone}',
   confirm: 'Confirmer le rendez-vous',
-  inYourAccount: 'Vous êtes connecté : ce rendez-vous apparaîtra dans votre compte.',
+  inYourAccount: 'Ce rendez-vous apparaîtra dans votre compte.',
   confirming: 'Enregistrement…',
   doneTitle: 'Rendez-vous confirmé',
   doneWhen: '{date} à {time}',
@@ -244,7 +244,7 @@ export const patientFr = {
       p1: 'Cette page décrit, en langage clair, ce que le service fait avec vos données.',
       controllersHeading: 'Qui est responsable ?',
       controllersBody:
-        'Pour vos données de santé et de rendez‑vous dans un établissement, le responsable du traitement est cet établissement. Pour le compte « une personne » (identifiant de connexion), la plateforme opérée peut être responsable ou sous‑traitant selon le contrat qui le lie aux établissements.',
+        'Pour vos données de santé et de rendez‑vous dans un établissement, le responsable du traitement est cet établissement. Pour votre compte personnel (identifiant de connexion), la plateforme opérée peut être responsable ou sous‑traitant selon le contrat qui le lie aux établissements.',
       purposesHeading: 'Pourquoi des données sont‑elles enregistrées ?',
       purposesBody:
         'Organiser un rendez‑vous, vous soigner, tenir le dossier, facturer les actes prévus et, si l’établissement le prévoit, la recherche (à laquelle vous pouvez vous opposer) ou le pilotage qualité. Les rappels par SMS partent uniquement si vous les demandez.',
@@ -329,7 +329,7 @@ export const patientFr = {
       },
       {
         title: 'Cliniques',
-        body: 'Toute l’équipe sur la consultation ; en option, pharmacie, imagerie et statistiques, activées par l’opérateur.',
+        body: 'Toute l’équipe dans le même dossier, avec pharmacie, imagerie et statistiques en option.',
       },
     ],
     postsTitle: 'Poste par poste',
@@ -340,11 +340,11 @@ export const patientFr = {
       },
       {
         title: 'Consultation',
-        body: 'Constantes, examen, diagnostic codé et compte rendu signé.',
+        body: 'Constantes, examen, diagnostic et compte rendu signé.',
       },
       {
         title: 'Ordonnance',
-        body: 'Prescription imprimée, avec des alertes indicatives sur les allergies et certaines interactions.',
+        body: 'Ordonnance imprimée, écrite pendant la consultation ou à partir d’un modèle.',
       },
       {
         title: 'Caisse',
@@ -367,7 +367,7 @@ export const patientFr = {
     why: [
       {
         title: 'Sans internet, malgré les coupures',
-        body: 'Chaque poste continue de travailler hors connexion : la saisie est enregistrée sur le poste, puis se synchronise au retour du réseau.',
+        body: 'Chaque poste continue de travailler hors connexion : ce qui est saisi est gardé sur le poste, puis part au serveur dès que le réseau revient.',
       },
       {
         title: 'Des données hébergées et chiffrées',
@@ -386,7 +386,8 @@ export const patientFr = {
     plansLoading: 'Chargement des offres…',
     perMonth: '{price} par mois',
     perYear: 'ou {price} par an',
-    practitioners: 'Jusqu’à {count} soignant(s)',
+    practitioners: 'Jusqu’à {count} soignants',
+    practitionersOne: 'Un seul soignant',
     practitionersUnlimited: 'Soignants illimités',
     smsIncluded: '{count} SMS par mois compris',
     modulesIncluded: 'Comprend : {modules}',
@@ -464,9 +465,8 @@ export const patientFr = {
     brand: 'Kéné Lafia',
     brandAria: 'Kéné Lafia — accueil',
     title: 'Kéné Lafia — Prendre rendez-vous',
-    headline: 'La santé, près de chez vous — en toute sérénité',
-    subhead:
-      'Un annuaire clair et une prise de rendez-vous simple : trouver un soignant sans stress, pour chaque ville.',
+    headline: 'Un soignant près de chez vous',
+    subhead: 'Cherchez par ville et par spécialité, puis choisissez un horaire libre.',
     where: 'Où ?',
     wherePlaceholder: 'Ville…',
     cities: 'Villes suggérées',
@@ -515,7 +515,7 @@ export const patientFr = {
     resultsOne: '1 établissement',
     resultsMany: '{n} établissements',
     onMap: '{n} sur la carte',
-    none: 'Aucun établissement ne correspond. Essayez une autre ville ou une autre spécialité ou une autre zone.',
+    none: 'Aucun établissement ne correspond. Essayez une autre ville, une autre spécialité ou une autre zone.',
     noneTitle: 'Aucun établissement pour cette recherche',
     noneBody:
       'Élargissez la ville ou la spécialité, ou revenez à l’accueil. Les cabinets apparaissent dès qu’ils ouvrent la prise de rendez-vous en ligne.',

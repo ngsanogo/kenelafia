@@ -57,3 +57,41 @@ describe('the patient pages’ strings', () => {
     for (const path of IDENTICAL_ON_PURPOSE) expect(en.has(path), path).toBe(true)
   })
 })
+
+/**
+ * A patient booking a visit, or a physician reading the professionals' page, reads plain words.
+ * No word for how the software works, no plural left to the reader (« soignant(s) »), and no
+ * promise the product does not keep as it ships: decision support is off until a clinician signs
+ * it, so only the terms of use may speak of alerts, to say they are incomplete.
+ */
+describe('the patient pages speak plainly', () => {
+  const ALERTS_MAY_BE_NAMED = new Set(['legal.cgu.liabilityBody'])
+  const FR: readonly RegExp[] = [
+    /\(s\)/,
+    /synchronis|\bsync\b/i,
+    /« une personne »/,
+    /\bcodé/i,
+    /\balertes?\b/i,
+  ]
+  const EN: readonly RegExp[] = [
+    /\(s\)/,
+    /\bsync(?:ed|ing|s)?\b|synchronis/i,
+    /single-person account/i,
+    /\bcoded\b/i,
+    /\balerts?\b/i,
+  ]
+  const offending = (bundle: unknown, words: readonly RegExp[]): string[] =>
+    leaves(bundle)
+      .filter(([path, text]) =>
+        words.some((w) => w.test(text) && !(ALERTS_MAY_BE_NAMED.has(path) && /alert/i.test(w.source))),
+      )
+      .map(([path, text]) => `${path}: ${text}`)
+
+  it('in French', () => {
+    expect(offending(patientFr, FR)).toEqual([])
+  })
+
+  it('in English', () => {
+    expect(offending(patientEn, EN)).toEqual([])
+  })
+})
