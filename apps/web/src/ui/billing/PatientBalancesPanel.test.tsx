@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import type { AppRuntime } from '@/app/runtime'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { PatientBalancesPanel } from './PatientBalancesPanel'
 import { inFrancs } from '@/ui/common/inFrancs'
 
@@ -70,10 +70,9 @@ describe('PatientBalancesPanel (CAI-08)', () => {
     const onOpen = vi.fn()
     render(<PatientBalancesPanel rt={{} as AppRuntime} onOpenInvoice={onOpen} />)
 
-    expect(await screen.findByText(S.billing.balancesTitle)).toBeInTheDocument()
-    expect(
-      screen.getByText(fmt(S.billing.balancesSummary, { patients: 1, total: inFrancs(3500) })),
-    ).toBeInTheDocument()
+    // The title shows while the register loads: wait for the total, not for the title.
+    expect(await screen.findByText(S.billing.balancesSummary(1, inFrancs(3500)))).toBeInTheDocument()
+    expect(screen.getByText(S.billing.balancesTitle)).toBeInTheDocument()
     expect(screen.getByText(/Traoré/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /F-26-P01-0001/ }))

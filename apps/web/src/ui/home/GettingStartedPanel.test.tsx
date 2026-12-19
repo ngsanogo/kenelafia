@@ -14,7 +14,7 @@ import type { Session } from '@/auth/session'
 import { ReadGuard } from '@/auth/readGuard'
 import { generateDek, importDek } from '@/core/keyvault'
 import { nowIso } from '@/core/clock'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { SessionKeyProvider } from '@/repo/keyProvider'
 import { makeRepositories, type Repositories } from '@/repo/repositories'
@@ -119,7 +119,7 @@ describe('GettingStartedPanel', () => {
 
     expect(await screen.findByText(G.title)).toBeInTheDocument()
     // The first administrator holds clinical:write, so the team step is already done.
-    expect(screen.getByText(fmt(G.progress, { done: '1', total: '8' }))).toBeInTheDocument()
+    expect(screen.getByText(G.progress(1, 8))).toBeInTheDocument()
     expect(within(row(G.steps.agenda.title)).getByRole('button')).toBeInTheDocument()
     fireEvent.click(within(row(G.steps.tariffs.title)).getByRole('button'))
     expect(onOpen).toHaveBeenLastCalledWith({ kind: 'module', module: 'billing' })
@@ -163,7 +163,7 @@ describe('GettingStartedPanel', () => {
 
     // Directory and text messages are left: the rest is done, the document waits on the operator.
     // waiting counts in the progress figure; auto-dismiss still refuses until verification is done.
-    expect(await screen.findByText(fmt(G.progress, { done: '6', total: '8' }))).toBeInTheDocument()
+    expect(await screen.findByText(G.progress(6, 8))).toBeInTheDocument()
     for (const step of ['contact', 'motives', 'agenda', 'tariffs', 'team'] as const) {
       expect(within(row(G.steps[step].title)).getByText(G.done)).toBeInTheDocument()
     }

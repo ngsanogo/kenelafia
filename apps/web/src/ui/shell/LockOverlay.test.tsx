@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { LockOverlay } from './LockOverlay'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 
 const unlockSessionWithPassword = vi.hoisted(() => vi.fn())
 vi.mock('@/auth/session', async (importOriginal) => ({
@@ -161,7 +161,7 @@ describe('LockOverlay (render — lock on inactivity)', () => {
     fireEvent.change(screen.getByLabelText(/^Mot de passe$/i), { target: { value: 'wrong' } })
     fireEvent.click(screen.getByRole('button', { name: /Déverrouiller/i }))
     // recordFailure reports a first failure: four tries left before the forced sign-out.
-    expect(await screen.findByRole('alert')).toHaveTextContent(fmt(S.lock.wrongPassword, { left: 4 }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(S.lock.wrongPassword(4))
     expect(reprovePersonSession).not.toHaveBeenCalled()
   })
 

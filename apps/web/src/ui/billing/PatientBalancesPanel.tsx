@@ -66,10 +66,7 @@ export function PatientBalancesPanel({
       description={S.billing.balancesHint}
       action={
         <p className="text-sm font-semibold text-alert tabular-nums">
-          {fmt(S.billing.balancesSummary, {
-            patients: rows.length,
-            total: money(totalXof),
-          })}
+          {S.billing.balancesSummary(rows.length, money(totalXof))}
         </p>
       }
     >
@@ -104,7 +101,7 @@ function PatientBalanceRow({
         <p className="text-sm font-semibold text-alert tabular-nums">{money(row.balanceXof)}</p>
       </div>
       <p className="text-sm text-muted">
-        {fmt(S.billing.balancesInvoiceCount, { n: row.invoiceCount })}
+        {S.billing.balancesInvoiceCount(row.invoiceCount)}
         {' · '}
         {fmt(S.billing.balancesOldest, { date: formatRecordedDay(row.oldestIssuedAt) })}
       </p>

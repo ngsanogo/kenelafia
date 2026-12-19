@@ -13,7 +13,7 @@ const PASSWORD = 'SecurePass2024!'
 const PATIENT_FAMILY = 'FhirE2e'
 const PATIENT_GIVEN = 'Aïcha'
 const EXPORT_REASON = 'E2E audit: subject-access copy for synthetic chart'
-const exportDonePrefix = fr.patient.exportFhirDone.split('{n}')[0] ?? 'Dossier exporté'
+const exportDonePrefix = fr.patient.exportFhirDone(0).split(' (')[0]
 
 async function enrollPractice(page: Page): Promise<void> {
   await dismissInstallBanner(page)

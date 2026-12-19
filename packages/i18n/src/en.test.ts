@@ -179,7 +179,6 @@ const IDENTICAL_ON_PURPOSE = new Set<string>([
   'prescription.safetyInteraction', // {medication} + {other} — {risk} (the risk text comes from signed data)
   'documents.signedAtBy', // {date} · {role}
   'billing.cashQueuePatients', // {n} patient(s)
-  'billing.balancesSummary', // {patients} patient(s) · {total}
   'billing.financialOutstandingSummary', // {patients} patient(s) · {total}
   'billing.bordereauxOpen', // Bordereaux — same loanword in both languages
   'billing.bordereauxColDate', // Date

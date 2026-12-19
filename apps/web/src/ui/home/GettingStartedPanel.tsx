@@ -5,7 +5,7 @@ import type { SiteSingleton } from '@kenelafia/domain/identity'
 import type { AppRuntime } from '@/app/runtime'
 import { listFacilityVerificationDocuments } from '@/api/facility'
 import { listActiveUsers, sessionCan, type Session } from '@/auth/session'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { listTariffs } from '@/repo/billing'
 import { listAgendas } from '@/repo/practitionerAgendas'
 import { listMotives } from '@/repo/visitMotives'
@@ -119,7 +119,7 @@ export function GettingStartedPanel({
       bodyClassName="flex flex-col gap-4"
     >
       <p className="text-sm text-muted tabular-nums">
-        {fmt(S.home.gettingStarted.progress, { done: String(done), total: String(steps.length) })}
+        {S.home.gettingStarted.progress(done, steps.length)}
       </p>
       <ul className="flex flex-col divide-y divide-line">
         {steps.map((step) => (
