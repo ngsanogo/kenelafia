@@ -361,25 +361,17 @@ describe('a demo request', () => {
     expect(parseLeadRequest(lead({ phone: '+223 00 70 00 00 00 00 00' }))).toEqual(
       rejection('phone', 'validation.max_length'),
     )
-    expect(parseLeadRequest(lead({ email: 'awa.example.org' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
     expect(parseLeadRequest(lead({ email: 'awa@example.org' }))).toMatchObject({ ok: true })
-    expect(parseLeadRequest(lead({ email: 'awa @example.org' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
-    expect(parseLeadRequest(lead({ email: 'awa@example' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
-    expect(parseLeadRequest(lead({ email: 'awa@example.' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
-    expect(parseLeadRequest(lead({ email: 'awa@@example.org' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
-    expect(parseLeadRequest(lead({ email: 'awa@\u00a0example.org' }))).toEqual(
-      rejection('email', 'validation.invalid_format'),
-    )
+    for (const email of [
+      'awa.example.org',
+      'awa @example.org',
+      'awa@example',
+      'awa@example.',
+      'awa@@example.org',
+      'awa@\u00a0example.org',
+    ]) {
+      expect(parseLeadRequest(lead({ email }))).toEqual(rejection('email', 'validation.invalid_format'))
+    }
     expect(parseLeadRequest(lead({ city: '' }))).toEqual(rejection('city', 'validation.required'))
     expect(parseLeadRequest(lead({ country: 'x'.repeat(81) }))).toEqual(
       rejection('country', 'validation.max_length'),

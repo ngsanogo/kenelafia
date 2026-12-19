@@ -26,6 +26,27 @@ test('reads traefik labels and strips single quotes', () => {
   assert.equal(l[0].value, 'true')
 })
 
+test('reads a tab-indented label, a CRLF line, and an unquoted value', () => {
+  const text = 'services:\r\n  web:\r\n    labels:\r\n\ttraefik.enable: true\r\n'
+  const labels = traefikLabels(text)
+  assert.equal(labels.length, 1)
+  assert.equal(labels[0].key, 'traefik.enable')
+  assert.equal(labels[0].value, 'true')
+})
+
+test('a long run of spaces before a label stays linear', () => {
+  const text = `services:\n  web:\n    labels:\n${' '.repeat(50_000)}traefik.enable: 'true'\n`
+  const started = Date.now()
+  const labels = traefikLabels(text)
+  assert.equal(Date.now() - started < 200, true)
+  assert.equal(labels[0]?.value, 'true')
+})
+
+test('a label with no indent, or an empty key, is ignored', () => {
+  assert.deepEqual(traefikLabels('traefik.enable: true\n'), [])
+  assert.deepEqual(traefikLabels('services:\n  web:\n    labels:\n      traefik.: true\n'), [])
+})
+
 test('a complete, scoped, consistent stack is clean', () => {
   assert.deepEqual(inspect(files(WEB, API)), [])
 })

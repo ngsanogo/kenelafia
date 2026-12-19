@@ -11,6 +11,32 @@ import { ROOT, isEntryPoint } from './lib/entry.mjs'
 const LABEL = 'check-compose-routing'
 const PROD_COMPOSE = 'docker-compose.yml'
 
+function isYamlSpace(ch) {
+  return ch === ' ' || ch === '\t'
+}
+
+function isKeyBreak(ch) {
+  return ch === ':' || /\s/.test(ch)
+}
+
+/** One indented `traefik.*: value` line, or null. Linear: no nested quantifiers. */
+function parseTraefikLabel(raw) {
+  let i = 0
+  while (i < raw.length && isYamlSpace(raw[i])) i += 1
+  if (i === 0 || !raw.startsWith('traefik.', i)) return null
+  const keyStart = i
+  i += 'traefik.'.length
+  const bodyStart = i
+  while (i < raw.length && !isKeyBreak(raw[i])) i += 1
+  if (i === bodyStart || raw[i] !== ':') return null
+  const key = raw.slice(keyStart, i)
+  i += 1
+  while (i < raw.length && isYamlSpace(raw[i])) i += 1
+  let value = raw.slice(i)
+  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1)
+  return { key, value }
+}
+
 /** @returns {Array<{ key: string, value: string, line: number, service: string | null }>} */
 export function traefikLabels(text) {
   const out = []
@@ -25,11 +51,11 @@ export function traefikLabels(text) {
     }
     if (inServices && /^[A-Za-z]/.test(raw)) inServices = false
     if (inServices && /^  [a-zA-Z0-9_-]+:[ \t]*$/.test(raw)) service = raw.trim().slice(0, -1)
-    const m = /^[ \t]+(traefik\.[^:\s]+):[ \t]*(.*)$/.exec(raw)
-    if (m) {
+    const parsed = parseTraefikLabel(raw)
+    if (parsed) {
       out.push({
-        key: m[1],
-        value: m[2].replace(/^'(.*)'$/, '$1'),
+        key: parsed.key,
+        value: parsed.value,
         line: i + 1,
         service,
       })
