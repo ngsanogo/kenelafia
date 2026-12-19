@@ -169,9 +169,11 @@ export function syncChipAriaLabel(
     sync.lastAttachmentErrors > 0 ? S.syncStatus.attachmentErrors(sync.lastAttachmentErrors) : null,
     lastSyncSentence(sync).replace(/^\. /, ''),
   ]
-  return parts
-    .filter((part): part is string => Boolean(part))
-    .reduce((sentence, part) => `${sentence}${/[.!?…]$/.test(sentence) ? ' ' : '. '}${part}`)
+  const [first = '', ...rest] = parts.filter((part): part is string => Boolean(part))
+  return rest.reduce(
+    (sentence, part) => `${sentence}${/[.!?…]$/.test(sentence) ? ' ' : '. '}${part}`,
+    first,
+  )
 }
 
 /** `. Last successful sync on 5 Oct at 21:42`, in the interface language; empty before the first success. */

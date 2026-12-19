@@ -26,6 +26,21 @@ import { syncNow } from './syncNow'
 
 const db = {} as KenelafiaDB
 
+/** Push and pull that move nothing: the test is about what runs around them. */
+function quietPushAndPull(): void {
+  vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
+  vi.mocked(pullAll).mockResolvedValue({
+    types: [],
+    fetched: 0,
+    applied: 0,
+    skipped: 0,
+    held: 0,
+    incompatible: 0,
+    usernameRenames: [],
+    purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
+  })
+}
+
 beforeEach(() => {
   vi.mocked(pushAll).mockReset()
   vi.mocked(pullAll).mockReset()
@@ -100,17 +115,7 @@ describe('syncNow', () => {
   })
 
   it('counts a document once when both passes of the cycle failed to move it', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     const pass = (failed: string[]) => ({
       uploadsAttempted: 0,
       uploadsCompleted: 0,
@@ -128,51 +133,21 @@ describe('syncNow', () => {
   })
 
   it('skips the acked-changelog purge when purgeChangelog is false (once-per-session, #346)', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     const report = await syncNow(db, 'site', 'device', { purgeChangelog: false })
     expect(purgeAckedChangeLog).not.toHaveBeenCalled()
     expect(report.changelogPurged).toBe(0)
   })
 
   it('runs the purge by default (a standalone call still tidies up)', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     const report = await syncNow(db, 'site', 'device')
     expect(purgeAckedChangeLog).toHaveBeenCalledTimes(1)
     expect(report.changelogPurged).toBe(5)
   })
 
   it('sets auditFailed when the audit push throws, without failing the whole cycle', async () => {
-    vi.mocked(pushAll).mockResolvedValue({ pushed: 0, acked: 0, errors: 0, review: 0, skipped: 0 })
-    vi.mocked(pullAll).mockResolvedValue({
-      types: [],
-      fetched: 0,
-      applied: 0,
-      skipped: 0,
-      held: 0,
-      incompatible: 0,
-      usernameRenames: [],
-      purged: { deleted: 0, absent: 0, unknownKind: 0, cursor: 0 },
-    })
+    quietPushAndPull()
     vi.mocked(pushAccessAudit).mockRejectedValue(new Error('audit_push_malformed'))
     const report = await syncNow(db, 'site', 'device')
     expect(report.auditFailed).toBe(true)
