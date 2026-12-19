@@ -77,7 +77,12 @@ export interface DemoShowcaseTenDeps {
     when: string,
     obs: Record<string, import('@kenelafia/domain/entities').ObservationValue>,
     pregnancyId?: string,
-  ) => Promise<void>
+  ) => Promise<Record<string, import('@kenelafia/domain/entities').ObservationValue>>
+  /** An adult's constants with the height already recorded for her, and the BMI that follows. */
+  settleHeight: (
+    patientId: string,
+    obs: Record<string, import('@kenelafia/domain/entities').ObservationValue>,
+  ) => Promise<Record<string, import('@kenelafia/domain/entities').ObservationValue>>
   visit: (
     patient: Patient,
     typeCode: string,

@@ -19,7 +19,7 @@ export interface DemoSeedHelpers {
     when: string,
     obs: Record<string, ObservationValue>,
     pregnancyId?: string,
-  ) => Promise<void>
+  ) => Promise<Record<string, ObservationValue>>
   visit: (
     patient: import('@kenelafia/domain/entities').Patient,
     typeCode: string,
