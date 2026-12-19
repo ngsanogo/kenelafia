@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Users, RotateCcw, Check, X, UserCheck, Download, Database } from 'lucide-react'
 import { Button, Card, Field, NativeSelect } from '@/ui/common/primitives'
-import { fmt, S } from '@/i18n'
+import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import { type Session, sessionActor, sessionCan, sessionRights } from '@/auth/session'
 import { mayDiscloseDiagnosisCodes } from '@/clinical/diagnosisDisclosure'
@@ -109,12 +109,10 @@ export function CohortPanel({ rt, session }: { rt: AppRuntime; session: Session 
   }
 
   function researchFacts(kind: 'csv' | 'omop'): string[] {
-    const n = String(preview?.eligible ?? 0)
+    const n = preview?.eligible ?? 0
     const facts = [
-      kind === 'csv'
-        ? S.exportGate.factResearchCsv.replace('{n}', n)
-        : S.exportGate.factOmop.replace('{n}', n),
-      S.exportGate.factResearchConsent.replace('{excluded}', String(preview?.excludedNoConsent ?? 0)),
+      kind === 'csv' ? S.exportGate.factResearchCsv(n) : S.exportGate.factOmop(n),
+      S.exportGate.factResearchConsent(preview?.excludedNoConsent ?? 0),
     ]
     if (!dxDisclosed) facts.push(S.exportGate.factDxWithheld)
     return facts
@@ -123,7 +121,7 @@ export function CohortPanel({ rt, session }: { rt: AppRuntime; session: Session 
   function mapExportError(e: unknown): string {
     if (e instanceof VaultLockedError) return S.cohort.exportVaultLocked
     if (e instanceof CohortTooSmallError) {
-      return fmt(S.cohort.exportTooSmall, { n: String(e.size), min: String(e.minimum) })
+      return S.cohort.exportTooSmall(e.size, e.minimum)
     }
     if (e instanceof ProtocolRefRequiredError) return S.cohort.protocolRefRequired
     if (e instanceof ForbiddenUsesAckRequiredError) return S.cohort.forbiddenUsesAckRequired

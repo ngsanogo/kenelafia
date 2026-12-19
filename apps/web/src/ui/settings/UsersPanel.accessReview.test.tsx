@@ -74,7 +74,7 @@ describe('the access review, a decision for each account', () => {
   it('records only once every account has its decision, oneself kept', async () => {
     await startReview()
     expect(save()).toBeDisabled()
-    expect(screen.getByText(fmt(S.settings.entitlementReviewRemaining, { n: 2 }))).toBeInTheDocument()
+    expect(screen.getByText(S.settings.entitlementReviewRemaining(2))).toBeInTheDocument()
     // One's own account cannot be removed from itself.
     expect(
       screen.getByRole('combobox', {
@@ -96,9 +96,7 @@ describe('the access review, a decision for each account', () => {
         ],
       }),
     )
-    expect(
-      await screen.findByText(fmt(S.settings.entitlementReviewRecorded, { kept: 3, removed: 0 })),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(S.settings.entitlementReviewRecorded(3, 0))).toBeInTheDocument()
     expect(deactivateUser).not.toHaveBeenCalled()
   })
 

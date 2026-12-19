@@ -262,8 +262,8 @@ describe('SubjectRightsPanel — the one door to a copy or an erasure', () => {
       expect(fulfillSubjectRequest).toHaveBeenCalledWith('site-a', request().requestId),
     )
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/^Effacement INCOMPLET : 7 élément\(s\) effacé\(s\)/)
-    expect(alert).toHaveTextContent('2 injoignable(s)')
+    expect(alert).toHaveTextContent(/^Effacement INCOMPLET : 7 éléments effacés/)
+    expect(alert).toHaveTextContent('2 injoignables')
     expect(alert).toHaveTextContent('La demande reste ouverte')
   })
 

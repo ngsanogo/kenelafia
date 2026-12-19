@@ -182,14 +182,12 @@ export function PharmacyScreen({ rt, session }: ModuleScreenProps) {
       (shelfAlertCounts.low > 0 || shelfAlertCounts.expired > 0 || shelfAlertCounts.expiringSoon > 0) ? (
         <Alert tone="warn" icon={<AlertTriangle size={16} className="text-warn" aria-hidden />}>
           <ul className="flex flex-wrap gap-x-6 gap-y-1">
-            {shelfAlertCounts.low > 0 ? (
-              <li>{fmt(S.pharmacy.alertsLow, { n: shelfAlertCounts.low })}</li>
-            ) : null}
+            {shelfAlertCounts.low > 0 ? <li>{S.pharmacy.alertsLow(shelfAlertCounts.low)}</li> : null}
             {shelfAlertCounts.expired > 0 ? (
-              <li>{fmt(S.pharmacy.alertsExpired, { n: shelfAlertCounts.expired })}</li>
+              <li>{S.pharmacy.alertsExpired(shelfAlertCounts.expired)}</li>
             ) : null}
             {shelfAlertCounts.expiringSoon > 0 ? (
-              <li>{fmt(S.pharmacy.alertsExpiring, { n: shelfAlertCounts.expiringSoon })}</li>
+              <li>{S.pharmacy.alertsExpiring(shelfAlertCounts.expiringSoon)}</li>
             ) : null}
           </ul>
         </Alert>

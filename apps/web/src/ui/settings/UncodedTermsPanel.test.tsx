@@ -18,7 +18,7 @@ import { nowIso } from '@/core/clock'
 import { saveObservation, startEncounter } from '@/repo/clinical'
 import { uncodedTermCounts } from '@/repo/uncodedTerms'
 import type { AppRuntime } from '@/app/runtime'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { UncodedTermsPanel } from './UncodedTermsPanel'
 
 let counter = 0
@@ -95,9 +95,7 @@ describe('UncodedTermsPanel', () => {
     await fileFreeTextDiagnosis('Palu grave chez la femme enceinte')
     renderPanel()
     expect(await screen.findByText(/Palu grave chez la femme enceinte/)).toBeInTheDocument()
-    expect(
-      screen.getByText(fmt(S.settings.termsCounts, { proposed: 1, mapped: 0, rejected: 0 })),
-    ).toBeInTheDocument()
+    expect(screen.getByText(S.settings.termsCounts(1, 0, 0))).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: S.settings.termsMap }))
     fireEvent.change(screen.getByPlaceholderText(S.patient.problemsSearchPlaceholder), {
       target: { value: 'paludisme' },

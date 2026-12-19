@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { CohortPanel } from './CohortPanel'
-import { fmt, S } from '@/i18n'
+import { S } from '@/i18n'
 import { CohortTooSmallError } from '@/repo/researchExport'
 import { __resetContentTrustForTests } from '@/clinical/contentTrust'
 import type { AppRuntime } from '@/app/runtime'
@@ -106,8 +106,6 @@ describe('CohortPanel — export gate (preview + post-export message)', () => {
     fireEvent.click(screen.getByRole('button', { name: S.cohort.preview }))
     await waitFor(() => expect(screen.getByRole('button', { name: /Exporter OMOP/ })).not.toBeDisabled())
     fireEvent.click(screen.getByRole('button', { name: /Exporter OMOP/ }))
-    expect(
-      await screen.findByText(fmt(S.cohort.exportTooSmall, { n: '3', min: '5' })),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(S.cohort.exportTooSmall(3, 5))).toBeInTheDocument()
   })
 })

@@ -94,11 +94,7 @@ export function UncodedTermsPanel({ rt, ctx }: { rt: AppRuntime; ctx: WriteConte
       <div className="flex flex-col gap-4">
         {data ? (
           <p className="text-sm text-ink tabular-nums">
-            {fmt(S.settings.termsCounts, {
-              proposed: data.counts.proposed,
-              mapped: data.counts.mapped,
-              rejected: data.counts.rejected,
-            })}
+            {S.settings.termsCounts(data.counts.proposed, data.counts.mapped, data.counts.rejected)}
           </p>
         ) : null}
         {notice ? (

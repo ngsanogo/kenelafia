@@ -154,7 +154,7 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
               <span className="flex h-5 shrink-0 items-center">
                 <AlertTriangle size={16} aria-hidden />
               </span>
-              {fmt(S.snis.consentExcluded, { n: excludedCount })}
+              {S.snis.consentExcluded(excludedCount)}
             </p>
           ) : null}
           <section className="flex flex-col gap-2">
@@ -176,7 +176,7 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
             ) : null}
             {report.diagnosisCasesWithheld > 0 ? (
               <p className="text-sm font-medium text-alert">
-                {fmt(S.snis.dxWithheld, { n: report.diagnosisCasesWithheld })}
+                {S.snis.dxWithheld(report.diagnosisCasesWithheld)}
               </p>
             ) : null}
             {report.morbidity.length > 0 ? (
@@ -207,9 +207,9 @@ export function SnisPanel({ rt, site }: { rt: AppRuntime; site: SiteSingleton })
 
           {unmappedDhis2Elements(report, site.dhis2Mapping?.elementMap).length > 0 ? (
             <p className="text-sm font-medium text-alert">
-              {fmt(S.snis.unmappedElements, {
-                n: unmappedDhis2Elements(report, site.dhis2Mapping?.elementMap).length,
-              })}
+              {S.snis.unmappedElements(
+                unmappedDhis2Elements(report, site.dhis2Mapping?.elementMap).length,
+              )}
             </p>
           ) : null}
           <div>

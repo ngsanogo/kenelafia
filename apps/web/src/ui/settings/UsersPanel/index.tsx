@@ -583,7 +583,7 @@ export function UsersPanel({
             mfaByUser={mfaByUser}
             onDone={(counts) => {
               setMode('list')
-              setNotice(fmt(S.settings.entitlementReviewRecorded, counts))
+              setNotice(S.settings.entitlementReviewRecorded(counts.kept, counts.removed))
               void reload()
             }}
             onCancel={() => setMode('list')}

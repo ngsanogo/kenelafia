@@ -109,7 +109,7 @@ export function PlatformLeadsTab({
               <p className="text-sm text-ink">
                 {lead.contactName} · {[lead.city, lead.country].filter(Boolean).join(', ')}
                 {lead.practitionerCount !== null
-                  ? ` · ${fmt(S.platform.leads.practitioners, { count: String(lead.practitionerCount) })}`
+                  ? ` · ${S.platform.leads.practitioners(lead.practitionerCount)}`
                   : ''}
               </p>
               <p className="flex flex-wrap gap-4 text-sm">

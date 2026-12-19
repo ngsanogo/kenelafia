@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ArrowLeft, Download } from 'lucide-react'
 import { Button, TD_CLASS, TH_CLASS, TR_CLASS } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -195,12 +195,12 @@ function InsurerSection({ insurer }: { insurer: InsurerBordereau }) {
       <div>
         <h2 className="text-base font-semibold break-words text-ink">{payerLabel(insurer.payerKey)}</h2>
         <p className="text-sm text-muted tabular-nums">
-          {fmt(S.billing.bordereauxInsurerSummary, {
-            settled: money(insurer.settledInPeriodXof),
-            open: money(insurer.claimsOpenXof),
-            claims: insurer.claims.length,
-            settlements: insurer.settlements.length,
-          })}
+          {S.billing.bordereauxInsurerSummary(
+            insurer.settlements.length,
+            money(insurer.settledInPeriodXof),
+            insurer.claims.length,
+            money(insurer.claimsOpenXof),
+          )}
         </p>
       </div>
 

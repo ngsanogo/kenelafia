@@ -185,9 +185,12 @@ export const fr = {
     audited: 'Cette action est enregistrée dans le journal d’accès.',
     previewRequired: 'Prévisualisez d’abord la cohorte pour voir les effectifs avant d’exporter.',
     factRecord: 'Dossier {id} — fichier FHIR R4 nominatif.',
-    factResearchCsv: 'CSV + FHIR pseudonymisés — environ {n} personne(s) exportable(s).',
-    factResearchConsent: '{excluded} personne(s) exclue(s) faute de consentement.',
-    factOmop: 'Archive ZIP OMOP CDM 5.4 — environ {n} personne(s), tables pseudonymisées.',
+    factResearchCsv: (n: number) =>
+      `CSV + FHIR pseudonymisés — environ ${n} ${n > 1 ? 'personnes exportables' : 'personne exportable'}.`,
+    factResearchConsent: (excluded: number) =>
+      `${excluded} ${excluded > 1 ? 'personnes exclues' : 'personne exclue'} faute de consentement.`,
+    factOmop: (n: number) =>
+      `Archive ZIP OMOP CDM 5.4 — environ ${n} ${n > 1 ? 'personnes' : 'personne'}, tables pseudonymisées.`,
     factBackup:
       'Fichier chiffré de ce poste (patients et mesures pas encore envoyés au serveur inclus).',
     factDxWithheld: 'Les diagnostics choisis dans la liste ne seront pas inclus dans cet export.',
@@ -1312,7 +1315,7 @@ export const fr = {
     exportAction: 'Exporter (chiffré)',
     exporting: 'Chiffrement…',
     exportDone: (patients: number, observations: number) =>
-      `Sauvegarde créée : ${patients} patient(s), ${observations} mesure(s).`,
+      `Sauvegarde créée : ${patients} ${patients > 1 ? 'patients' : 'patient'}, ${observations} ${observations > 1 ? 'mesures' : 'mesure'}.`,
     administratorOnly: 'Export réservé à l’administrateur',
     breakGlassHint:
       'En cas d’urgence, débloquez l’export en justifiant l’accès : il sera tracé et signalé à l’administrateur.',
@@ -1331,12 +1334,12 @@ export const fr = {
     digestOk: 'Fichier intact',
     digestBad: 'Fichier abîmé ou modifié — ne pas restaurer',
     restoreSummary: (patients: number, observations: number, date: string) =>
-      `${patients} patient(s), ${observations} mesure(s), du ${date}.`,
+      `${patients} ${patients > 1 ? 'patients' : 'patient'}, ${observations} ${observations > 1 ? 'mesures' : 'mesure'}, du ${date}.`,
     restoreAction: 'Restaurer sur ce poste',
     restoreForbidden: 'Seul un administrateur peut restaurer une sauvegarde.',
     restoreConfirm: 'Confirmer : ajouter la sauvegarde aux dossiers de ce poste',
     restoreDone: (applied: number, skipped: number) =>
-      `Restauration terminée : ${applied} enregistrement(s) appliqué(s), ${skipped} ignoré(s).`,
+      `Restauration terminée : ${applied} ${applied > 1 ? 'enregistrements appliqués' : 'enregistrement appliqué'}, ${skipped} ${skipped > 1 ? 'ignorés' : 'ignoré'}.`,
   },
 
   worklist: {
@@ -1745,8 +1748,8 @@ export const fr = {
       loadFailed:
         'Le journal central n’a pas pu être chargé — cet écran ne prouve donc rien. Réessayez.',
       allAttested: 'Tous les accès récents sont attribués à la personne connectée.',
-      mismatchWarn:
-        '{n} accès attribué(s) à un autre soignant que la personne connectée. Sur un poste partagé, c’est courant ; vérifiez leur nombre et leur motif.',
+      mismatchWarn: (n: number) =>
+        `${n} ${n > 1 ? 'accès attribués' : 'accès attribué'} à un autre soignant que la personne connectée. Sur un poste partagé, c’est courant ; vérifiez leur nombre et leur motif.`,
       attested: 'Attribués',
       unbound: 'Non liés',
       mismatch: 'Écarts',
@@ -1886,10 +1889,11 @@ export const fr = {
     entitlementReviewPending: 'À décider',
     entitlementReviewKeep: 'Garder',
     entitlementReviewRemove: 'Retirer l’accès',
-    entitlementReviewRemaining: '{n} compte(s) encore sans décision.',
+    entitlementReviewRemaining: (n: number) =>
+      `${n} ${n > 1 ? 'comptes' : 'compte'} encore sans décision.`,
     entitlementReviewSave: 'Enregistrer la revue',
-    entitlementReviewRecorded:
-      'Revue enregistrée : {kept} compte(s) gardé(s), {removed} accès retiré(s).',
+    entitlementReviewRecorded: (kept: number, removed: number) =>
+      `Revue enregistrée : ${kept} ${kept > 1 ? 'comptes gardés' : 'compte gardé'}, ${removed} ${removed > 1 ? 'accès retirés' : 'accès retiré'}.`,
     entitlementReviewOutOfSync:
       'Les comptes de ce poste et ceux du serveur diffèrent. Attendez que ce poste soit à jour avec le serveur, puis recommencez la revue.',
     entitlementReviewRemoveFailed:
@@ -1971,7 +1975,8 @@ export const fr = {
     termsTitle: 'Diagnostics à coder',
     termsHint:
       'Diagnostics écrits en texte libre, absents de la liste des diagnostics. Associez chacun à un diagnostic de la liste, ou écartez-le : un terme écarté n’est pas exporté, mais il reste compté. Le choix du code revient à un clinicien.',
-    termsCounts: '{proposed} en attente · {mapped} codé(s) · {rejected} écarté(s)',
+    termsCounts: (proposed: number, mapped: number, rejected: number) =>
+      `${proposed} en attente · ${mapped} ${mapped > 1 ? 'codés' : 'codé'} · ${rejected} ${rejected > 1 ? 'écartés' : 'écarté'}`,
     termsEmpty: 'Aucun diagnostic en attente de codage.',
     termsLoadFailed: 'La liste des diagnostics à coder n’a pas pu être chargée.',
     termsEntry: '« {text} » — {concept}, le {date}',
@@ -2114,20 +2119,22 @@ export const fr = {
     tokenCleared: 'Enregistrement local effacé.',
     nothingToPush: 'Rien à envoyer.',
     syncDone: (acked: number, errors: number, review: number, pulled: number, skipped: number) =>
-      `Synchronisation : ${acked} envoyé(s), ${pulled} reçu(s) (${skipped} ignoré(s) — déjà à jour), ${errors} erreur(s), ${review} à revoir.`,
+      `Synchronisation : ${acked} ${acked > 1 ? 'envoyés' : 'envoyé'}, ${pulled} ${pulled > 1 ? 'reçus' : 'reçu'} (${skipped} ${skipped > 1 ? 'ignorés' : 'ignoré'} — déjà à jour), ${errors} ${errors > 1 ? 'erreurs' : 'erreur'}, ${review} à revoir.`,
     syncPullOnly: (pulled: number, skipped: number) =>
-      `Rien à envoyer. ${pulled} élément(s) reçu(s) (${skipped} déjà à jour).`,
+      `Rien à envoyer. ${pulled} ${pulled > 1 ? 'éléments reçus' : 'élément reçu'} (${skipped} déjà à jour).`,
     usernameRenamed: (name: string, from: string, to: string) =>
       `Identifiant renommé pour « ${name} » : @${from} → @${to} (le même identifiant avait été créé sur deux postes).`,
     usernameRenamesHeader: (n: number) =>
-      `${n} identifiant(s) de connexion renommé(s), car créé(s) en double sur deux postes :`,
+      n > 1
+        ? `${n} identifiants de connexion renommés, car créés en double sur deux postes :`
+        : `${n} identifiant de connexion renommé, car créé en double sur deux postes :`,
     error: 'Échec de la synchronisation.',
     serverCounts: 'Sur le serveur',
     serverCount: '{kind} {n}',
     review: 'Conflits en attente',
     reviewHint: 'Modifications refusées par le serveur : quelqu’un doit décider quoi en faire.',
     reviewDismiss: 'Rejeter',
-    reviewDismissed: (n: number) => `${n} conflit(s) rejeté(s).`,
+    reviewDismissed: (n: number) => `${n} ${n > 1 ? 'conflits rejetés' : 'conflit rejeté'}.`,
     reviewEmpty: 'Aucun conflit en attente.',
     reviewEntity: '{op} · {kind}',
     reviewReason: reviewReasonFr,
@@ -2158,9 +2165,11 @@ export const fr = {
     recentFailures: 'Derniers échecs, dans l’ordre',
     times: (n: number) => (n > 1 ? `${n} fois` : '1 fois'),
     writeFailures: (n: number) =>
-      `⚠️ ${n} relevé(s) de stabilité n’ont pas pu être enregistrés sur ce poste : le navigateur refuse d’écrire.`,
+      n > 1
+        ? `⚠️ ${n} relevés de stabilité n’ont pas pu être enregistrés sur ce poste : le navigateur refuse d’écrire.`
+        : `⚠️ ${n} relevé de stabilité n’a pas pu être enregistré sur ce poste : le navigateur refuse d’écrire.`,
     droppedHint: (n: number) =>
-      `Plafond journalier atteint : ${n} mesure(s) n’ont pas été détaillées. Les compteurs existants continuent de compter.`,
+      `Plafond journalier atteint : ${n} ${n > 1 ? 'mesures n’ont pas été détaillées' : 'mesure n’a pas été détaillée'}. Les compteurs existants continuent de compter.`,
     localOnly: 'Ces mesures restent dans votre établissement et ne sont envoyées nulle part ailleurs.',
     establishmentTitle: 'Tous les postes de l’établissement',
     establishmentHint:
@@ -2815,18 +2824,21 @@ export const fr = {
     morbidityCode: 'Code CIM-10 (exploitant)',
     morbidityCount: 'Cas',
     morbidityEmpty: 'Aucun diagnostic avec code CIM-10 sur la période.',
-    dxWithheld: '{n} cas diagnostiqué(s) ne sont pas comptés dans la morbidité ni dans l’export DHIS2.',
+    dxWithheld: (n: number) =>
+      `${n} ${n > 1 ? 'cas diagnostiqués ne sont pas comptés' : 'cas diagnostiqué n’est pas compté'} dans la morbidité ni dans l’export DHIS2.`,
     // Le projet ne distribue aucun code CIM-10 : sans pack de codage, la morbidité ne peut pas se compter.
     morbidityNeedsCodingPack:
       'La morbidité se compte par code CIM-10, et cette installation n’en contient aucun : l’exploitant du service, s’il détient le droit d’utiliser la CIM-10, ajoute ses codes.',
     // Consentement « Qualité & pilotage » : un refus explicite sort du décompte (opt-out) — et cela
     // se dit, sinon un chiffre en baisse ressemble à une panne, ou à une activité en baisse.
-    consentExcluded:
-      '{n} patient(s) ayant refusé la finalité « Qualité & pilotage » sont exclus de ce rapport.',
+    consentExcluded: (n: number) =>
+      n > 1
+        ? `${n} patients ayant refusé la finalité « Qualité & pilotage » sont exclus de ce rapport.`
+        : `${n} patient ayant refusé la finalité « Qualité & pilotage » est exclu de ce rapport.`,
     // Sans table de correspondance, les indicateurs partent sous leur clé interne à la place d’un
     // identifiant DHIS2 : le fichier ressemble à une charge DHIS2 sans en être une. Se dit avant le clic.
-    unmappedElements:
-      '{n} indicateur(s) partent sous leur nom interne : aucun identifiant DHIS2 n’est configuré pour cette installation. Il faut faire la correspondance avant l’import dans DHIS2 : tel quel, le fichier sera refusé.',
+    unmappedElements: (n: number) =>
+      `${n} ${n > 1 ? 'indicateurs partent sous leur' : 'indicateur part sous son'} nom interne : aucun identifiant DHIS2 n’est configuré pour cette installation. Il faut faire la correspondance avant l’import dans DHIS2 : tel quel, le fichier sera refusé.`,
     exportDhis2: 'Exporter DHIS2 (JSON, période {period})',
   },
   // Tableau de bord d'activité (RAP-01) — distinct du SNIS (morbidité / DHIS2).
@@ -2932,8 +2944,8 @@ export const fr = {
     omopCoverage:
       'Part codée au standard OMOP : {overall} % au total — diagnostics {cond} %, mesures {meas} %, observations {obs} %. Le reste sortira sans code standard (concept_id = 0), à rattacher ensuite dans l’entrepôt de données. Médicaments et vaccins sortent toujours sous le code propre à l’application.',
     omopEmpty: 'Aucune personne exportable (consentement requis). Aucun fichier produit.',
-    exportTooSmall:
-      'Cohorte trop petite pour être exportée : {n} personne(s), minimum {min}. Élargissez les critères.',
+    exportTooSmall: (n: number, min: number) =>
+      `Cohorte trop petite pour être exportée : ${n} ${n > 1 ? 'personnes' : 'personne'}, minimum ${min}. Élargissez les critères.`,
     omopHint:
       'Export au format de recherche OMOP CDM 5.4 (pseudonymisé : année de naissance seule, dates décalées ; ce n’est pas une anonymisation). Archive ZIP : un fichier CSV par table et un fichier de contrôle (structure, part codée au standard). À ne pas confondre avec le flux NOMINATIF vers l’entrepôt de données de l’établissement.',
   },
@@ -3097,9 +3109,10 @@ export const fr = {
     saveError: 'Enregistrement impossible.',
     regenerateError: 'Action impossible — réessayez.',
     serverRequired: 'Connexion au serveur central requise.',
-    erasureDone: 'Dossier effacé ({n} élément(s), {a} pièce(s) jointe(s)).',
-    erasureIncomplete:
-      'Effacement INCOMPLET : {n} élément(s) effacé(s), mais {u} illisible(s), {f} pièce(s) jointe(s) non supprimée(s) et {r} injoignable(s) (stockage indisponible). La demande reste ouverte : honorez-la de nouveau quand le stockage répond, et signalez-le avant de répondre à la personne.',
+    erasureDone: (n: number, a: number) =>
+      `Dossier effacé (${n} ${n > 1 ? 'éléments' : 'élément'}, ${a} ${a > 1 ? 'pièces jointes' : 'pièce jointe'}).`,
+    erasureIncomplete: (n: number, u: number, f: number, r: number) =>
+      `Effacement INCOMPLET : ${n} ${n > 1 ? 'éléments effacés' : 'élément effacé'}, mais ${u} ${u > 1 ? 'illisibles' : 'illisible'}, ${f} ${f > 1 ? 'pièces jointes non supprimées' : 'pièce jointe non supprimée'} et ${r} ${r > 1 ? 'injoignables' : 'injoignable'} (stockage indisponible). La demande reste ouverte : honorez-la de nouveau quand le stockage répond, et signalez-le avant de répondre à la personne.`,
     rightsTitle: 'Demandes de dossier',
     rightsHint:
       'Demandes de copie du dossier et demandes d’effacement, enregistrées ici ou déposées par la personne depuis Mon compte. Un dossier ne s’efface que par une demande d’effacement honorée ici. Vérifiez l’identité de la personne avant d’honorer une demande.',
@@ -3153,8 +3166,8 @@ export const fr = {
     requestAccessFileName: 'copie-dossier-{number}.json',
     requestAccessReady:
       'Copie du dossier téléchargée sous le nom {file}. Remettez ce fichier à la personne, puis supprimez-le de ce poste.',
-    requestAccessIncomplete:
-      'Copie INCOMPLÈTE : {u} élément(s) du dossier n’ont pas pu être lus et manquent dans le fichier {file}. La demande reste ouverte : signalez-le avant de répondre à la personne.',
+    requestAccessIncomplete: (u: number, file: string) =>
+      `Copie INCOMPLÈTE : ${u} ${u > 1 ? 'éléments du dossier n’ont pas pu être lus et manquent' : 'élément du dossier n’a pas pu être lu et manque'} dans le fichier ${file}. La demande reste ouverte : signalez-le avant de répondre à la personne.`,
     requestAccountDone: 'Compte supprimé. Le dossier reste dans l’établissement.',
     requestAccountAlreadyGone: 'Ce compte avait déjà été supprimé. La demande est honorée.',
     requestRefused: 'Demande refusée.',
@@ -3385,7 +3398,8 @@ export const fr = {
       verifyNeedsDocs: 'Déposez ou consultez au moins un justificatif avant de vérifier.',
       documentsTitle: 'Justificatifs',
       documentsNone: 'Aucun justificatif prêt',
-      documentsReady: '{count} justificatif(s) prêt(s)',
+      documentsReady: (count: number) =>
+        `${count} ${count > 1 ? 'justificatifs prêts' : 'justificatif prêt'}`,
       documentsReview: 'Voir les justificatifs',
       documentsColFile: 'Fichier',
       documentsColKind: 'Type',
@@ -3517,7 +3531,8 @@ export const fr = {
       filterPlan: 'Offre',
       all: 'Tous',
       noPlan: 'Sans offre',
-      count: '{count} établissement(s) sur {total}',
+      count: (count: number, total: number) =>
+        `${count} ${count > 1 ? 'établissements' : 'établissement'} sur ${total}`,
       noMatch: 'Aucun établissement ne correspond à cette recherche.',
       colContract: 'Contrat',
       contractManage: 'Gérer le contrat',
@@ -3614,7 +3629,7 @@ export const fr = {
       empty: 'Aucune demande ici.',
       loadError: 'Les demandes n’ont pas pu être chargées.',
       received: 'Reçue le {date}',
-      practitioners: '{count} soignant(s)',
+      practitioners: (count: number) => `${count} ${count > 1 ? 'soignants' : 'soignant'}`,
       planWanted: 'Offre regardée : {plan}',
       markContacted: 'Marquer contactée',
       decline: 'Refuser',
@@ -3765,9 +3780,11 @@ export const fr = {
     recallTitle: 'Rappel du lot {batch} — {name}',
     recallEmpty: 'Ce lot n’a été dispensé à aucun patient.',
     recallNoPatient: 'Sortie sans patient',
-    alertsLow: '{n} article(s) en rupture ou stock bas',
-    alertsExpired: '{n} article(s) avec lot(s) périmé(s) en stock',
-    alertsExpiring: '{n} article(s) proche(s) de la péremption',
+    alertsLow: (n: number) => `${n} ${n > 1 ? 'articles' : 'article'} en rupture ou stock bas`,
+    alertsExpired: (n: number) =>
+      `${n} ${n > 1 ? 'articles' : 'article'} avec au moins un lot périmé en stock`,
+    alertsExpiring: (n: number) =>
+      `${n} ${n > 1 ? 'articles proches' : 'article proche'} de la péremption`,
     fefoPreviewTitle: 'Sortie : le lot qui se périme le plus tôt d’abord',
     fefoPreviewLine: 'Lot {batch} : {qty}',
     fefoPreviewInsufficient: 'Stock disponible insuffisant pour cette quantité.',
@@ -4258,7 +4275,7 @@ export const fr = {
       'Patients avec dispensations à facturer ou factures impayées. Facturez les médicaments patient par patient, puis encaissez.',
     cashQueueLoadError:
       'Impossible de charger la file d’attente caisse. Réessayez ; cet écran vide ne signifie pas « rien à encaisser ».',
-    cashQueuePatients: '{n} patient(s)',
+    cashQueuePatients: (n: number) => `${n} ${n > 1 ? 'patients' : 'patient'}`,
     cashQueueEmpty: 'Personne n’attend pour payer.',
     cashQueueEmptyHint:
       'Les médicaments dispensés à facturer et les factures non réglées s’afficheront ici, patient par patient.',
@@ -4388,7 +4405,8 @@ export const fr = {
     closingTitle: 'Clôture de caisse',
     closingSubtitle:
       'Totaux attendus par moyen de paiement pour ce poste, montants comptés, écart justifié.',
-    closingMeta: 'Journée du {date} · série {series} · {n} mouvement(s)',
+    closingMeta: (date: string, series: string, n: number) =>
+      `Journée du ${date} · série ${series} · ${n} ${n > 1 ? 'mouvements' : 'mouvement'}`,
     closingExpected: 'Attendu',
     closingCounted: 'Compté',
     closingGap: 'Écart : {amount}',
@@ -4421,7 +4439,8 @@ export const fr = {
     financialCoverage: 'Tiers-payant',
     financialWaiver: 'Gratuités',
     financialOutstanding: 'Restes à payer (aujourd’hui)',
-    financialOutstandingSummary: '{patients} patient(s) · {total}',
+    financialOutstandingSummary: (patients: number, total: string) =>
+      `${patients} ${patients > 1 ? 'patients' : 'patient'} · ${total}`,
     financialEmpty: 'Aucun mouvement sur cette période.',
     financialExportCsv: 'Exporter le journal (CSV)',
     financialUnassigned: 'Non attribué',
@@ -4437,8 +4456,8 @@ export const fr = {
     bordereauxClaimCount: 'Factures couvertes',
     bordereauxSettlements: 'Règlements reçus',
     bordereauxClaims: 'Factures de la période',
-    bordereauxInsurerSummary:
-      '{settlements} règlement(s) · {settled} · {claims} facture(s) · reste {open}',
+    bordereauxInsurerSummary: (settlements: number, settled: string, claims: number, open: string) =>
+      `${settlements} ${settlements > 1 ? 'règlements' : 'règlement'} · ${settled} · ${claims} ${claims > 1 ? 'factures' : 'facture'} · reste ${open}`,
     bordereauxColDate: 'Date',
     bordereauxColInvoice: 'Facture',
     bordereauxColReference: 'Référence',
@@ -4502,11 +4521,14 @@ export const fr = {
     },
     fileMonthFirst: (line: number, value: string) =>
       `Les dates de ce fichier semblent écrites mois/jour/année (ligne ${line} : « ${value} »). Écrivez-les jour/mois/année ou AAAA-MM-JJ, puis choisissez à nouveau le fichier. Rien n’a été importé.`,
-    readyCount: (n: number) => `${n} patient(s) prêt(s) à importer.`,
+    readyCount: (n: number) => `${n} ${n > 1 ? 'patients prêts' : 'patient prêt'} à importer.`,
     previewTitle: 'Premiers patients du fichier',
     previewHint:
       'Les premiers, tels qu’ils seront enregistrés. Vérifiez les accents, les colonnes et les dates :',
-    errorCount: (n: number) => `${n} ligne(s) illisible(s) — elles ne seront PAS importées :`,
+    errorCount: (n: number) =>
+      n > 1
+        ? `${n} lignes illisibles — elles ne seront PAS importées :`
+        : `${n} ligne illisible — elle ne sera PAS importée :`,
     ignoredColumns: (cols: string) => `Colonnes non reconnues (ignorées) : ${cols}`,
     errMissingFamily: (line: number) => `ligne ${line} : nom manquant`,
     errMissingGiven: (line: number) => `ligne ${line} : prénom manquant`,
@@ -4516,16 +4538,22 @@ export const fr = {
     errBadPhone: (line: number, value: string) =>
       `ligne ${line} : téléphone arrondi par le tableur « ${value} » — mettez la colonne au format texte et ressaisissez-le`,
     errFieldTooLong: (line: number) => `ligne ${line} : champ anormalement long`,
-    moreErrors: (n: number) => `… et ${n} autre(s).`,
-    importButton: (n: number) => `Importer ${n} patient(s)`,
+    moreErrors: (n: number) => `… et ${n} ${n > 1 ? 'autres' : 'autre'}.`,
+    importButton: (n: number) => `Importer ${n} ${n > 1 ? 'patients' : 'patient'}`,
     importing: (done: number, total: number) => `Import en cours… ${done}/${total}`,
-    doneCreated: (n: number) => `${n} dossier(s) créé(s).`,
-    doneSkipped: (n: number) => `${n} doublon(s) exact(s) non réimporté(s) (dossier déjà présent) :`,
+    doneCreated: (n: number) => `${n} ${n > 1 ? 'dossiers créés' : 'dossier créé'}.`,
+    doneSkipped: (n: number) =>
+      `${n} ${n > 1 ? 'doublons exacts non réimportés' : 'doublon exact non réimporté'} (dossier déjà présent) :`,
     doneSkippedItem: (line: number, id: string) => `ligne ${line} → dossier existant ${id}`,
     donePossible: (n: number) =>
-      `${n} dossier(s) créé(s) qui ressemblent à un autre. Ouvrez-les : le dossier propose la fusion s’il s’agit de la même personne.`,
+      n > 1
+        ? `${n} dossiers créés qui ressemblent à un autre. Ouvrez-les : le dossier propose la fusion s’il s’agit de la même personne.`
+        : `${n} dossier créé qui ressemble à un autre. Ouvrez-le : le dossier propose la fusion s’il s’agit de la même personne.`,
     donePossibleItem: (line: number, id: string) => `ligne ${line} → nouveau dossier ${id}`,
-    doneFailed: (n: number) => `${n} ligne(s) en échec d’écriture — réessayez ou signalez-les.`,
+    doneFailed: (n: number) =>
+      n > 1
+        ? `${n} lignes en échec d’écriture — réessayez ou signalez-les.`
+        : `${n} ligne en échec d’écriture — réessayez ou signalez-la.`,
     doneFailedItem: (line: number) => `ligne ${line}`,
   },
   validation: {

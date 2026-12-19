@@ -5,7 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import type { AppRuntime } from '@/app/runtime'
 import { generateDek, importDek } from '@/core/keyvault'
 import { nowIso, todayLocalIso } from '@/core/clock'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { recordConsent } from '@/repo/consent'
 import { openDb, type KenelafiaDB } from '@/repo/db/schema'
 import { SessionKeyProvider } from '@/repo/keyProvider'
@@ -97,6 +97,6 @@ describe('SnisPanel — a woman seen on two records merged since', () => {
     await recordConsent(db, repos, { patientId, purpose: 'quality', decision: 'deny' }, ctx)
     await compute()
     expect(figure('Contacts CPN (total)')).toBe('0')
-    expect(screen.getByText(fmt(S.snis.consentExcluded, { n: 1 }))).toBeInTheDocument()
+    expect(screen.getByText(S.snis.consentExcluded(1))).toBeInTheDocument()
   })
 })

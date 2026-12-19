@@ -14,7 +14,7 @@ import {
   TH_CLASS,
   TR_CLASS,
 } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { sha256HexBytes } from '@/core/keyvault'
 import { useLoadable } from '../common/useLoadable'
 import { ListSkeleton } from '../common/ListSkeleton'
@@ -198,9 +198,7 @@ export function PlatformVerificationDocs({
           </FileButton>
           {documents ? (
             <p className="text-muted">
-              {fmt(S.platform.console.documentsReady, {
-                count: String(documents.filter((d) => d.status === 'ready').length),
-              })}
+              {S.platform.console.documentsReady(documents.filter((d) => d.status === 'ready').length)}
             </p>
           ) : null}
         </div>

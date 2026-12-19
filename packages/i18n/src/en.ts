@@ -131,9 +131,12 @@ export const exportGate: Strings['exportGate'] = {
   audited: 'This action is recorded in the access log.',
   previewRequired: 'Preview the cohort first so you can see the counts before exporting.',
   factRecord: 'Record {id} — identifying FHIR R4 file.',
-  factResearchCsv: 'Pseudonymised CSV + FHIR — about {n} exportable person(s).',
-  factResearchConsent: '{excluded} person(s) excluded for lack of consent.',
-  factOmop: 'OMOP CDM 5.4 ZIP archive — about {n} person(s), pseudonymised tables.',
+  factResearchCsv: (n) =>
+    `Pseudonymised CSV + FHIR — about ${n} exportable ${n === 1 ? 'person' : 'people'}.`,
+  factResearchConsent: (excluded) =>
+    `${excluded} ${excluded === 1 ? 'person' : 'people'} excluded for lack of consent.`,
+  factOmop: (n) =>
+    `OMOP CDM 5.4 ZIP archive — about ${n} ${n === 1 ? 'person' : 'people'}, pseudonymised tables.`,
   factBackup:
     'Encrypted file from this workstation (includes patients and measurements not yet sent to the server).',
   factDxWithheld: 'Diagnoses picked from the list will not be included in this export.',
@@ -1241,11 +1244,11 @@ export const backup: Strings['backup'] = {
     `For ${days} days, ${n} ${n === 1 ? 'change exists' : 'changes exist'} ONLY on this workstation.`,
   lastBackup: (date) => `Last backup: ${date}.`,
   exportDone: (patients, observations) =>
-    `Backup created: ${patients} patient(s), ${observations} measurement(s).`,
+    `Backup created: ${patients} ${patients === 1 ? 'patient' : 'patients'}, ${observations} ${observations === 1 ? 'measurement' : 'measurements'}.`,
   restoreSummary: (patients, observations, date) =>
-    `${patients} patient(s), ${observations} measurement(s), from ${date}.`,
+    `${patients} ${patients === 1 ? 'patient' : 'patients'}, ${observations} ${observations === 1 ? 'measurement' : 'measurements'}, from ${date}.`,
   restoreDone: (applied, skipped) =>
-    `Restore complete: ${applied} record(s) applied, ${skipped} skipped.`,
+    `Restore complete: ${applied} ${applied === 1 ? 'record' : 'records'} applied, ${skipped} skipped.`,
 }
 
 export const worklist: Strings['worklist'] = {
@@ -1649,8 +1652,8 @@ export const settings: Strings['settings'] = {
       'This workstation is not linked to the server: the central journal is unavailable here.',
     loadFailed: 'The central journal could not be loaded — so this screen proves nothing. Try again.',
     allAttested: 'Every recent access is attributed to the person signed in.',
-    mismatchWarn:
-      '{n} access(es) attributed to a clinician other than the person signed in. On a shared workstation this is common; check how many and why.',
+    mismatchWarn: (n) =>
+      `${n} ${n === 1 ? 'access' : 'accesses'} attributed to a clinician other than the person signed in. On a shared workstation this is common; check how many and why.`,
     attested: 'Attributed',
     unbound: 'Unbound',
     mismatch: 'Mismatches',
@@ -1788,9 +1791,11 @@ export const settings: Strings['settings'] = {
   entitlementReviewPending: 'To decide',
   entitlementReviewKeep: 'Keep',
   entitlementReviewRemove: 'Remove access',
-  entitlementReviewRemaining: '{n} account(s) still without a decision.',
+  entitlementReviewRemaining: (n) =>
+    `${n} ${n === 1 ? 'account' : 'accounts'} still without a decision.`,
   entitlementReviewSave: 'Record the review',
-  entitlementReviewRecorded: 'Review recorded: {kept} account(s) kept, {removed} access removed.',
+  entitlementReviewRecorded: (kept, removed) =>
+    `Review recorded: ${kept} ${kept === 1 ? 'account' : 'accounts'} kept, ${removed} ${removed === 1 ? 'access' : 'accesses'} removed.`,
   entitlementReviewOutOfSync:
     'The accounts on this workstation and on the server differ. Wait until this workstation is up to date with the server, then start the review again.',
   entitlementReviewRemoveFailed:
@@ -1871,7 +1876,8 @@ export const settings: Strings['settings'] = {
   termsTitle: 'Diagnoses to code',
   termsHint:
     'Diagnoses written as free text that are not in the diagnosis list. Link each one to a diagnosis from the list, or dismiss it: a dismissed term is not exported, but it stays counted. Choosing the code is a clinician’s decision.',
-  termsCounts: '{proposed} waiting · {mapped} coded · {rejected} dismissed',
+  termsCounts: (proposed, mapped, rejected) =>
+    `${proposed} waiting · ${mapped} coded · ${rejected} dismissed`,
   termsEmpty: 'No diagnosis waiting to be coded.',
   termsLoadFailed: 'The list of diagnoses to code could not be loaded.',
   termsEntry: '“{text}” — {concept}, on {date}',
@@ -2016,20 +2022,22 @@ export const sync: Strings['sync'] = {
   tokenCleared: 'Local enrolment cleared.',
   nothingToPush: 'Nothing to send.',
   syncDone: (acked: number, errors: number, review: number, pulled: number, skipped: number) =>
-    `Sync: ${acked} sent, ${pulled} received (${skipped} skipped — already up to date), ${errors} error(s), ${review} to review.`,
+    `Sync: ${acked} sent, ${pulled} received (${skipped} skipped — already up to date), ${errors} ${errors === 1 ? 'error' : 'errors'}, ${review} to review.`,
   syncPullOnly: (pulled: number, skipped: number) =>
-    `Nothing to send. ${pulled} item(s) received (${skipped} already up to date).`,
+    `Nothing to send. ${pulled} ${pulled === 1 ? 'item' : 'items'} received (${skipped} already up to date).`,
   usernameRenamed: (name: string, from: string, to: string) =>
     `Login renamed for “${name}”: @${from} → @${to} (the same login had been created on two workstations).`,
   usernameRenamesHeader: (n: number) =>
-    `${n} login(s) renamed because they had been created twice on two workstations:`,
+    n === 1
+      ? `${n} login renamed because it had been created twice on two workstations:`
+      : `${n} logins renamed because they had been created twice on two workstations:`,
   error: 'Sync failed.',
   serverCounts: 'On the server',
   serverCount: '{kind} {n}',
   review: 'Conflicts pending',
   reviewHint: 'Changes the server refused: someone must decide what to do with them.',
   reviewDismiss: 'Dismiss',
-  reviewDismissed: (n: number) => `${n} conflict(s) dismissed.`,
+  reviewDismissed: (n: number) => `${n} ${n === 1 ? 'conflict' : 'conflicts'} dismissed.`,
   reviewEmpty: 'No pending conflicts.',
   reviewEntity: '{op} · {kind}',
   reviewReason: (reason: string) => {
@@ -2088,9 +2096,9 @@ export const stability: Strings['stability'] = {
   recentFailures: 'Latest failures, in order',
   times: (n: number) => (n > 1 ? `${n} times` : 'once'),
   writeFailures: (n: number) =>
-    `\u26a0\ufe0f ${n} stability reading(s) could not be stored on this workstation: the browser is refusing writes.`,
+    `\u26a0\ufe0f ${n} stability ${n === 1 ? 'reading' : 'readings'} could not be stored on this workstation: the browser is refusing writes.`,
   droppedHint: (n: number) =>
-    `Daily cap reached: ${n} measurement(s) were not broken down. Existing counters keep counting.`,
+    `Daily cap reached: ${n} ${n === 1 ? 'measurement was' : 'measurements were'} not broken down. Existing counters keep counting.`,
   localOnly: 'These measurements stay inside your establishment and are not sent anywhere else.',
   establishmentTitle: 'All workstations in the establishment',
   establishmentHint: 'Counters reported by every workstation, over 30 days. Admin-only.',
@@ -2734,13 +2742,16 @@ export const snis: Strings['snis'] = {
   morbidityCode: 'ICD-10 code (operator)',
   morbidityCount: 'Cases',
   morbidityEmpty: 'No diagnosis with an ICD-10 code in this period.',
-  dxWithheld: '{n} diagnosed case(s) are not counted in morbidity or in the DHIS2 export.',
+  dxWithheld: (n) =>
+    `${n} diagnosed ${n === 1 ? 'case is' : 'cases are'} not counted in morbidity or in the DHIS2 export.`,
   morbidityNeedsCodingPack:
     'Morbidity is counted by ICD-10 code, and this installation contains none: the service operator, if it holds the right to use ICD-10, adds its codes.',
-  consentExcluded:
-    '{n} patient(s) who declined the “Quality & stewardship” purpose are excluded from this report.',
-  unmappedElements:
-    '{n} indicator(s) leave under their internal name: no DHIS2 identifier is configured for this installation. The mapping must be done before importing into DHIS2: as is, the file will be refused.',
+  consentExcluded: (n) =>
+    n === 1
+      ? `${n} patient who declined the “Quality & stewardship” purpose is excluded from this report.`
+      : `${n} patients who declined the “Quality & stewardship” purpose are excluded from this report.`,
+  unmappedElements: (n) =>
+    `${n} ${n === 1 ? 'indicator leaves under its' : 'indicators leave under their'} internal name: no DHIS2 identifier is configured for this installation. The mapping must be done before importing into DHIS2: as is, the file will be refused.`,
   exportDhis2: 'Export DHIS2 (JSON, period {period})',
 }
 
@@ -2843,7 +2854,8 @@ export const cohort: Strings['cohort'] = {
   omopCoverage:
     'Share coded to the OMOP standard: {overall} % overall — diagnoses {cond} %, measurements {meas} %, observations {obs} %. The rest leaves without a standard code (concept_id = 0), to be matched later in the data warehouse. Medicines and vaccines always leave under the app’s own code.',
   omopEmpty: 'No exportable person (consent required). No file produced.',
-  exportTooSmall: 'Cohort too small to export: {n} person(s), minimum {min}. Widen the criteria.',
+  exportTooSmall: (n, min) =>
+    `Cohort too small to export: ${n} ${n === 1 ? 'person' : 'people'}, minimum ${min}. Widen the criteria.`,
   omopHint:
     'Export in the OMOP CDM 5.4 research format (pseudonymised: birth year only, dates shifted; this is not anonymisation). ZIP archive: one CSV file per table and a check file (structure, share coded to the standard). Not to be confused with the IDENTIFIED feed to the facility’s data warehouse.',
 }
@@ -3008,9 +3020,10 @@ export const security: Strings['security'] = {
   saveError: 'Could not save.',
   regenerateError: 'Action failed — try again.',
   serverRequired: 'Central server connection required.',
-  erasureDone: 'Record erased ({n} item(s), {a} attachment(s)).',
-  erasureIncomplete:
-    'Erasure INCOMPLETE: {n} item(s) erased, but {u} unreadable, {f} attachment(s) not deleted and {r} unreachable (file storage unavailable). The request stays open: honour it again once storage answers, and escalate before answering the person.',
+  erasureDone: (n, a) =>
+    `Record erased (${n} ${n === 1 ? 'item' : 'items'}, ${a} ${a === 1 ? 'attachment' : 'attachments'}).`,
+  erasureIncomplete: (n, u, f, r) =>
+    `Erasure INCOMPLETE: ${n} ${n === 1 ? 'item' : 'items'} erased, but ${u} unreadable, ${f} ${f === 1 ? 'attachment' : 'attachments'} not deleted and ${r} unreachable (file storage unavailable). The request stays open: honour it again once storage answers, and escalate before answering the person.`,
   rightsTitle: 'Record requests',
   rightsHint:
     'Requests for a copy of the record and erasure requests, registered here or filed by the person from My account. A record is erased only by an erasure request honoured here. Verify the person’s identity before honouring a request.',
@@ -3064,8 +3077,8 @@ export const security: Strings['security'] = {
   requestAccessFileName: 'record-copy-{number}.json',
   requestAccessReady:
     'Record copy downloaded as {file}. Hand this file to the person, then delete it from this workstation.',
-  requestAccessIncomplete:
-    'Copy INCOMPLETE: {u} item(s) of the record could not be read and are missing from {file}. The request stays open: escalate before answering the person.',
+  requestAccessIncomplete: (u, file) =>
+    `Copy INCOMPLETE: ${u} ${u === 1 ? 'item of the record could not be read and is' : 'items of the record could not be read and are'} missing from ${file}. The request stays open: escalate before answering the person.`,
   requestAccountDone: 'Account deleted. The record stays in the facility.',
   requestAccountAlreadyGone: 'This account had already been deleted. The request is honoured.',
   requestRefused: 'Request refused.',
@@ -3287,7 +3300,7 @@ export const platform: Strings['platform'] = {
     verifyNeedsDocs: 'Deposit or review at least one document before verifying.',
     documentsTitle: 'Documents',
     documentsNone: 'No ready document',
-    documentsReady: '{count} ready document(s)',
+    documentsReady: (count) => `${count} ready ${count === 1 ? 'document' : 'documents'}`,
     documentsReview: 'Review documents',
     documentsColFile: 'File',
     documentsColKind: 'Type',
@@ -3415,7 +3428,7 @@ export const platform: Strings['platform'] = {
     filterPlan: 'Offer',
     all: 'All',
     noPlan: 'No offer',
-    count: '{count} of {total} facilities',
+    count: (count, total) => `${count} of ${total} ${total === 1 ? 'facility' : 'facilities'}`,
     noMatch: 'No facility matches this search.',
     colContract: 'Contract',
     contractManage: 'Manage the contract',
@@ -3510,7 +3523,7 @@ export const platform: Strings['platform'] = {
     empty: 'No request here.',
     loadError: 'The requests could not be loaded.',
     received: 'Received on {date}',
-    practitioners: '{count} clinician(s)',
+    practitioners: (count) => `${count} ${count === 1 ? 'clinician' : 'clinicians'}`,
     planWanted: 'Offer looked at: {plan}',
     markContacted: 'Mark as contacted',
     decline: 'Decline',
@@ -3658,9 +3671,10 @@ export const pharmacy: Strings['pharmacy'] = {
   recallTitle: 'Recall of lot {batch} — {name}',
   recallEmpty: 'This lot was not dispensed to any patient.',
   recallNoPatient: 'Non-patient issue',
-  alertsLow: '{n} item(s) out of stock or running low',
-  alertsExpired: '{n} item(s) with expired batch(es) still on shelf',
-  alertsExpiring: '{n} item(s) close to expiry',
+  alertsLow: (n) => `${n} ${n === 1 ? 'item' : 'items'} out of stock or running low`,
+  alertsExpired: (n) =>
+    `${n} ${n === 1 ? 'item' : 'items'} with at least one expired batch still on shelf`,
+  alertsExpiring: (n) => `${n} ${n === 1 ? 'item' : 'items'} close to expiry`,
   fefoPreviewTitle: 'Issue: the batch that expires first goes first',
   fefoPreviewLine: 'Batch {batch}: {qty}',
   fefoPreviewInsufficient: 'Not enough non-expired stock for this quantity.',
@@ -4140,7 +4154,7 @@ export const billing: Strings['billing'] = {
     'Patients with dispensing to bill or unpaid invoices. Bill the medicines patient by patient, then take payment.',
   cashQueueLoadError:
     'Could not load the cash desk queue. Retry; an empty panel does not mean “nothing to collect”.',
-  cashQueuePatients: '{n} patient(s)',
+  cashQueuePatients: (n) => `${n} ${n === 1 ? 'patient' : 'patients'}`,
   cashQueueEmpty: 'Nobody is waiting to pay.',
   cashQueueEmptyHint:
     'Dispensed medicines to bill and unpaid invoices will show here, patient by patient.',
@@ -4261,7 +4275,8 @@ export const billing: Strings['billing'] = {
   closingTitle: 'Cash closing',
   closingSubtitle:
     'Expected totals by payment method for this workstation, counted amounts, variance justified.',
-  closingMeta: 'Day of {date} · series {series} · {n} movement(s)',
+  closingMeta: (date, series, n) =>
+    `Day of ${date} · series ${series} · ${n} ${n === 1 ? 'movement' : 'movements'}`,
   closingExpected: 'Expected',
   closingCounted: 'Counted',
   closingGap: 'Variance: {amount}',
@@ -4294,7 +4309,8 @@ export const billing: Strings['billing'] = {
   financialCoverage: 'Third-party payer',
   financialWaiver: 'Waivers',
   financialOutstanding: 'Outstanding balances (today)',
-  financialOutstandingSummary: '{patients} patient(s) · {total}',
+  financialOutstandingSummary: (patients, total) =>
+    `${patients} ${patients === 1 ? 'patient' : 'patients'} · ${total}`,
   financialEmpty: 'No movements in this period.',
   financialExportCsv: 'Export journal (CSV)',
   financialUnassigned: 'Unassigned',
@@ -4310,8 +4326,8 @@ export const billing: Strings['billing'] = {
   bordereauxClaimCount: 'Covered invoices',
   bordereauxSettlements: 'Settlements received',
   bordereauxClaims: 'Invoices in the period',
-  bordereauxInsurerSummary:
-    '{settlements} settlement(s) · {settled} · {claims} invoice(s) · outstanding {open}',
+  bordereauxInsurerSummary: (settlements, settled, claims, open) =>
+    `${settlements} ${settlements === 1 ? 'settlement' : 'settlements'} · ${settled} · ${claims} ${claims === 1 ? 'invoice' : 'invoices'} · outstanding ${open}`,
   bordereauxColDate: 'Date',
   bordereauxColInvoice: 'Invoice',
   bordereauxColReference: 'Reference',
@@ -4372,10 +4388,13 @@ export const patientImport: Strings['patientImport'] = {
   },
   fileMonthFirst: (line: number, value: string) =>
     `The dates of this file look written month/day/year (line ${line}: “${value}”). Write them day/month/year or YYYY-MM-DD, then choose the file again. Nothing was imported.`,
-  readyCount: (n: number) => `${n} patient(s) ready to import.`,
+  readyCount: (n: number) => `${n} ${n === 1 ? 'patient' : 'patients'} ready to import.`,
   previewTitle: 'First patients of the file',
   previewHint: 'The first ones, as they will be recorded. Check the accents, the columns and the dates:',
-  errorCount: (n: number) => `${n} unreadable line(s) — they will NOT be imported:`,
+  errorCount: (n: number) =>
+    n === 1
+      ? `${n} unreadable line — it will NOT be imported:`
+      : `${n} unreadable lines — they will NOT be imported:`,
   ignoredColumns: (cols: string) => `Unrecognised columns (ignored): ${cols}`,
   errMissingFamily: (line: number) => `line ${line}: missing family name`,
   errMissingGiven: (line: number) => `line ${line}: missing given name`,
@@ -4385,15 +4404,21 @@ export const patientImport: Strings['patientImport'] = {
     `line ${line}: phone number rounded by the spreadsheet “${value}” — set the column to text and type it again`,
   errFieldTooLong: (line: number) => `line ${line}: abnormally long field`,
   moreErrors: (n: number) => `… and ${n} more.`,
-  importButton: (n: number) => `Import ${n} patient(s)`,
+  importButton: (n: number) => `Import ${n} ${n === 1 ? 'patient' : 'patients'}`,
   importing: (done: number, total: number) => `Importing… ${done}/${total}`,
-  doneCreated: (n: number) => `${n} record(s) created.`,
-  doneSkipped: (n: number) => `${n} exact duplicate(s) not re-imported (record already present):`,
+  doneCreated: (n: number) => `${n} ${n === 1 ? 'record' : 'records'} created.`,
+  doneSkipped: (n: number) =>
+    `${n} exact ${n === 1 ? 'duplicate' : 'duplicates'} not re-imported (record already present):`,
   doneSkippedItem: (line: number, id: string) => `line ${line} → existing record ${id}`,
   donePossible: (n: number) =>
-    `${n} record(s) created that resemble another. Open them: the record offers the merge if it is the same person.`,
+    n === 1
+      ? `${n} record created that resembles another. Open it: the record offers the merge if it is the same person.`
+      : `${n} records created that resemble another. Open them: the record offers the merge if it is the same person.`,
   donePossibleItem: (line: number, id: string) => `line ${line} → new record ${id}`,
-  doneFailed: (n: number) => `${n} line(s) failed to write — retry or report them.`,
+  doneFailed: (n: number) =>
+    n === 1
+      ? `${n} line failed to write — retry or report it.`
+      : `${n} lines failed to write — retry or report them.`,
   doneFailedItem: (line: number) => `line ${line}`,
 }
 
