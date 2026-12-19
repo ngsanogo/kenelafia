@@ -1,7 +1,7 @@
 # Contributing
 
-How to work on the code: install, run, test, commit, release. What the product is: the
-[README](README.md). How it is built: [ARCHITECTURE.md](ARCHITECTURE.md).
+Install, run, test, commit and release. Product overview: [README](README.md). Architecture:
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Licence of contributions
 
@@ -54,33 +54,31 @@ PWA: http://localhost:5173 · API: http://localhost:3100/api/v1/health
 
 The script is `bootstrap`, not `setup`: `pnpm setup` is a pnpm built-in and would run instead.
 
-| Need                                   | Command        | URL                           |
-| -------------------------------------- | -------------- | ----------------------------- |
-| Code (default)                         | `pnpm dev`     | http://localhost:5173         |
-| See the product as it ships            | `pnpm demo`    | http://demo.kenelafia.localhost |
-| PWA alone, no server                   | `pnpm dev:web` | http://localhost:5173         |
-| API alone                              | `pnpm dev:api` | http://localhost:3100         |
+| Need                 | Command        | URL                             |
+| -------------------- | -------------- | ------------------------------- |
+| Code (default)       | `pnpm dev`     | http://localhost:5173           |
+| Product as it ships  | `pnpm demo`    | http://demo.kenelafia.localhost |
+| PWA alone, no server | `pnpm dev:web` | http://localhost:5173           |
+| API alone            | `pnpm dev:api` | http://localhost:3100           |
 
-**The demo** is `docker-compose.yml`, the production file, with `--profile local` (a loopback
-Traefik) and `.env.demo` (local build, `.localhost`, synthetic data). The root
-`http://demo.kenelafia.localhost/` is the patient home (search by specialty and city). The clinical
-app is at `http://demo.kenelafia.localhost/pro/` ("Professionnel" on the home). Sign in as
-`admin` or as `medecin`, `sagefemme`, `infirmier`, `secretaire`, `caissier`, all with the password
-`DemoClinic2024!`; `stagiaire` is a temporary account whose access ends five days after the demo is
-set up (Settings › Users shows the day, and she is told when she signs in —
-`apps/web/e2e/demo/access-end.spec.ts`). Patient account (`/patient`): `aissata` / same password (Konaté’s chart and
-appointments). `pnpm demo:clean` then `pnpm demo` starts over. The demo is the product: same UI as
-production, with exhaustive synthetic usage already seeded and one shared password. The
-directory lists the demo cabinet and a fictional showcase of facilities, every one bookable
-(`apps/sync-api/src/demo/demoShowcase.ts`), mostly in Bamako with a few in Abidjan, Dakar and
-Ouagadougou; the home offers the cities the directory lists. On `/annuaire`, switch to **Carte** to
-see results on a map and search the visible area. The demo relays no OpenStreetMap tile, so the
-markers sit on an empty background: OpenStreetMap's tile policy asks a relay to name whoever runs
-it, which is `MAP_TILE_USER_AGENT` (`.env.prod.example`).
+### Demo
 
-`pnpm dev` (compose project `kenelafia`, ports 5433, 9000, 9001) and `pnpm demo` (project
+`pnpm demo` runs `docker-compose.yml` with `--profile local` and `.env.demo`: same UI as production,
+synthetic data, loopback Traefik on port 80. Patient home: `/`. Clinical app: `/pro/`.
+
+| Account | Role |
+| --- | --- |
+| `admin`, `medecin`, `sagefemme`, `infirmier`, `secretaire`, `caissier` | Facility staff — password `DemoClinic2024!` |
+| `stagiaire` | Temporary access ending five days after demo setup (Settings › Users; see `access-end.spec.ts`) |
+| `aissata` | Patient account at `/patient` (same password) |
+
+`pnpm demo:clean` then `pnpm demo` starts over. The directory seeds a fictional showcase of
+bookable facilities (`apps/sync-api/src/demo/demoShowcase.ts`). Map tiles need
+`MAP_TILE_USER_AGENT` (see `.env.prod.example`); without it, markers sit on an empty background.
+
+`pnpm dev` (project `kenelafia`, ports 5433 / 9000 / 9001) and `pnpm demo` (project
 `kenelafia-demo`, port 80) can run side by side. `pnpm demo` and `pnpm smoke` both bind port 80:
-run one of them at a time.
+run one at a time.
 
 ## Database and object storage
 

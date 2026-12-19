@@ -1,14 +1,15 @@
 # Architecture — Kéné Lafia
 
-How the system is built and how it works inside. Commands are in [`CONTRIBUTING.md`](CONTRIBUTING.md),
-working rules in [`AGENTS.md`](AGENTS.md), and each app has its own README. When this file and the
+How the system is built. Product overview: [`README.md`](README.md). Commands:
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Working rules: [`AGENTS.md`](AGENTS.md). App detail:
+[`apps/web`](apps/web/README.md), [`apps/sync-api`](apps/sync-api/README.md). When this file and the
 code disagree, the code wins: fix this file.
 
 ## In one sentence
 
-An online-first React PWA with offline resilience, hosted as one SaaS instance for every facility:
-the platform's PostgreSQL server (`apps/sync-api`) is the source of truth, and every workstation keeps an encrypted IndexedDB cache
-and outbox that it writes atomically and synchronizes automatically.
+An online-first React PWA with offline resilience, one SaaS instance for every facility: PostgreSQL
+(`apps/sync-api`) is the source of truth; each workstation keeps an encrypted IndexedDB cache and
+outbox that it writes atomically and synchronizes automatically.
 
 ## Foundation choices
 

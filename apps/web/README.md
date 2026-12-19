@@ -1,11 +1,9 @@
 # @kenelafia/web — the PWA
 
-The Electronic Health Record itself: React + TypeScript, built by Vite, served by nginx in
-production, no server rendering. Local storage is Dexie / IndexedDB — an encrypted cache and an
-outbox that `SyncEngine` pushes to `apps/sync-api`. Local is a buffer, never the source of truth.
+React + TypeScript clinical app (Vite, nginx in production). Dexie / IndexedDB is an encrypted
+cache and outbox that `SyncEngine` pushes to `apps/sync-api` — a buffer, never the source of truth.
 
-How the whole system fits together: [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Commands for the
-whole repository: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+System map: [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Commands: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Layout (`src/`)
 

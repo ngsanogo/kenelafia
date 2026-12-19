@@ -1,12 +1,10 @@
 # @kenelafia/sync-api — the central server
 
-Hono + PostgreSQL. It is the facility's **source of truth**: workstations push their changes here
-(idempotent by `changeId`) and pull the central state into their local cache. The PWA never queries
-it for display; it reads its own cache, which `SyncEngine` refreshes in the background. The server
-talks to PostgreSQL through `pg` directly — JSONB entities under row-level security, no ORM.
+Hono + PostgreSQL: the platform **source of truth**. Workstations push changes (idempotent by
+`changeId`) and pull into their local cache. The PWA reads its cache for display; `SyncEngine`
+refreshes it in the background. Storage is JSONB under forced row-level security (`pg`, no ORM).
 
-How the whole system fits together — credentials, route groups, sync, encryption:
-[`ARCHITECTURE.md`](../../ARCHITECTURE.md). Commands for the whole repository:
+Credentials, routes, sync and encryption: [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Commands:
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Where the code lives
