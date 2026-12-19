@@ -10,7 +10,6 @@ import { getCurrentPregnancy } from '@/repo/pregnancy'
 import type { Appointment, Patient, User } from '@kenelafia/domain/entities'
 import { isSeededDemoPatient } from '@kenelafia/domain/demoData'
 import { lostToFollowUpPatients } from '@/repo/worklist'
-import { nowIso } from '@/core/clock'
 
 /**
  * DEMO ONLY — today's clinic for the wall-clock day the demo opens.
@@ -98,17 +97,43 @@ export async function ensureDemoToday(
     (await listBookablePractitioners(rt)).map((u) => [u.username, u]),
   )
   // A woman the practice has lost is on the desk's recall list: booking her today as well would
-  // have the same screen say she is expected at nine and that she must be called.
+  // have the same screen say she is expected at nine and that she must be called. The desk applies
+  // the inactivity rule as it opens, after this: apply it here first, as the desk would, or a woman
+  // who crossed the line overnight, or whose chart came from the server without that pass, is
+  // booked and then listed.
   const lost = sessionCan(session, 'clinical:read')
     ? new Set(
-        (await lostToFollowUpPatients(rt.db, rt.repos, new Set(), nowIso())).map((r) => r.patientId),
+        (
+          await lostToFollowUpPatients(
+            rt.db,
+            rt.repos,
+            new Set(),
+            new Date(now).toISOString(),
+            canTreat ? ctx : undefined,
+          )
+        ).map((r) => r.patientId),
       )
     : new Set<string>()
-  const patients = (await rt.repos.patients.listActive()).filter(
+  const seeded = (await rt.repos.patients.listActive()).filter(
     (p) => isSeededDemoPatient(p.adminNotes) && !lost.has(p.id),
   )
   // Stable order so every workstation assigns the same patient per slot.
-  patients.sort((a, b) => (a.readableId ?? a.id).localeCompare(b.readableId ?? b.id))
+  seeded.sort((a, b) => (a.readableId ?? a.id).localeCompare(b.readableId ?? b.id))
+  // One record per person. The demo keeps a near-duplicate pair for the register to merge; booking
+  // both would list the same woman twice in one morning. A record the register would propose as a
+  // duplicate of one already kept is left out of the day.
+  const patients: Patient[] = []
+  for (const p of seeded) {
+    const twins = rt.patientIndex.findDuplicates({
+      family: p.family,
+      given: p.given,
+      birthDate: p.birthDate,
+      birthDatePrecision: p.birthDatePrecision,
+      gender: p.gender,
+      excludeId: p.id,
+    })
+    if (!twins.some((t) => patients.some((kept) => kept.id === t.patient.id))) patients.push(p)
+  }
   const consultation = (await listTariffs(rt.db, rt.repos)).find(
     (t) => t.active && t.category === 'consultation',
   )
