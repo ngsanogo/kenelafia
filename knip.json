@@ -7,7 +7,6 @@
     },
     "apps/web": {
       "entry": [
-        "index.html",
         "src/patient/entry.ts",
         "src/**/*.test.{ts,tsx}",
         "e2e/**/*.{ts,tsx}",

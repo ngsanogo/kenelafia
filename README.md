@@ -39,7 +39,7 @@ smartphones.
 
 ## Status
 
-Version 0.1.0, the first published one. The product runs end to end on synthetic data and has
+Version 0.1.1 (first published: 0.1.0). The product runs end to end on synthetic data and has
 never held a real patient's record. Nothing here is certified, and no clinician, lawyer or security
 auditor has signed anything off: the list of what must be true first is
 [docs/compliance/pre-production-gates.md](docs/compliance/pre-production-gates.md). Interfaces,

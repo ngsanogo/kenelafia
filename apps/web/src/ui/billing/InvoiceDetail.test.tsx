@@ -12,6 +12,7 @@ import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { nowIso } from '@/core/clock'
 import { createInvoice, recordPayment } from '@/repo/billing'
 import { S } from '@/i18n'
+import { inFrancs } from '@/ui/common/inFrancs'
 import { InvoiceDetail } from './InvoiceDetail'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
@@ -100,8 +101,8 @@ describe('InvoiceDetail — loading resilience', () => {
       <InvoiceDetail rt={makeRt()} session={session} site={site} invoiceId={inv.id} onBack={() => {}} />,
     )
     await waitFor(() => expect(screen.getByText(new RegExp(inv.readableId))).toBeInTheDocument())
-    // "2 000 FCFA" appears on several rows (line total / invoice total / balance) → assert presence.
-    expect(screen.getAllByText('2 000 FCFA').length).toBeGreaterThan(0)
+    // inFrancs(2000) appears on several rows (line total / invoice total / balance) → assert presence.
+    expect(screen.getAllByText(inFrancs(2000)).length).toBeGreaterThan(0)
   })
 
   it('billing:read alone → read-only detail (no payment capture, no cancellation)', async () => {

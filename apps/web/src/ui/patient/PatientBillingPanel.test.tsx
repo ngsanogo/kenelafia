@@ -13,9 +13,7 @@ import { nowIso } from '@/core/clock'
 import { createInvoice } from '@/repo/billing'
 import { PatientBillingPanel } from './PatientBillingPanel'
 import { S } from '@/i18n'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 let dbCounter = 0
 let db: KenelafiaDB

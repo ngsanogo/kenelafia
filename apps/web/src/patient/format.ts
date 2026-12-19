@@ -74,19 +74,13 @@ export function mondayOf(date: string): string {
   return addIsoDays(date, -weekday)
 }
 
-function amount(value: number): string {
-  return new Intl.NumberFormat(getIntlLocaleTag()).format(value)
-}
-
 export function specialtyLabel(code: string | undefined): string | undefined {
   return code ? (P.specialty as Record<string, string>)[code] : undefined
 }
 
 /** A price in smallest units. CFA francs are said the way patients write them. */
 export function priceText(price: number, currency = DEFAULT_CURRENCY): string {
-  return currency === 'XOF' || currency === 'XAF'
-    ? fmt(P.price, { amount: amount(price) })
-    : formatMoney(price, currency, getIntlLocaleTag())
+  return formatMoney(price, currency, getIntlLocaleTag())
 }
 
 export function motiveDetail(

@@ -37,7 +37,6 @@ export const patientEn: PatientStrings = {
   returningNo: 'No, this is my first time',
   motiveQuestion: 'What is the visit for?',
   minutes: '{n} min',
-  price: '{amount} FCFA',
   clinicianQuestion: 'With whom?',
   firstAvailable: 'First available',
   firstAvailableHint: 'The first clinician free at the time you choose',

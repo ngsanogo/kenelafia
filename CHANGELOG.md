@@ -260,5 +260,6 @@ evaluation on synthetic data only: not a medical device, not for real patients (
 - The clinical content and medical logic are drafts that no clinician has signed off
   ([docs/medical-logic-registry.md](docs/medical-logic-registry.md)).
 
-[Unreleased]: https://github.com/ngsanogo/kenelafia/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ngsanogo/kenelafia/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ngsanogo/kenelafia/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ngsanogo/kenelafia/releases/tag/v0.1.0

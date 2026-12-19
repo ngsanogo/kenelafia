@@ -13,6 +13,7 @@ import { createTariff, listTariffs } from '@/repo/billing'
 import { CurrencyProvider } from '@/ui/common/money'
 import { TariffGrid } from './TariffGrid'
 import { S } from '@/i18n'
+import { inFrancs } from '@/ui/common/inFrancs'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Role } from '@kenelafia/api-contract'
@@ -83,8 +84,8 @@ describe('TariffGrid', () => {
 
     // The price proves hydration ran: `priceXof` exists only inside `enc`.
     expect(await screen.findByText('Consultation générale')).toBeInTheDocument()
-    expect(screen.getByText('2 000 FCFA')).toBeInTheDocument()
-    expect(screen.getByText('1 000 FCFA')).toBeInTheDocument()
+    expect(screen.getByText(inFrancs(2000))).toBeInTheDocument()
+    expect(screen.getByText(inFrancs(1000))).toBeInTheDocument()
   })
 
   it('takes and shows the cents of a facility that counts in euros', async () => {

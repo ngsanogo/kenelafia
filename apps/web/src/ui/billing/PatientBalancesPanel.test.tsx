@@ -5,9 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import type { AppRuntime } from '@/app/runtime'
 import { S, fmt } from '@/i18n'
 import { PatientBalancesPanel } from './PatientBalancesPanel'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 /**
  * Outstanding balances panel: facility total, one row per debtor, open an invoice. Aggregation

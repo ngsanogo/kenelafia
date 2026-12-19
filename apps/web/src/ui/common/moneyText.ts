@@ -20,9 +20,5 @@ export function currencySymbol(currency: string): string {
  * grouped with an ordinary space, the same in both languages and on paper.
  */
 export function moneyText(amount: number, currency: string): string {
-  if (!CFA.has(currency)) return formatMoney(amount, currency, getIntlLocaleTag())
-  const digits = Math.abs(Math.trunc(amount))
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-  return `${amount < 0 ? '-' : ''}${digits} FCFA`
+  return formatMoney(amount, currency, getIntlLocaleTag())
 }

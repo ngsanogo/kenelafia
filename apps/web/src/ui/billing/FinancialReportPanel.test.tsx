@@ -7,9 +7,7 @@ import { ReadGuard } from '@/auth/readGuard'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { S } from '@/i18n'
 import { FinancialReportPanel } from './FinancialReportPanel'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 const mocks = vi.hoisted(() => ({
   loadFinancialReportSources: vi.fn(),

@@ -31,7 +31,9 @@ describe('money', () => {
   })
 
   it('writes an amount for its reader', () => {
-    expect(formatMoney(25_000, 'XOF', 'fr-FR').replace(/\D/g, '')).toBe('25000')
+    expect(formatMoney(25_000, 'XOF', 'fr-FR')).toBe('25 000 FCFA')
+    expect(formatMoney(25_000, 'XAF', 'en-GB')).toBe('25 000 FCFA')
+    expect(formatMoney(-999, 'XOF', 'fr-FR')).toBe('-999 FCFA')
     expect(formatMoney(2_550, 'EUR', 'fr-FR')).toMatch(/^25,50\s€$/)
     expect(formatMoney(2_550, 'EUR', 'en-GB')).toBe('€25.50')
     expect(formatMoney(-2_550, 'EUR', 'en-GB')).toBe('-€25.50')

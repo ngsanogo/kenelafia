@@ -1381,7 +1381,6 @@ export const fr = {
     colDate: 'Date',
     colKind: 'Type',
     colEvent: 'Événement',
-    /** @deprecated Prefer colEvent — kept for older screens. */
     colVisit: 'Consultation',
     filterLabel: 'Filtrer la chronologie',
     filterAll: 'Tout',

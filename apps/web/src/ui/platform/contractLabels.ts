@@ -1,19 +1,18 @@
 import {
   currencyDigits,
-  formatMoney,
   toMajorUnits,
   toMinorUnits,
   type ModuleId,
   type SubscriptionState,
 } from '@kenelafia/api-contract'
 import { S, fmt } from '@/i18n'
-import { getIntlLocaleTag } from '@/i18n/locale'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
+import { moneyText } from '@/ui/common/moneyText'
 import { parseTypedNumber } from '@/ui/common/typedNumber'
 
-/** A price in the plan's minor units, for this screen's reader (`60 000 F CFA`). */
+/** A price in the plan's minor units, for this screen's reader (`60 000 FCFA`). */
 export function planPrice(amount: number, currency: string): string {
-  return formatMoney(amount, currency, getIntlLocaleTag())
+  return moneyText(amount, currency)
 }
 
 /** A stored price as the operator types it, in the currency's main unit (`25.5` for 2550 EUR cents). */

@@ -32,9 +32,7 @@ import { InvoiceEditor } from './InvoiceEditor'
 import { CashQueuePanel } from './CashQueuePanel'
 import { CoverageBordereauxPanel } from './CoverageBordereauxPanel'
 import { PatientIndex } from '@/repo/patientIndex'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 /**
  * The cash desk as a cashier works it, on the real repositories under the cashier's read guard:

@@ -6,9 +6,7 @@ import { S, fmt } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import { QuickCashPayButton } from './QuickCashPayButton'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 const recordPayment = vi.hoisted(() => vi.fn())
 const recordFullCashPayment = vi.hoisted(() => vi.fn())
