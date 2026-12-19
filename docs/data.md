@@ -144,7 +144,15 @@ terminologies are downloaded or supplied by the operator, never committed.
 pnpm vocabulary:fetch        # open packs into var/vocabulary/ (gitignored), or $VOCABULARY_PACK_DIR
 pnpm vocabulary:load         # migrations, then upsert every pack present (DATABASE_URL)
 pnpm vocabulary:load:fetch   # both
+pnpm eunomia:fetch           # OHDSI GiBleed zip into var/eunomia/ (gitignored); optional --extract
 ```
+
+**Eunomia (OHDSI sample CDMs).** GiBleed and other EunomiaDatasets files are for local checks of
+OMOP *shape*, not for loading into the chart and not for a product warehouse (D23 removed
+`analytics/`). Column names used by the export package are pinned in
+`packages/omop-cdm/src/eunomiaHeaders.ts`; the zip stays off git because its rows carry Athena
+`concept_id` values. SynPUF and large Synthea Eunomia sets are hundreds of megabytes — fetch them
+yourself if needed; the product only automates GiBleed.
 
 | Source | `vocabulary_id` | How it loads |
 | --- | --- | --- |

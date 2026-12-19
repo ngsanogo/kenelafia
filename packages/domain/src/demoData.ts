@@ -13,6 +13,14 @@ import type {
  * to exercise the ANC pathway. Every phone number is `+223 00 …`: no number of Mali's eight-digit
  * plan begins with 0, so a demo number can never belong to, call or text a real person.
  *
+ * Handwritten for West-Africa ambulatory care — not a dump of Synthea, SMART-on-FHIR, GNU Health,
+ * OpenMRS, OpenEMR or Eunomia/GiBleed corpora. Those demos are useful references for longitudinal
+ * *shape* (e.g. GNU Health's fictitious Zenon-Betz family) or for OMOP *column* checks (Eunomia
+ * headers via `pnpm eunomia:fetch`), but: GPL SQL dumps must not enter this MIT tree; OpenMRS
+ * "large" demo sets are de-identified real records (forbidden here); Eunomia rows embed Athena
+ * concept ids the public tree must not redistribute (ADR 0012); and the chart is never an OMOP
+ * store (D23). Clinical density is grafted in `apps/web/src/demo/` with local codes and Mali names.
+ *
  * Loaded via the REAL registration path (`repos.patients.create`): each record gets a real allocated
  * readable ID, at-rest encryption, change log, and enters search/dedup index — exactly like manual entry.
  *
@@ -23,7 +31,7 @@ import type {
  * Marker written in admin notes of each seeded record — stable idempotency / purge key, not a
  * clinician-facing watermark. The demo is the product: charts must read like ordinary usage.
  */
-export const DEMO_SEED_VERSION = 11
+export const DEMO_SEED_VERSION = 15
 /** Quiet admin-notes stamp: identifies synthetic rows without a clinician-facing « DÉMO » banner. */
 export const DEMO_MARKER = `seed:${DEMO_SEED_VERSION} — synthetic`
 
@@ -36,6 +44,17 @@ export function isSeededDemoPatient(adminNotes: string | null | undefined): bool
     adminNotes.startsWith('DÉMO') ||
     adminNotes.startsWith('DEMO')
   )
+}
+
+/**
+ * Seed version encoded in {@link DEMO_MARKER} (`seed:15 — synthetic`), or `0` for a pre-v11
+ * « DÉMO » marker / unknown. Used when adopting a pulled cohort so a stale facility copy still
+ * triggers a reload under the current {@link DEMO_SEED_VERSION}.
+ */
+export function demoSeedVersionFromNotes(adminNotes: string | null | undefined): number {
+  if (!adminNotes) return 0
+  const m = /^seed:(\d+)\b/.exec(adminNotes)
+  return m ? Number(m[1]) : 0
 }
 
 /**
@@ -370,7 +389,7 @@ export const DEMO_PATIENTS: readonly DemoPatientSeed[] = [
     commune: 'Kati',
     phone: '+223 00 43 21 09',
     occupation: 'Enseignante',
-    maritalStatus: 'divorced',
+    maritalStatus: 'married',
     bloodGroup: 'AB',
     rhesus: 'negative',
     coverage: {
@@ -379,7 +398,8 @@ export const DEMO_PATIENTS: readonly DemoPatientSeed[] = [
       memberId: 'ASS-EDU-9901',
       ratePercent: 50,
     },
-    medicalHistorySummary: 'Certificats médicaux / aptitudes répétées.',
+    medicalHistorySummary:
+      'Diabète de type 1 depuis l’adolescence ; allergie aux β-lactamines ; un accouchement à terme (dossier fictif).',
   },
   {
     family: 'Sangaré',

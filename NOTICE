@@ -28,6 +28,7 @@ the tree holds and is updated with any catalogue change.
 | **UCUM** | A few UCUM unit codes, unmodified, used as unit identifiers (`packages/domain/src/reference/omopVocabulary.ts` and the clinical packs). The curly-brace annotations and the English unit names are the project's own. Not the specification or its tables | The UCUM Copyright Notice and License, Version 1.2. Its attribution clause covers copies of the whole work, which this is not; the notice [below](#ucum) is given anyway |
 | **HL7 terminology, FHIR R4** | HL7 code system URIs and a few HL7 codes with their HL7 display names (encounter class, participant type, `RelatedPerson` role, FHIR status and category codes). No part of the specification text | CC0 1.0, as HL7 publishes both ([trademarks below](#trademarks)) |
 | **OMOP Common Data Model 5.4 (OHDSI)** | Table and field names, their order, required flags, types, lengths and primary keys, copied into `packages/omop-cdm/src/spec.ts`; a few OMOP standard concept ids used as identifiers. The official PostgreSQL DDL is not in git: the OMOP DDL image downloads it at build, pinned by commit (`analytics/omop/`) | Apache License 2.0 ([below](#ohdsi-omop-cdm)); its text is [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) and travels in every image built from this repository, the OMOP DDL image included |
+| **EunomiaDatasets GiBleed (OHDSI)** | **Headers only** in `packages/omop-cdm/src/eunomiaHeaders.ts` (CDM column names). Full zip via `pnpm eunomia:fetch` into `var/eunomia/`, never in git | Apache License 2.0 ([below](#ohdsi-eunomiadatasets-gibleed-headers)); rows embed Athena concept ids and must stay off the public tree |
 | **WHO electronic Essential Medicines List** | Which medicines the prescription catalogue offers, their form and usual strength draw on the eEML (`packages/domain/src/prescriptionCatalog.ts`). The selection, the French names, the local codes, the display groups and the entries the list does not hold are the project's own | CC BY 3.0 IGO, with the attribution and the statements [below](#who-eeml) |
 | **Drug families, interactions, allergies, pregnancy rules** | The project's own families and warnings (`packages/domain/src/reference/`), recorded in `docs/medical-logic-registry.md`. No ATC code and no licensed drug database (Vidal, Thériaque and the like) | The project's own, MIT. Incomplete by design: silence does not mean safe |
 | **SNOMED CT** | **Not shipped.** Local route and diagnosis codes only: no SCTID, no fully specified name, no RF2. An Athena bundle that includes SNOMED is refused at load | Using SNOMED CT needs a SNOMED International affiliate licence, which this repository does not hold |
@@ -64,6 +65,14 @@ Portions of `packages/omop-cdm/src/spec.ts` are copied from the OHDSI Common Dat
 (https://github.com/OHDSI/CommonDataModel), licensed under the Apache License, Version 2.0; changes:
 only the tables the export writes are kept, rewritten as TypeScript. The OMOP DDL image carries the
 unmodified OHDSI PostgreSQL DDL. A copy of the licence is [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt).
+
+### OHDSI EunomiaDatasets (GiBleed headers)
+
+CSV *column names* in `packages/omop-cdm/src/eunomiaHeaders.ts` are taken from the GiBleed 5.3 sample
+in [EunomiaDatasets](https://github.com/OHDSI/EunomiaDatasets) (Apache License 2.0). No patient rows
+and no Athena vocabulary content are in git. The full zip is downloaded only onto the operator's
+machine by `pnpm eunomia:fetch` into `var/eunomia/` (gitignored); those rows embed concept ids that
+must not be redistributed with this repository.
 
 ### WHO eEML
 

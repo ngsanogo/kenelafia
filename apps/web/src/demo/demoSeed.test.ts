@@ -171,11 +171,45 @@ describe('Demo data — patient records (step 0.7)', () => {
     const secretary: WriteContext = { ...physician, role: 'MedicalSecretary' }
 
     expect(await adoptDemoCohortIfPresent(db, index)).toBe(true)
+    const adopted = (await db.singletons.get(SINGLETON.demoSeed)) as { version?: number }
+    expect(adopted.version).toBe(DEMO_SEED_VERSION)
     const result = await seedDemoData(db, repos, index, secretary, { proceduralCount: 0 })
 
     expect(result.alreadyPresent).toBe(true)
     expect(result.added).toBe(0)
     expect(await db.changeLog.count()).toBe(before)
+  })
+
+  it('adopt stamps the marker version so a stale facility cohort still reloads under an admin', async () => {
+    await seedDemoData(db, repos, index, physician, { proceduralCount: 0 })
+    const konate = (await repos.patients.listActive()).find((p) => p.family === 'Konaté')!
+    await repos.patients.update(konate.id, { adminNotes: 'seed:11 — synthetic' }, physician)
+    index.replaceAll(await repos.patients.listActive())
+    await db.singletons.delete(SINGLETON.demoSeed)
+
+    expect(await adoptDemoCohortIfPresent(db, index)).toBe(true)
+    const adopted = (await db.singletons.get(SINGLETON.demoSeed)) as { version?: number }
+    expect(adopted.version).toBe(11)
+
+    const reload = await seedDemoData(db, repos, index, admin, { proceduralCount: 0 })
+    expect(reload.added).toBe(DEMO_SEEDED_RECORDS)
+    const after = (await db.singletons.get(SINGLETON.demoSeed)) as { version?: number }
+    expect(after.version).toBe(DEMO_SEED_VERSION)
+  })
+
+  it('adopt stamps 0 when the marker cannot be read, so a clinician still reloads', async () => {
+    await seedDemoData(db, repos, index, physician, { proceduralCount: 0 })
+    const konate = (await repos.patients.listActive()).find((p) => p.family === 'Konaté')!
+    await repos.patients.update(konate.id, { adminNotes: '' }, physician)
+    index.replaceAll(await repos.patients.listActive())
+    await db.singletons.delete(SINGLETON.demoSeed)
+
+    expect(await adoptDemoCohortIfPresent(db, index)).toBe(true)
+    const adopted = (await db.singletons.get(SINGLETON.demoSeed)) as { version?: number }
+    expect(adopted.version).toBe(0)
+
+    const reload = await seedDemoData(db, repos, index, admin, { proceduralCount: 0 })
+    expect(reload.added).toBe(DEMO_SEEDED_RECORDS)
   })
 
   it('is idempotent: clicking again does not duplicate the cohort', async () => {
@@ -330,6 +364,26 @@ describe('Demo data — complete care journey (every feature has an example)', (
     // Coded diagnoses: every active record has at least one diagnosis.
     const diagObs = observations.filter((o) => o.conceptCode.startsWith('diagnostic-'))
     expect(diagObs.length).toBeGreaterThanOrEqual(9)
+    // Chronic enrichment: fasting glucose trend + external treatments (local codes only).
+    expect(observations.some((o) => o.conceptCode === 'glycemie-jeun')).toBe(true)
+    const statements = await repos.medicationStatements.listActive()
+    expect(statements.some((s) => s.code === 'METFORMINE-500')).toBe(true)
+    expect(statements.some((s) => s.source === 'traditional')).toBe(true)
+    // Family narrative (GNU Health Zenon-Betz shape): teacher with insulin + type-1 + household.
+    expect(statements.some((s) => s.dci === 'Insuline')).toBe(true)
+    expect(
+      observations.some((o) => o.conceptCode === 'diagnostic-general' && o.value === 'DIABETE-TYPE-1'),
+    ).toBe(true)
+    const kante = (await repos.patients.listActive()).find((p) => p.family === 'Kanté')
+    expect(kante?.householdId).toBeTruthy()
+    expect(kante?.householdHead).toBe(true)
+    expect(kante?.housing?.waterAccess).toBe('onsite')
+    // OMOP research extract: chronic patients carry a research permit (Eunomia stays off-tree).
+    const consentsForOmop = await repos.consents.listActive()
+    const researchPermits = consentsForOmop.filter(
+      (c) => c.purpose === 'research' && c.decision === 'permit',
+    )
+    expect(researchPermits.length).toBeGreaterThanOrEqual(5)
 
     // Vaccinations / tetanus toxoid VAT (demo immunisation schedule).
     expect(observations.some((o) => o.conceptCode === 'vat-dose')).toBe(true)
