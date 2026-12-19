@@ -9,6 +9,8 @@ import { createInvoice, listTariffs, recordPayment } from '@/repo/billing'
 import { getCurrentPregnancy } from '@/repo/pregnancy'
 import type { Appointment, Patient, User } from '@kenelafia/domain/entities'
 import { isSeededDemoPatient } from '@kenelafia/domain/demoData'
+import { lostToFollowUpPatients } from '@/repo/worklist'
+import { nowIso } from '@/core/clock'
 
 /**
  * DEMO ONLY — today's clinic for the wall-clock day the demo opens.
@@ -95,8 +97,15 @@ export async function ensureDemoToday(
   const clinicians = new Map<string, User>(
     (await listBookablePractitioners(rt)).map((u) => [u.username, u]),
   )
-  const patients = (await rt.repos.patients.listActive()).filter((p) =>
-    isSeededDemoPatient(p.adminNotes),
+  // A woman the practice has lost is on the desk's recall list: booking her today as well would
+  // have the same screen say she is expected at nine and that she must be called.
+  const lost = sessionCan(session, 'clinical:read')
+    ? new Set(
+        (await lostToFollowUpPatients(rt.db, rt.repos, new Set(), nowIso())).map((r) => r.patientId),
+      )
+    : new Set<string>()
+  const patients = (await rt.repos.patients.listActive()).filter(
+    (p) => isSeededDemoPatient(p.adminNotes) && !lost.has(p.id),
   )
   // Stable order so every workstation assigns the same patient per slot.
   patients.sort((a, b) => (a.readableId ?? a.id).localeCompare(b.readableId ?? b.id))

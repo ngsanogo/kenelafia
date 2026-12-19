@@ -442,16 +442,17 @@ export async function seedDemoData(
     lmpDelta: number,
     profile: CpnVitalProfile,
     maxRank: 1 | 2 | 3 | 4,
-    opts: { inProgressRank?: number; pathologyOverride?: CpnVitalProfile['pathology'] } = {},
+    opts: { pathologyOverride?: CpnVitalProfile['pathology'] } = {},
   ): Promise<Encounter[]> {
     const out: Encounter[] = []
     const pathology = opts.pathologyOverride ?? profile.pathology
     for (let rank = 1 as 1 | 2 | 3 | 4; rank <= maxRank; rank = (rank + 1) as 1 | 2 | 3 | 4) {
       const day = cpnDay(lmpDelta, rank)
-      const finish = opts.inProgressRank !== rank
+      // A visit after today has not happened: the chart would show it, open, dated next month.
+      if (day > 0) break
       const enc = await visit(patient, `CPN${rank}`, `CPN ${rank}`, day, {
         pregnancy: preg,
-        finish,
+        finish: true,
       })
       const obs = cpnVitalsForRank(rank, { ...profile, pathology })
       await vitals(enc, at(day), obs, preg.id)
@@ -700,7 +701,10 @@ export async function seedDemoData(
         ctx,
       )
       d.pregnancies++
-      const enc = await visit(patient, 'CPN', 'Consultation prénatale', visitDelta, { pregnancy })
+      const enc = await visit(patient, 'CPN', 'Consultation prénatale', visitDelta, {
+        pregnancy,
+        finish: true,
+      })
       await vitals(enc, at(visitDelta), { 'taux-hemoglobine': spec.hbGdl, poids: 60 }, pregnancy.id)
     }
   }

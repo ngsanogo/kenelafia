@@ -15,7 +15,6 @@ import { createReportDraft } from '@/repo/reports'
 import { createInvoice, closeCashDay, prepareCashClosing, listPatientInvoices } from '@/repo/billing'
 import { listActivePrescriptions, prescribe, revisePrescription } from '@/repo/prescriptions'
 import { cancelUnavailability, declareUnavailability } from '@/repo/practitionerUnavailability'
-import { listActiveEnrollmentsByProgram, recordTransition } from '@/repo/programs'
 import {
   appointmentsToConfirm,
   lostToFollowUpPatients,
@@ -365,29 +364,10 @@ async function seedLostToFollowUp(
   repos: Repositories,
   ctx: WriteContext,
 ): Promise<number> {
-  const at = nowIso()
-  const already = await lostToFollowUpPatients(db, repos, new Set(), at)
-  if (already.length > 0) return 0
-  // Every woman of the demo was seen too recently for the inactivity rule: a clinician says it of
-  // two of them today. Not of one in labour here, who is anything but lost.
-  const inLabour = new Set((await listActiveLabors(db, repos)).map((delivery) => delivery.patientId))
-  const absent = (await listActiveEnrollmentsByProgram(db, repos, 'cpn'))
-    .filter((enrollment) => !inLabour.has(enrollment.patientId))
-    .slice(0, 2)
-  for (const enrollment of absent) {
-    await recordTransition(
-      db,
-      repos,
-      {
-        enrollmentId: enrollment.id,
-        workflowCode: 'suivi',
-        stateCode: 'perdue-de-vue',
-        effectiveAt: at,
-      },
-      ctx,
-    )
-  }
-  return absent.length
+  // The desk's own sweep, as at a sign-in: it lists only a woman who has gone 60 days without a
+  // visit (Diallo, in the showcase). Declaring others lost would put women seen a fortnight ago,
+  // or already delivered, on the list of those to call back.
+  return (await lostToFollowUpPatients(db, repos, new Set(), nowIso(), ctx)).length
 }
 
 /** Past still-booked slots — exhaustive only books the future, so overdue Accueil stays empty without these. */
@@ -619,6 +599,7 @@ async function seedOpenPrescription(
           dci: 'Paracétamol',
           dosage: '1 cp × 3 / j × 3 j',
           quantity: 9,
+          durationDays: 3,
         },
       ],
     },

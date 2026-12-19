@@ -275,19 +275,21 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
   await deps.appointment(konate, 'cpn', deps.cpnDay(-240, 4), 'booked')
   await seedVitalsScreening(konate, deps, 2, -60, 90)
 
+  // Diallo — two contacts, then nothing: she missed her third and the desk lists her to be called
+  // back, by the product's own rule (no visit for 60 days), not by a word of the demo.
   const diallo = p[SHOWCASE_TEN.DIALLO]
   const preg1 = await openPregnancy(
     db,
     repos,
     diallo.id,
-    { lmp: deps.date(-238), gravida: 3, para: 2 },
+    { lmp: deps.date(-250), gravida: 3, para: 2 },
     ctx,
   )
   d.pregnancies++
   const dialloCpn = await deps.seedCpnSeries(
     diallo,
     preg1,
-    -238,
+    -250,
     {
       poidsStart: 58,
       taille: 160,
@@ -296,19 +298,18 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
       hbStart: 11,
       pathology: 'anemia',
     },
-    4,
-    { inProgressRank: 4 },
+    2,
   )
   for (let r = 0; r < dialloCpn.length; r++) {
-    await cpnVat(deps, dialloCpn[r], (r + 1) as 1 | 2 | 3 | 4, preg1.id)
+    await cpnVat(deps, dialloCpn[r], (r + 1) as 1 | 2, preg1.id)
   }
   await deps.history(dialloCpn[0], 'atcd-medicaux-codes', ['ASTHME'])
-  await deps.diagnosis(dialloCpn[2], 'diagnostic-obstetrical', 'ANEMIE-GROSSESSE')
+  await deps.diagnosis(dialloCpn[1], 'diagnostic-obstetrical', 'ANEMIE-GROSSESSE')
   const invD = await deps.invoice(diallo, [lines.CONSULT_CPN])
   await deps.pay(invD.id, 'waiver', 1500, 'Gratuité CPN')
   await deps.consent(diallo, 'research', 'permit')
   await deps.allergy(diallo, 'ARACHIDE', { category: 'food', reactionSeverity: 'severe' })
-  await deps.appointment(diallo, 'cpn', deps.cpnDay(-238, 4), 'checked-in')
+  await deps.appointment(diallo, 'cpn', deps.cpnDay(-250, 3), 'no-show')
 
   const diarraVisits = await deps.seedMgFollowUp(p[SHOWCASE_TEN.DIARRA], 4, -14, 120, {
     poidsStart: 68,
@@ -643,6 +644,7 @@ export async function seedShowcaseTen(deps: DemoShowcaseTenDeps): Promise<void> 
           dci: 'Amoxicilline',
           dosage: '40 mg/kg/j en 2 prises × 7 jours',
           quantity: 14,
+          durationDays: 7,
         },
       ],
     },

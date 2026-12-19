@@ -627,8 +627,8 @@ async function multiplyPatientSurface(
 
   for (let i = 0; i < DEMO_EXHAUSTIVE_REPEAT; i++) {
     const day = -90 - i * 17
-    // Leave the visit open until answers are written: saveFilledForm refuses a finished encounter.
-    const keepOpen = i === 0
+    // Open until the answers are written (saveFilledForm refuses a finished encounter), then
+    // finished: a practice does not leave a visit open for months, and every chart would say so.
     const enc = await visit(patient, 'MG', 'Médecine générale', day, { finish: false })
     // Recorded further down, through the form and only through it — see `formVitals`.
     const governed = formVitals(n, i)
@@ -822,14 +822,12 @@ async function multiplyPatientSurface(
         answered: answeredConcepts(GENERAL_FORM, formState),
         effectiveDateTime: enc.periodStart,
         derivationProvenance,
-        status: keepOpen ? 'in-progress' : 'completed',
+        status: 'completed',
       },
       ctx,
     )
     extras.formResponses++
-    if (!keepOpen) {
-      await finishEncounter(db, repos, enc.id, enc.periodStart, ctx)
-    }
+    await finishEncounter(db, repos, enc.id, enc.periodStart, ctx)
 
     // Appointments — all statuses repeatedly. A still-`booked` slot is placed in the FUTURE: an
     // agenda whose only open appointments are three months old shows nothing to prepare for.

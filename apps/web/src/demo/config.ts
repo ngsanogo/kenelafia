@@ -89,7 +89,7 @@ export function demoToolsEnabled(): boolean {
 
 /** Shared synthetic credentials — test only, never production. SSOT for demo password in docs. */
 export const DEMO_CREDENTIALS = {
-  userName: 'Dr Administrateur',
+  userName: 'Dr Oumar Bathily',
   username: 'admin',
   password: 'DemoClinic2024!',
   // The facility administrator, created first — clinical breadth included.
