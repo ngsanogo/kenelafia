@@ -16,7 +16,13 @@ import {
 import { getAttachmentEnvelope, storeAttachmentEnvelope } from '@/repo/attachments'
 import type { KeyProvider } from '@/repo/keyProvider'
 import type { ReadGuard, ReadScope } from '@/auth/readGuard'
-import { createSyncFetch, readProblem, SyncHttpError, type SyncClientOptions } from './config'
+import {
+  createSyncFetch,
+  readProblem,
+  SyncHttpError,
+  SyncTimeoutError,
+  type SyncClientOptions,
+} from './config'
 import { objectStorageConfigured } from './attachmentStorage'
 import { ATTACHMENT_BLOB_TIMEOUT_MS } from './constants'
 import { logFailure } from '@/telemetry/consoleSafe'
@@ -148,6 +154,20 @@ async function transferIsolated(run: () => Promise<TransferOutcome>): Promise<Tr
   }
 }
 
+/**
+ * A failure that is not the document's own: no answer (the network, a timeout), a 5xx from the sync
+ * API or the object store, or a 429. Every other document of the pass would meet it too. A 4xx about
+ * this document, or a local write that failed, is the document's own.
+ */
+function unreachable(err: unknown): boolean {
+  if (err instanceof SyncHttpError) return err.status === 429 || err.status >= 500
+  return (
+    err instanceof SyncTimeoutError ||
+    err instanceof TypeError ||
+    (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError'))
+  )
+}
+
 async function patchAttachmentStatus(
   db: KenelafiaDB,
   repos: Repositories,
@@ -163,8 +183,11 @@ async function patchAttachmentStatus(
  * `deleted`: the server answered `410 attachment.deleted` — the attachment was deleted or erased on
  * another workstation. Terminal, and not a sync failure: this workstation stops trying to send
  * bytes the deletion removed, and the tombstone (pull) or the erasure feed removes its local copy.
+ *
+ * `unreachable`: the transfer failed for a reason that is not this document's (`unreachable()`).
+ * The pass stops there and the next cycle tries again.
  */
-type TransferOutcome = boolean | 'deleted'
+type TransferOutcome = boolean | 'deleted' | 'unreachable'
 
 /**
  * Parks a row the server refused as deleted: `local-only` is the one state that neither uploads nor
@@ -226,9 +249,9 @@ async function uploadOne(
       if (!res.ok) throw new SyncHttpError(res.status, 'upload_url_failed')
       uploadMeta = (await res.json()) as AttachmentUploadUrlResponse
     }
-  } catch {
+  } catch (err) {
     await patchAttachmentStatus(db, repos, attachment, deviceId, { uploadStatus: 'pending-upload' })
-    return false
+    return unreachable(err) ? 'unreachable' : false
   }
 
   if (uploadMeta) {
@@ -243,10 +266,10 @@ async function uploadOne(
         headers: { 'Content-Type': 'application/octet-stream' },
         body: envelope.bytes,
       })
-      if (!put.ok) throw new Error('put_failed')
-    } catch {
+      if (!put.ok) throw new SyncHttpError(put.status, 'put_failed')
+    } catch (err) {
       await patchAttachmentStatus(db, repos, attachment, deviceId, { uploadStatus: 'pending-upload' })
-      return false
+      return unreachable(err) ? 'unreachable' : false
     }
   }
 
@@ -265,9 +288,9 @@ async function uploadOne(
       uploadStatus: 'synced',
     })
     return true
-  } catch {
+  } catch (err) {
     await patchAttachmentStatus(db, repos, attachment, deviceId, { uploadStatus: 'pending-upload' })
-    return false
+    return unreachable(err) ? 'unreachable' : false
   }
 }
 
@@ -288,14 +311,14 @@ async function downloadOne(
     }
     if (!res.ok) throw new SyncHttpError(res.status, 'download_url_failed')
     downloadMeta = (await res.json()) as AttachmentDownloadUrlResponse
-  } catch {
-    return false
+  } catch (err) {
+    return unreachable(err) ? 'unreachable' : false
   }
 
   try {
     const blobFetch = createBlobFetch(opts, siteId)
     const res = await blobFetch(downloadMeta.downloadUrl)
-    if (!res.ok) throw new Error('get_failed')
+    if (!res.ok) throw new SyncHttpError(res.status, 'get_failed')
     const bytes = await res.arrayBuffer()
     // The object is the sealed envelope — store it verbatim (opening happens later under the DEK).
     await storeAttachmentEnvelope(db, attachment.id, bytes, attachment.contentType)
@@ -305,8 +328,8 @@ async function downloadOne(
       uploadStatus: 'synced',
     })
     return true
-  } catch {
-    return false
+  } catch (err) {
+    return unreachable(err) ? 'unreachable' : false
   }
 }
 
@@ -346,15 +369,24 @@ export async function syncAttachmentBlobs(
         [0, 'uploading'],
       ])
       .toArray()
+    // Once a transfer fails for a reason that is not its document's, the rest of the pass is
+    // counted as not moved without a request: the sync API's per-device budget stays for the
+    // records' push, which comes next.
+    let stopped = false
     for (const att of pendingUpload) {
       // Only the workstation that wrote an attachment holds its bytes. A peer can pull the row
       // before the author's upload is done and must wait for the author's `synced` to arrive by
       // pull, not try to send bytes it does not have.
       if (att.originDeviceId !== deviceId) continue
+      if (stopped) {
+        failed.add(att.id)
+        continue
+      }
       report.uploadsAttempted++
       const outcome = await transferIsolated(() => uploadOne(db, repos, att, siteId, deviceId, opts))
       if (outcome === true) report.uploadsCompleted++
-      else if (outcome === false) failed.add(att.id)
+      else if (outcome === false || outcome === 'unreachable') failed.add(att.id)
+      if (outcome === 'unreachable') stopped = true
     }
 
     const pendingDownload = await db.attachments
@@ -371,10 +403,15 @@ export async function syncAttachmentBlobs(
         if (marked === false) failed.add(att.id)
         continue
       }
+      if (stopped) {
+        failed.add(att.id)
+        continue
+      }
       report.downloadsAttempted++
       const outcome = await transferIsolated(() => downloadOne(db, repos, att, siteId, deviceId, opts))
       if (outcome === true) report.downloadsCompleted++
-      else if (outcome === false) failed.add(att.id)
+      else if (outcome === false || outcome === 'unreachable') failed.add(att.id)
+      if (outcome === 'unreachable') stopped = true
     }
 
     return done()
