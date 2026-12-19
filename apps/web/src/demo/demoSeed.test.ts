@@ -583,7 +583,7 @@ describe('Demo data — complete care journey (every feature has an example)', (
     expect(ahead.map((e) => `${e.type.text} ${day(e.periodStart)}`)).toEqual([])
 
     // A three-day antimalarial written in the summer is not a current treatment in winter: past a
-    // month, only a treatment for life is still current.
+    // month, only a treatment for life (blood pressure, diabetes) is still current.
     const monthAgo = addCalendarDays(today, -30)
     const stillCurrent: string[] = []
     for (const patient of await repos.patients.listActive()) {
@@ -591,7 +591,8 @@ describe('Demo data — complete care journey (every feature has an example)', (
         if (day(rx.prescribedAt) < monthAgo) stillCurrent.push(...rx.lines.map((l) => l.label))
       }
     }
-    expect(stillCurrent.filter((label) => !label.startsWith('Amlodipine'))).toEqual([])
+    const forLife = /^(Amlodipine|Metformine)/
+    expect(stillCurrent.filter((label) => !forLife.test(label))).toEqual([])
 
     // The desk asks to call back a woman not seen for two months, not one seen a fortnight ago.
     const { lostToFollowUpPatients } = await import('@/repo/worklist')
