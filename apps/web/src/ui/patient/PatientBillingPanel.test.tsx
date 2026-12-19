@@ -12,7 +12,7 @@ import { SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import { nowIso } from '@/core/clock'
 import { createInvoice } from '@/repo/billing'
 import { PatientBillingPanel } from './PatientBillingPanel'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { moneyText } from '@/ui/common/moneyText'
 
 const inFrancs = (amount: number) => moneyText(amount, 'XOF')
@@ -105,9 +105,7 @@ describe('PatientBillingPanel — invoice deep-link', () => {
   it('shows the outstanding total when the patient still owes (CAI-08)', async () => {
     render(<PatientBillingPanel rt={{ db, repos } as never} patientId={patientId} />)
     await screen.findByRole('heading', { name: S.patient.billingTitle })
-    expect(
-      screen.getByText(fmt(S.patient.billingOutstanding, { amount: inFrancs(2000), n: 1 })),
-    ).toBeInTheDocument()
+    expect(screen.getByText(S.patient.billingOutstanding(inFrancs(2000), 1))).toBeInTheDocument()
   })
 
   it('shows a loading skeleton, not a bare line, before invoices arrive (#298)', async () => {

@@ -21,7 +21,7 @@ import {
   NumberInput,
   Table,
 } from '@/ui/common/primitives'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import { todayLocalIso, nowIso } from '@/core/clock'
 import { formatRecordedDate } from '@/ui/agenda/agendaFormat'
 import { userFacingError } from '@/ui/common/errorMessage'
@@ -244,10 +244,7 @@ export function PatientImmunizationsPanel({
         <p className="text-sm text-muted">{S.immunization.scheduleOutgrown}</p>
       ) : (
         <p className="text-sm text-ink tabular-nums">
-          {fmt(S.immunization.coverageLabel, {
-            settled: String(coverage.settled),
-            due: String(coverage.due),
-          })}
+          {S.immunization.coverageLabel(coverage.settled, coverage.due)}
         </p>
       )}
 

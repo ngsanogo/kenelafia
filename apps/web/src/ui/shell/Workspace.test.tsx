@@ -13,7 +13,7 @@ import { createAppointment } from '@/repo/appointments'
 import { todayLocalIso } from '@/core/clock'
 import { SIGN_IN_SCOPE } from '@/auth/readGuard'
 import { authenticate } from '@/auth/session'
-import { fmt, S } from '@/i18n'
+import { S } from '@/i18n'
 
 /**
  * File-level timeout, for the same reason as `demoSeed.test.ts`.
@@ -564,7 +564,7 @@ describe('Workspace — modular shell (step 1.1)', () => {
       await findHome()
       expect(
         await screen.findByRole('button', {
-          name: fmt(S.nav.followUpBadgeAria, { label: S.nav.dashboard, n: 1 }),
+          name: S.nav.followUpBadgeAria(S.nav.dashboard, 1),
         }),
       ).toBeInTheDocument()
     } finally {

@@ -439,6 +439,19 @@ export async function applyPathwayRulesForVisit(
  * Returns what it wrote so a caller can report it. Nothing is written for a patient with no visit
  * at all: an unmeasurable gap is not a fact.
  */
+/** When a patient was last seen, for any visit: what the inactivity rule measures from. */
+export async function lastVisitOf(
+  db: KenelafiaDB,
+  repos: Repositories,
+  patientId: string,
+): Promise<string | undefined> {
+  return (await listEncounters(db, repos, patientId))
+    .map((e) => e.periodStart)
+    .filter((d) => d != null)
+    .sort()
+    .at(-1)
+}
+
 export async function sweepInactivePathways(
   db: KenelafiaDB,
   repos: Repositories,
@@ -461,12 +474,7 @@ export async function sweepInactivePathways(
     // community health worker chasing someone who walked in on her own. The cost of the opposite
     // reading is a missed ANC contact, which the visit calendar already shows.
     // ⚠️ Recorded in docs/clinical-content-to-validate.md as a question for a clinician.
-    const visits = await listEncounters(db, repos, enrollment.patientId)
-    const lastVisitAt = visits
-      .map((e) => e.periodStart)
-      .filter((d) => d != null)
-      .sort()
-      .at(-1)
+    const lastVisitAt = await lastVisitOf(db, repos, enrollment.patientId)
     if (lastVisitAt == null) continue
 
     const here = currentStates(program, enrollment, await listTransitions(db, repos, enrollment.id))

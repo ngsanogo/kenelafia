@@ -248,7 +248,11 @@ export function WorklistPanel({
                 <Row
                   key={row.enrollmentId}
                   patient={patients.get(row.patientId)}
-                  sub={`${row.programLabel} · ${S.worklist.lostSince} ${formatRecordedDay(row.since)}`}
+                  sub={`${row.programLabel} · ${
+                    row.lastVisitAt
+                      ? fmt(S.worklist.lostLastVisit, { date: formatRecordedDay(row.lastVisitAt) })
+                      : S.worklist.lostNoVisit
+                  }`}
                   onOpen={() => onOpenPatient(row.patientId)}
                 >
                   {lostItems[i] ? recallControl(lostItems[i]) : null}
@@ -270,10 +274,10 @@ export function WorklistPanel({
                   key={row.patientId}
                   patient={patients.get(row.patientId)}
                   mother={mothers?.get(patients.get(row.patientId)?.id ?? '')}
-                  sub={fmt(S.worklist.immunizationOverdue, {
-                    n: row.overdueCount,
-                    date: formatRecordedDate(row.oldest.dueDate),
-                  })}
+                  sub={S.worklist.immunizationOverdue(
+                    row.overdueCount,
+                    formatRecordedDate(row.oldest.dueDate),
+                  )}
                   onOpen={() => onOpenPatient(row.patientId)}
                 >
                   {epiItems[i] ? recallControl(epiItems[i]) : null}

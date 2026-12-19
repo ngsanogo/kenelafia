@@ -212,8 +212,10 @@ export const fr = {
     patients: 'Patients',
     agenda: 'Agenda',
     billing: 'Facturation',
-    billingBadgeAria: '{label}, {n} patient(s) en file caisse',
-    followUpBadgeAria: '{label}, {n} relance(s) à traiter',
+    billingBadgeAria: (label: string, n: number) =>
+      `${label}, ${n} ${n > 1 ? 'patients' : 'patient'} en file caisse`,
+    followUpBadgeAria: (label: string, n: number) =>
+      `${label}, ${n} ${n > 1 ? 'relances' : 'relance'} à traiter`,
     imaging: 'Imagerie',
     pharmacy: 'Pharmacie',
     prescription: 'Ordonnances',
@@ -611,7 +613,7 @@ export const fr = {
     new: 'Nouveau patient',
     edit: 'Modifier le patient',
     // {n} = active records in this workstation's register
-    listCount: '{n} dossier(s)',
+    listCount: (n: number) => `${n} ${n > 1 ? 'dossiers' : 'dossier'}`,
     empty: 'Aucun dossier pour le moment.',
     emptyHint: 'Créez le premier avec « Nouveau patient ».',
     loadError:
@@ -823,7 +825,8 @@ export const fr = {
     tabDelivery: 'Accouchement',
     tabImaging: 'Imagerie',
     tabBilling: 'Facturation',
-    tabBillingBadgeAria: '{label}, {n} élément(s) en attente',
+    tabBillingBadgeAria: (label: string, n: number) =>
+      `${label}, ${n} ${n > 1 ? 'éléments' : 'élément'} en attente`,
     prescriptionsTitle: 'Historique des ordonnances',
     prescriptionsEmpty: 'Aucune ordonnance enregistrée pour ce patient.',
     imagingEmpty: 'Aucun examen d’imagerie enregistré pour ce patient.',
@@ -863,7 +866,8 @@ export const fr = {
     problemsUnknownCode: 'Ce diagnostic n’est pas dans la liste de l’application.',
     billingTitle: 'Historique de facturation',
     billingEmpty: 'Aucune facture pour ce patient.',
-    billingOutstanding: 'Reste à payer : {amount} ({n} facture(s))',
+    billingOutstanding: (amount: string, n: number) =>
+      `Reste à payer : ${amount} (${n} ${n > 1 ? 'factures' : 'facture'})`,
     billingSettled: 'Aucune facture en attente de règlement.',
     sectionIdentity: 'Identité',
     sectionContact: 'Coordonnées',
@@ -1287,9 +1291,9 @@ export const fr = {
     // Bandeau de risque : ce qui n'est ni sur le serveur, ni dans une sauvegarde. On ne parle QUE
     // quand il y a un vrai danger — un avertissement permanent ne serait plus lu.
     atRiskWarn: (n: number, days: number) =>
-      `Depuis ${days} jour(s), ${n} modification(s) ne sont enregistrées que sur ce poste.`,
+      `Depuis ${days} ${days > 1 ? 'jours' : 'jour'}, ${n} ${n > 1 ? 'modifications ne sont enregistrées' : 'modification n’est enregistrée'} que sur ce poste.`,
     atRiskDanger: (n: number, days: number) =>
-      `Depuis ${days} jours, ${n} modification(s) n’existent QUE sur ce poste.`,
+      `Depuis ${days} jours, ${n} ${n > 1 ? 'modifications n’existent' : 'modification n’existe'} QUE sur ce poste.`,
     atRiskHint:
       'Un vol, une panne ou un effacement les ferait perdre. Faites une sauvegarde, ou reconnectez ce poste au réseau pour les envoyer.',
     lastBackup: (date: string) => `Dernière sauvegarde : ${date}.`,
@@ -1345,10 +1349,13 @@ export const fr = {
     balanceDue: 'Reste à régler',
     lostTitle: 'Perdues de vue (CPN)',
     lostHint: 'Femmes inscrites au suivi prénatal sans visite depuis trop longtemps — à rappeler.',
-    lostSince: 'perdue de vue depuis le',
+    // {date} = her last visit of any kind: what the sweep measured, and why she is on the list.
+    lostLastVisit: 'dernière visite le {date}',
+    lostNoVisit: 'aucune visite enregistrée',
     immunizationTitle: 'Vaccinations en retard',
     immunizationHint: 'Enfants avec au moins une dose attendue dépassée.',
-    immunizationOverdue: '{n} dose(s) en retard · plus ancienne attendue le {date}',
+    immunizationOverdue: (n: number, date: string) =>
+      `${n} ${n > 1 ? 'doses' : 'dose'} en retard · plus ancienne attendue le ${date}`,
     empty: 'Rien à relancer pour le moment.',
     scheduledFor: 'prévu le',
     andMore: 'et {n} de plus',
@@ -2479,7 +2486,8 @@ export const fr = {
     closedEmpty: 'Aucune donnée enregistrée pour cette consultation.',
     rank: 'Rang de consultation',
     visitDate: 'Date de la consultation',
-    requiredCount: '{n} champ(s) obligatoire(s) à compléter',
+    requiredCount: (n: number) =>
+      n > 1 ? `${n} champs obligatoires à compléter` : `${n} champ obligatoire à compléter`,
     saveError: 'Échec de l’enregistrement : {msg}',
     inProgress: 'En cours',
     finished: 'Terminée',
@@ -3834,7 +3842,8 @@ export const fr = {
     dueNone: 'Aucune dose en attente.',
     overdueBadge: 'En retard',
     dueBadge: 'À faire',
-    coverageLabel: '{settled} dose(s) sur {due} attendue(s)',
+    coverageLabel: (settled: number, due: number) =>
+      `${settled} ${settled > 1 ? 'doses' : 'dose'} sur ${due} ${due > 1 ? 'attendues' : 'attendue'}`,
     scheduleOutgrown: 'Le calendrier vaccinal de l’enfant ne s’applique plus à cet âge.',
     notGivenBtn: 'Dose non administrée',
     notGivenReasonLabel: 'Motif',

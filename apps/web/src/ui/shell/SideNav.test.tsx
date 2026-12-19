@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import type { Session } from '@/auth/session'
 import type { SyncEngineSnapshot } from '@/sync/engine'
 import { SideNav, type SideNavEntry } from './SideNav'
@@ -87,11 +87,11 @@ describe('SideNav', () => {
 
     expect(
       screen.getByRole('button', {
-        name: fmt(S.nav.followUpBadgeAria, { label: S.nav.dashboard, n: 4 }),
+        name: S.nav.followUpBadgeAria(S.nav.dashboard, 4),
       }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: fmt(S.nav.billingBadgeAria, { label: S.nav.billing, n: 2 }) }),
+      screen.getByRole('button', { name: S.nav.billingBadgeAria(S.nav.billing, 2) }),
     ).toBeInTheDocument()
   })
 

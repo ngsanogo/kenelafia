@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Pencil, Stethoscope, IdCard } from 'lucide-react'
 import { Button, TabPanel, TabStrip } from '@/ui/common/primitives'
 import { PatientIdentityBanner } from './PatientIdentityBanner'
-import { S, fmt } from '@/i18n'
+import { S } from '@/i18n'
 import type { AppRuntime } from '@/app/runtime'
 import { sessionActor, sessionCan, type Session } from '@/auth/session'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -327,7 +327,7 @@ function RecordDetail({
         : undefined,
     ariaLabel:
       spec.id === 'billing' && billingBadge > 0
-        ? fmt(S.patient.tabBillingBadgeAria, { label: S.patient.tabBilling, n: billingBadge })
+        ? S.patient.tabBillingBadgeAria(S.patient.tabBilling, billingBadge)
         : undefined,
   }))
   // A tab this reader cannot see — a deep link to one — opens the first one they can.
