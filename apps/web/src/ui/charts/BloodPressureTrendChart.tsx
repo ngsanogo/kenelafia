@@ -83,7 +83,12 @@ export function BloodPressureTrendChart({
       </figcaption>
       {/* Decorative: the figcaption names the figure (see TrendChart). */}
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden="true">
-        <ValueAxis yMin={yMin} yMax={yMax} right={plotRight} />
+        <ValueAxis
+          y={yAt}
+          high={Math.max(...points.map((p) => p.systolic))}
+          low={Math.min(...points.map((p) => p.diastolic))}
+          right={plotRight}
+        />
         {systolicBand?.high != null ? (
           <ReferenceLine y={yAt(systolicBand.high)} x2={plotRight} label={`${systolicBand.high}`} />
         ) : null}
