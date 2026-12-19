@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest'
+import { SCHEDULE_FANC4 } from './cpnContent'
 import {
+  encounterTypeLabel,
   enabledPrograms,
   getProgram,
   programEncounterCode,
   programIdFromEncounterType,
   defaultEnabledProgramIds,
 } from './catalog'
+
+describe('encounterTypeLabel — the one name a visit carries', () => {
+  it('names a visit by its programme, in the words the chart uses', () => {
+    expect(encounterTypeLabel('MG')).toBe('Consultation générale')
+    expect(encounterTypeLabel('PALU')).toBe('Paludisme')
+    expect(encounterTypeLabel('VITALS')).toBe('Constantes vitales')
+    expect(encounterTypeLabel('PED')).toBe('Consultation pédiatrique')
+  })
+
+  it('names an antenatal contact by its rank in the facility schedule', () => {
+    expect(encounterTypeLabel('CPN2', SCHEDULE_FANC4)).toBe('2e CPN')
+    expect(encounterTypeLabel('CPN2')).toBe('Consultation prénatale (CPN)')
+  })
+
+  it('keeps a code it does not know rather than call it a general visit', () => {
+    expect(encounterTypeLabel('DIABETES')).toBe('DIABETES')
+  })
+})
 
 describe('catalog', () => {
   it('defaultEnabledProgramIds includes CPN and vitals', () => {

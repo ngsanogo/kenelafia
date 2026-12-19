@@ -188,7 +188,7 @@ export async function seedVitalsScreening(
   const deltas = spacedVisitDeltas(count, lastDelta, spanDays)
   const out: Encounter[] = []
   for (let i = 0; i < deltas.length; i++) {
-    const enc = await h.visit(patient, 'VITALS', 'Prise de constantes', deltas[i], { finish: true })
+    const enc = await h.visit(patient, 'VITALS', deltas[i], { finish: true })
     await h.vitals(enc, h.at(deltas[i]), {
       poids: 62 + i * 0.4,
       'ta-systolique': 118 + (i % 3) * 4,

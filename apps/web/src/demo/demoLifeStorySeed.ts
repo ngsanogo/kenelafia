@@ -88,7 +88,7 @@ export async function seedProceduralLifeStory(
           const day = cpnDay(event.lmpDelta, rank)
           // A visit after today has not happened: the chart would show it, open, dated next month.
           if (day > 0) break
-          const enc = await h.visit(patient, `CPN${rank}`, `CPN ${rank}`, day, {
+          const enc = await h.visit(patient, `CPN${rank}`, day, {
             pregnancy: preg,
             finish: true,
           })
@@ -127,7 +127,7 @@ export async function seedProceduralLifeStory(
         if (event.postnatalMg) {
           const deltas = spacedVisitDeltas(event.postnatalMg, cpnDay(event.lmpDelta, 4) + 30, 90)
           for (let i = 0; i < deltas.length; i++) {
-            const enc = await h.visit(patient, 'MG', 'Médecine générale', deltas[i], { finish: true })
+            const enc = await h.visit(patient, 'MG', deltas[i], { finish: true })
             await h.vitals(
               enc,
               h.at(deltas[i]),
@@ -153,7 +153,7 @@ export async function seedProceduralLifeStory(
         const deltas = spacedVisitDeltas(event.count, event.lastDelta, event.spanDays)
         const encs: Encounter[] = []
         for (let i = 0; i < deltas.length; i++) {
-          const enc = await h.visit(patient, 'MG', 'Médecine générale', deltas[i], { finish: true })
+          const enc = await h.visit(patient, 'MG', deltas[i], { finish: true })
           await h.vitals(
             enc,
             h.at(deltas[i]),
@@ -177,7 +177,7 @@ export async function seedProceduralLifeStory(
       case 'palu_episode': {
         const deltas = spacedVisitDeltas(3, event.lastDelta, 14)
         for (let i = 0; i < 3; i++) {
-          const enc = await h.visit(patient, 'PALU', 'Consultation malaria', deltas[i], {
+          const enc = await h.visit(patient, 'PALU', deltas[i], {
             finish: true,
           })
           await h.vitals(
@@ -194,7 +194,7 @@ export async function seedProceduralLifeStory(
       case 'ped_series': {
         const deltas = spacedVisitDeltas(event.count, event.lastDelta, event.spanDays)
         for (let i = 0; i < deltas.length; i++) {
-          const enc = await h.visit(patient, 'PED', 'Consultation pédiatrique', deltas[i], {
+          const enc = await h.visit(patient, 'PED', deltas[i], {
             finish: true,
           })
           await h.vitals(
@@ -213,7 +213,7 @@ export async function seedProceduralLifeStory(
         break
       }
       case 'chir_visit': {
-        const enc = await h.visit(patient, 'CHIR', 'Consultation chirurgicale', event.delta, {
+        const enc = await h.visit(patient, 'CHIR', event.delta, {
           finish: true,
         })
         await h.vitals(enc, h.at(event.delta), {
@@ -229,15 +229,13 @@ export async function seedProceduralLifeStory(
         await h.allergy(patient, event.allergenCode)
         break
       case 'history_medicaux': {
-        const enc =
-          firstEnc ?? (await h.visit(patient, 'MG', 'Médecine générale', event.delta, { finish: true }))
+        const enc = firstEnc ?? (await h.visit(patient, 'MG', event.delta, { finish: true }))
         await h.history(enc, 'atcd-medicaux-codes', event.codes)
         firstEnc ??= enc
         break
       }
       case 'history_familiaux': {
-        const enc =
-          firstEnc ?? (await h.visit(patient, 'MG', 'Médecine générale', event.delta, { finish: true }))
+        const enc = firstEnc ?? (await h.visit(patient, 'MG', event.delta, { finish: true }))
         await h.history(enc, 'atcd-familiaux-codes', event.codes)
         firstEnc ??= enc
         break
@@ -260,8 +258,7 @@ export async function seedProceduralLifeStory(
         await h.consent(patient, event.purpose, event.decision)
         break
       case 'invoice_bundle': {
-        const enc =
-          firstEnc ?? (await h.visit(patient, 'MG', 'Médecine générale', -30, { finish: true }))
+        const enc = firstEnc ?? (await h.visit(patient, 'MG', -30, { finish: true }))
         const inv = await h.invoice(patient, [CONSULT_GEN], enc.id)
         if (event.payMethod && event.payMethod !== 'none') {
           const ref =

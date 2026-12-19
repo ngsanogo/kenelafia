@@ -148,8 +148,8 @@ describe('Demo — the ALERT engine fires on the seeded vitals', () => {
     const encounters = await listEncounters(db, repos, konate.id)
     const byType = (t: string) => encounters.find((e) => e.type.text?.includes(t))
 
-    const cpn3 = byType('CPN 3')
-    const cpn1 = byType('CPN 1')
+    const cpn3 = byType('3e CPN')
+    const cpn1 = byType('1re CPN')
     expect(cpn3).toBeDefined()
     expect(cpn1).toBeDefined()
 

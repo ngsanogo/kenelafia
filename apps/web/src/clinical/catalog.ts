@@ -14,6 +14,7 @@ import { VITALS_FORM } from './vitalsForm'
 import { GENERAL_FORM } from './generalForm'
 import { PEDIATRICS_FORM } from './pediatricsForm'
 import { VALUE_SETS } from './cpnContent'
+import type { VisitScheduleEntry } from './types'
 
 /**
  * ANC pathway — three orthogonal axes, drawn from the WHO/FANC protocol. `suivi` mirrors
@@ -290,6 +291,23 @@ export function programEncounterCode(program: ProgramDef): string {
     surgery: 'CHIR',
   }
   return map[program.id] ?? program.id.toUpperCase().replace(/-/g, '_')
+}
+
+/**
+ * The name a visit of this type carries in the chart, whoever starts it: an antenatal contact by
+ * its rank in the facility's schedule (« 2e CPN »), any other visit by its programme
+ * (« Consultation générale »).
+ */
+export function encounterTypeLabel(
+  typeCode: string,
+  schedule: readonly VisitScheduleEntry[] = [],
+): string {
+  const contact = schedule.find((v) => v.code === typeCode)
+  if (contact) return contact.frLabel
+  const program =
+    PROGRAM_CATALOG.find((p) => programEncounterCode(p) === typeCode) ??
+    (typeCode.startsWith('CPN') ? getProgram('cpn') : undefined)
+  return program?.frLabel ?? typeCode
 }
 
 /** Derives the program from the recorded encounter type. */

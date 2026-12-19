@@ -1,7 +1,8 @@
 import type { AppRuntime } from '@/app/runtime'
 import type { Session } from '@/auth/session'
 import type { Encounter, Patient, Pregnancy } from '@kenelafia/domain/entities'
-import { getProgram, programEncounterCode } from '@/clinical/catalog'
+import { encounterTypeLabel, getProgram, programEncounterCode } from '@/clinical/catalog'
+import type { VisitScheduleEntry } from '@/clinical/types'
 import type { ProgramId } from '@kenelafia/domain/programs'
 import { loadSite } from '@/app/runtime'
 import { resolveSchedule } from '@/clinical/schedule'
@@ -62,18 +63,16 @@ async function resumeOrStart(
   const isCpn = input.programId === 'cpn'
 
   let typeCode: string
-  let typeLabel: string
+  let schedule: VisitScheduleEntry[] = []
   if (isCpn) {
-    const site = await loadSite(rt.db)
-    const schedule = resolveSchedule(site)
+    schedule = resolveSchedule(await loadSite(rt.db))
     const code = input.typeCode || schedule[0]?.code
     if (!code) throw new Error('CPN schedule has no visit ranks')
     typeCode = code
-    typeLabel = schedule.find((v) => v.code === code)?.frLabel ?? code
   } else {
     typeCode = programEncounterCode(program)
-    typeLabel = program.frLabel
   }
+  const typeLabel = encounterTypeLabel(typeCode, schedule)
 
   const enc = await startEncounter(
     rt.db,

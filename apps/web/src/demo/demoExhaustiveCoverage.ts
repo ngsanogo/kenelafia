@@ -449,7 +449,7 @@ async function seedInLaborAndTwins(
     ctx,
   )
   deps.counters.pregnancies++
-  const laborEnc = await visit(coulibaly, LABOR_ENCOUNTER_TYPE.code, LABOR_ENCOUNTER_TYPE.label, -1, {
+  const laborEnc = await visit(coulibaly, LABOR_ENCOUNTER_TYPE.code, -1, {
     pregnancy: pregLabor,
     finish: false,
   })
@@ -478,7 +478,7 @@ async function seedInLaborAndTwins(
     ctx,
   )
   deps.counters.pregnancies++
-  const twinEnc = await visit(doumbia, LABOR_ENCOUNTER_TYPE.code, LABOR_ENCOUNTER_TYPE.label, -40, {
+  const twinEnc = await visit(doumbia, LABOR_ENCOUNTER_TYPE.code, -40, {
     pregnancy: pregTwins,
     finish: true,
   })
@@ -629,7 +629,7 @@ async function multiplyPatientSurface(
     const day = -90 - i * 17
     // Open until the answers are written (saveFilledForm refuses a finished encounter), then
     // finished: a practice does not leave a visit open for months, and every chart would say so.
-    const enc = await visit(patient, 'MG', 'Médecine générale', day, { finish: false })
+    const enc = await visit(patient, 'MG', day, { finish: false })
     // Recorded further down, through the form and only through it — see `formVitals`. The height
     // is the one the seed already recorded for her, if any.
     const governed = await deps.settleHeight(patient.id, formVitals(n, i))
