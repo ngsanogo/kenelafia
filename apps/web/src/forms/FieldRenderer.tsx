@@ -111,7 +111,7 @@ function renderControl(
           label={label}
           unit={displayUnit(concept)}
           integer={concept.valueType === 'integer'}
-          value={typeof value === 'number' ? value : NaN}
+          value={typeof value === 'number' ? value : Number.NaN}
           onChange={(n) => onChange(Number.isNaN(n) ? undefined : n)}
           required={item.required}
           error={error}

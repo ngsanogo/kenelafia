@@ -1,5 +1,6 @@
 import { parseDirectoryQuery, type DirectoryQuery } from '@kenelafia/api-contract'
 import { CLINICAL_BASE, clinicalRootHref, patientAccountHref } from '@/app/proRoute'
+import { trimTrailingSlashes } from '@/app/trimTrailingSlashes'
 
 const SITE_ID = /^[A-Za-z0-9_-]{1,80}$/
 
@@ -42,7 +43,7 @@ export function manageTokenFromPath(pathname: string): string {
 }
 
 export function patientPageOf(pathname: string): PatientPage {
-  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  const trimmed = trimTrailingSlashes(pathname)
   if (trimmed === '/') return 'home'
   const first = trimmed.split('/')[1] ?? ''
   if (first === 'legal') return 'legal'

@@ -10,9 +10,10 @@ export async function auditMfa(
   actor: { siteId: string; actorUserId: string; deviceId: string; attested?: boolean },
   action: string,
   targetUserId: string,
-  target: { type: 'User' | 'Device'; id: string } = { type: 'User', id: targetUserId },
+  target?: { type: 'User' | 'Device'; id: string },
 ): Promise<void> {
   const attested = actor.attested ?? true
+  const resolved = target ?? { type: 'User' as const, id: targetUserId }
   const stored = await insertAccessAuditRow(client, {
     id: randomUUID(),
     siteId: actor.siteId,
@@ -21,8 +22,8 @@ export async function auditMfa(
     userIdAttested: attested ? 'attested' : 'unbound',
     authoritativeUserId: attested ? actor.actorUserId : null,
     action,
-    targetType: target.type,
-    targetId: target.id,
+    targetType: resolved.type,
+    targetId: resolved.id,
     emergency: false,
     reason: null,
     at: new Date(),

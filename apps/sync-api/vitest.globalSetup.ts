@@ -107,7 +107,7 @@ async function harnessDatabases(
 async function sweepStaleRuns(client: pg.Client, stem: string): Promise<void> {
   const now = Math.floor(Date.now() / 1000)
   for (const match of await harnessDatabases(client, stem)) {
-    if (now - parseInt(match[1], 36) > STALE_AFTER_SECONDS) {
+    if (now - Number.parseInt(match[1], 36) > STALE_AFTER_SECONDS) {
       await client.query(`DROP DATABASE IF EXISTS "${match[0]}" WITH (FORCE)`)
     }
   }

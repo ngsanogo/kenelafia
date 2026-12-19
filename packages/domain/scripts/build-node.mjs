@@ -48,7 +48,7 @@ if (tsc.status !== 0) {
   process.exit(tsc.status ?? 1)
 }
 
-const specifier = /(?:(\bfrom\s*)|(\bimport\s*\(\s*)|(^|\n)(\s*import\s+))(['"])(\.[^'"]+)\5/g
+const specifier = /(?:(\bfrom\s*)|(\bimport\s*\(\s*)|(^|\n)([ \t]*import\s+))(['"])(\.[^'"]+)\5/g
 
 function walk(dir, out = []) {
   let entries

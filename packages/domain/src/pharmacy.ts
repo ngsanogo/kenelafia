@@ -108,7 +108,7 @@ export function nextExpiry(batches: readonly StockBatchView[]): string | undefin
   return batches
     .map((b) => b.expiryDate)
     .filter((d): d is string => d != null)
-    .sort()[0]
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0]
 }
 
 /** Collapses whitespace and lowercases — for matching a prescription line to a stock label, not for display. */

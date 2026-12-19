@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { inspectProdEnv, parseEnv } from './check-prod-env.mjs'
+import { inspectProdEnv, parseEnv, resolveProdEnvPath } from './check-prod-env.mjs'
 
 describe('check-prod-env', () => {
   it('parses KEY=value and ignores comments', () => {
@@ -40,5 +40,17 @@ describe('check-prod-env', () => {
     assert.ok(findings.some((f) => f.includes('PLATFORM_OPERATOR_PASSWORD')))
     assert.ok(findings.some((f) => f.includes('RETENTION_LEGAL_BASIS')))
     assert.ok(findings.some((f) => f.includes('WEBHOOK_DEV_ALLOW_LOOPBACK')))
+  })
+
+  it('reads only env files, and a relative path cannot leave the repository', () => {
+    const root = '/repo'
+    assert.equal(resolveProdEnvPath('.env.prod', root), '/repo/.env.prod')
+    assert.equal(
+      resolveProdEnvPath('/var/lib/kenelafia/.env.prod', root),
+      '/var/lib/kenelafia/.env.prod',
+    )
+    assert.throws(() => resolveProdEnvPath('../.env.prod', root), /outside the repository/)
+    assert.throws(() => resolveProdEnvPath('/etc/passwd', root), /does not start with \.env/)
+    assert.throws(() => resolveProdEnvPath('secrets.txt', root), /does not start with \.env/)
   })
 })

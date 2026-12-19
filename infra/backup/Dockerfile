@@ -44,5 +44,10 @@ LABEL org.opencontainers.image.title="kenelafia/backup" \
       org.opencontainers.image.source="https://github.com/ngsanogo/kenelafia" \
       org.opencontainers.image.licenses="MIT"
 
+# uid 70 is `postgres` in this image. Compose already starts the sidecar as 70:70;
+# naming it here keeps a bare `docker run` from starting as root. The install
+# steps above still run as root, as they must.
+USER 70:70
+
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
   CMD ["pgrep", "crond"]

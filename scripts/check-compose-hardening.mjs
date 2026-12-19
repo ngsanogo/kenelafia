@@ -29,7 +29,8 @@ export function serviceBlocks(text) {
   const flush = () => {
     if (name) out.set(name, { line: start, body: buf.join('\n') })
   }
-  text.split('\n').forEach((raw, i) => {
+  text.split('\n').forEach((line, i) => {
+    const raw = line.endsWith('\r') ? line.slice(0, -1) : line
     if (/^services:\s*$/.test(raw)) {
       inServices = true
       return
@@ -74,7 +75,7 @@ export function inspect(text) {
       if (!/^ {4}read_only:\s*true\s*$/m.test(body)) {
         findings.push(`${where}: service ${name} lacks \`read_only: true\`.`)
       }
-      if (!/^ {4}cap_drop:\s*\n\s+- ALL\s*$/m.test(body)) {
+      if (!/^ {4}cap_drop:[ \t]*\n[ \t]+- ALL[ \t]*$/m.test(body)) {
         findings.push(`${where}: service ${name} does not drop ALL capabilities.`)
       }
       if (!/no-new-privileges:true/.test(body)) {
@@ -82,7 +83,7 @@ export function inspect(text) {
       }
     }
     if (CAPPED_TMP.includes(name)) {
-      const tmp = /^ {6}- (\/tmp\S*)\s*$/m.exec(body)
+      const tmp = /^ {6}- (\/tmp\S*)[ \t]*$/m.exec(body)
       if (!tmp) findings.push(`${where}: service ${name} has no /tmp tmpfs.`)
       else if (!/size=\d+[mg]/i.test(tmp[1]) || !tmp[1].includes('noexec')) {
         findings.push(
@@ -90,7 +91,7 @@ export function inspect(text) {
         )
       }
     }
-    for (const sock of body.matchAll(/^\s+- (\S*docker\.sock\S*)\s*$/gm)) {
+    for (const sock of body.matchAll(/^[ \t]+- (\S*docker\.sock\S*)[ \t]*$/gm)) {
       if (!profiled) {
         findings.push(
           `${where}: service ${name} mounts docker.sock outside a profile — production must not.`,

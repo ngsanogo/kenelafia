@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CircleCheck, CircleMinus, Plus, X } from 'lucide-react'
 import {
   FIELD_CLASS,
@@ -277,6 +277,10 @@ function AllergyRow({
   onCancelResolve?: () => void
   onConfirmResolve?: () => void
 }) {
+  const reasonRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (resolving) reasonRef.current?.focus()
+  }, [resolving])
   const inactive = row.clinicalStatus !== 'active'
   const reasonId = useId()
   const canResolve = canWrite && row.clinicalStatus === 'active' && onBeginResolve != null
@@ -334,12 +338,12 @@ function AllergyRow({
               {S.allergy.resolveReasonLabel}
             </label>
             <input
+              ref={reasonRef}
               id={reasonId}
               value={resolveReason ?? ''}
               onChange={(e) => onResolveReasonChange?.(e.target.value)}
               placeholder={S.allergy.resolveReasonPlaceholder}
               className={`${FIELD_CLASS} max-w-xl`}
-              autoFocus
             />
             <div className="flex flex-wrap gap-2 pt-3">
               <Button onPress={() => onConfirmResolve?.()} isDisabled={busy}>

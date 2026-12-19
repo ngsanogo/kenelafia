@@ -89,7 +89,9 @@ export async function writeLocalVault(
   changed: readonly string[],
 ): Promise<void> {
   const current = await readLocal(db)
-  const dirty = [...new Set([...(current?.dirty ?? []), ...changed])].sort()
+  const dirty = [...new Set([...(current?.dirty ?? []), ...changed])].sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  )
   const singleton: VaultSingleton = { key: SINGLETON.vault, data, dirty }
   if (current?.serverVersion !== undefined) singleton.serverVersion = current.serverVersion
   await db.singletons.put(singleton)

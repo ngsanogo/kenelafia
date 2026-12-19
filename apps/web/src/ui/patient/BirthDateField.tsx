@@ -102,7 +102,7 @@ export function BirthDateField({
           />
           <NumberInput
             label={S.patient.precisionYear}
-            value={value.year ? Number(value.year) : NaN}
+            value={value.year ? Number(value.year) : Number.NaN}
             onChange={(n) => set({ year: Number.isNaN(n) ? '' : String(n) })}
             placeholder={S.patient.birthYearPlaceholder}
             errorMessage={errorMessage}
@@ -112,7 +112,7 @@ export function BirthDateField({
       {value.precision === 'year' && (
         <NumberInput
           label={S.patient.precisionYear}
-          value={value.year ? Number(value.year) : NaN}
+          value={value.year ? Number(value.year) : Number.NaN}
           onChange={(n) => set({ year: Number.isNaN(n) ? '' : String(n) })}
           placeholder={S.patient.birthYearPlaceholder}
           errorMessage={errorMessage}
@@ -121,7 +121,7 @@ export function BirthDateField({
       {value.precision === 'estimated-age' && (
         <NumberInput
           label={S.patient.estimatedAge}
-          value={value.age ? Number(value.age) : NaN}
+          value={value.age ? Number(value.age) : Number.NaN}
           onChange={(n) => set({ age: Number.isNaN(n) ? '' : String(n) })}
           placeholder={S.patient.agePlaceholder}
           errorMessage={errorMessage}

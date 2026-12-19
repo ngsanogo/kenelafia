@@ -62,7 +62,13 @@ function wholeNumber(raw: unknown, min: number, max: number): raw is number {
 /** A phone number as people type it: digits, an optional leading `+`, spaces, dots, dashes. */
 const PHONE = /^[+0-9][0-9 .()-]{5,19}$/
 /** Deliberately loose: one `@`, a dot after it, no space. The operator answers it, nothing parses it. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+function isLooseEmail(value: string): boolean {
+  if (/\s/.test(value)) return false
+  const at = value.indexOf('@')
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false
+  // A dot with something on each side, anywhere in the domain: no tighter than the pattern it replaced.
+  return value.slice(at + 2, -1).includes('.')
+}
 export const CONTACT_NAME_MAX = 120
 export const EMAIL_MAX = 254
 
@@ -75,7 +81,7 @@ function phone(raw: unknown, required: boolean): TextCheck {
 function email(raw: unknown, required: boolean): TextCheck {
   const checked = text(raw, EMAIL_MAX, { required })
   if (!checked.ok || checked.value === '') return checked
-  return EMAIL.test(checked.value) ? checked : { ok: false, code: 'validation.invalid_format' }
+  return isLooseEmail(checked.value) ? checked : { ok: false, code: 'validation.invalid_format' }
 }
 
 // ── Offers ────────────────────────────────────────────────────────────────────────────────────────

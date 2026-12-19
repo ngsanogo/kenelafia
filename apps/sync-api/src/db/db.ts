@@ -20,10 +20,8 @@ export function databaseUrl(): string {
   const url = process.env.DATABASE_URL?.trim()
   if (!url) {
     // Fail-closed: never invent localhost credentials / wrong port.
-    // Native: `pnpm dev` / `pnpm test:server` set DATABASE_URL explicitly; compose injects it.
-    throw new Error(
-      'DATABASE_URL must be set (e.g. postgres://kenelafia:kenelafia@localhost:5433/kenelafia). Refusing to guess.',
-    )
+    // Native dev reads DATABASE_URL from the root `.env`; compose injects it.
+    throw new Error('DATABASE_URL must be set. Refusing to guess.')
   }
   return url
 }
@@ -115,7 +113,7 @@ const MIGRATIONS_DIR = join(__dirname, '../../migrations')
 function listMigrationFiles(migrationsDir: string): string[] {
   return readdirSync(migrationsDir)
     .filter((f) => f.endsWith('.sql'))
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
 /**
@@ -176,7 +174,7 @@ export async function runMigrations(pool: pg.Pool, migrationsDir = MIGRATIONS_DI
     // then serve queries against columns that are gone. A server that does not start is visible and
     // gets fixed; a server serving an unknown schema corrupts silently.
     const known = new Set(files)
-    const ahead = [...applied].filter((f) => !known.has(f)).sort()
+    const ahead = [...applied].filter((f) => !known.has(f)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
     if (ahead.length > 0) {
       throw new Error(
         `Database newer than this image: ${ahead.length} unknown migration(s) — ${ahead.join(', ')}. ` +

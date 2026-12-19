@@ -8,6 +8,7 @@ import { SYNC_META_KEYS } from '@kenelafia/domain/syncMeta'
 import { DurabilityAssertionError, InjectedFaultError } from '@kenelafia/domain/errors'
 import { readHlc } from '@/app/runtime'
 import { hlcToString } from '@/core/hlc'
+import { canonicalJson } from '@/core/keyvault'
 import type { KeyProvider } from '@/repo/keyProvider'
 import { securityOptions } from '@/repo/sealOptions'
 import { awaitPendingChangeLogSeals, openChangeLogPatch } from '@/repo/auditSeal'
@@ -80,31 +81,22 @@ const CTX: WriteContext = {
 }
 
 /** Deterministic PRNG (mulberry32) → reproducible fuzz (no Math.random). */
+/** ECMAScript ToInt32, the 32-bit wrap mulberry32 relies on. */
+function toInt32(n: number): number {
+  const truncated = Math.trunc(n)
+  const modulo = ((truncated % 4294967296) + 4294967296) % 4294967296
+  return modulo >= 2147483648 ? modulo - 4294967296 : modulo
+}
+
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
+    a = toInt32(a)
+    a = toInt32(a + 0x6d2b79f5)
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-}
-
-/** Stable structural equality (key order independent). */
-function canonical(value: unknown): string {
-  return JSON.stringify(sortKeys(value))
-}
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys)
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {}
-    for (const k of Object.keys(value).sort()) {
-      out[k] = sortKeys((value as Record<string, unknown>)[k])
-    }
-    return out
-  }
-  return value
 }
 
 export async function runDurabilitySuite(options: DurabilityOptions = {}): Promise<DurabilityReport> {
@@ -210,7 +202,7 @@ async function checkAtomicRollback(
   const snapshot = async () => ({
     recs: await db.debugRecords.count(),
     log: await db.changeLog.count(),
-    hlc: canonical(await readHlc(db)),
+    hlc: canonicalJson(await readHlc(db)),
   })
   // Any faulted write must ABORT: entity, log, and HLC must not move.
   const expectRollback = async (label: string, action: () => Promise<unknown>) => {
@@ -354,10 +346,10 @@ function checkChangedFieldsAccuracy(log: ChangeLogEntry[]): DurabilityCheck {
     const prev = state.get(entry.entityId)
     if (entry.op === 'update' && prev) {
       const actual = Object.keys(patch)
-        .filter((k) => !META_KEYS.has(k) && canonical(patch[k]) !== canonical(prev[k]))
-        .sort()
-      const declared = [...entry.changedFields].sort()
-      if (canonical(actual) !== canonical(declared)) {
+        .filter((k) => !META_KEYS.has(k) && canonicalJson(patch[k]) !== canonicalJson(prev[k]))
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      const declared = [...entry.changedFields].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      if (canonicalJson(actual) !== canonicalJson(declared)) {
         problems.push(
           `seq ${entry.seq}: changedFields ${JSON.stringify(declared)} ≠ delta ${JSON.stringify(actual)}`,
         )
@@ -513,7 +505,7 @@ function checkReplayReconstructsState(entities: DebugRecord[], log: ChangeLogEnt
       problems.push(`${ent.id}: no replay trace`)
       continue
     }
-    if (canonical(projectToStoredShape(rebuilt)) !== canonical(ent)) {
+    if (canonicalJson(projectToStoredShape(rebuilt)) !== canonicalJson(ent)) {
       problems.push(`${ent.id}: replay ≠ state`)
     }
   }

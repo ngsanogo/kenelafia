@@ -1,3 +1,5 @@
+import { trimTrailingSlashes } from '@/app/trimTrailingSlashes'
+
 /** Public legal page paths (`/legal` …) shared by patient bundle and clinical shell footer. */
 
 export const LEGAL_DOCS = ['mentions', 'confidentialite', 'cookies', 'cgu'] as const
@@ -17,7 +19,7 @@ export function legalPath(doc?: LegalDoc): string {
  * legal page (including an unknown slug under `/legal/…`).
  */
 export function legalDocFromPath(pathname: string): LegalDoc | 'index' | null {
-  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  const trimmed = trimTrailingSlashes(pathname)
   if (trimmed === '/legal') return 'index'
   const match = /^\/legal\/([^/]+)$/.exec(trimmed)
   if (!match) return null

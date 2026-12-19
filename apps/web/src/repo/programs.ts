@@ -448,7 +448,7 @@ export async function lastVisitOf(
   return (await listEncounters(db, repos, patientId))
     .map((e) => e.periodStart)
     .filter((d) => d != null)
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
     .at(-1)
 }
 

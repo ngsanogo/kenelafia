@@ -93,7 +93,8 @@ function base32Encode(bytes: Buffer): string {
 }
 
 function decodeBase32(input: string): Buffer {
-  const cleaned = input.toUpperCase().replace(/=+$/g, '').replace(/\s+/g, '')
+  let cleaned = input.toUpperCase().replace(/\s+/g, '')
+  while (cleaned.endsWith('=')) cleaned = cleaned.slice(0, -1)
   let bits = 0
   let value = 0
   const out: number[] = []

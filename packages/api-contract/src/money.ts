@@ -48,10 +48,13 @@ const CFA = new Set(['XOF', 'XAF'])
 /** An amount in smallest units, written for a reader of `locale` (`25 000 FCFA`, `25,00 €`). */
 export function formatMoney(amount: number, currency: string, locale: string): string {
   if (CFA.has(currency)) {
-    const digits = Math.abs(Math.trunc(amount))
-      .toString()
-      .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-    return `${amount < 0 ? '-' : ''}${digits} FCFA`
+    const digits = Math.abs(Math.trunc(amount)).toString()
+    let grouped = ''
+    for (let i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 === 0) grouped += ' '
+      grouped += digits[i]
+    }
+    return `${amount < 0 ? '-' : ''}${grouped} FCFA`
   }
   const digits = currencyDigits(currency)
   return new Intl.NumberFormat(locale, {

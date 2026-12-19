@@ -10,6 +10,7 @@
  * screen, without « pro » in what they read. Staff reach it from the clinical app at `/pro/compte`.
  */
 
+import { trimTrailingSlashes } from '@/app/trimTrailingSlashes'
 import { legacyBookingPath } from '@/booking/publicRoute'
 
 export const CLINICAL_BASE = '/pro'
@@ -28,7 +29,7 @@ export type ProLocation =
 
 /** `/pro/<seg>` or `/pro/` / `/pro`. */
 export function parseProPath(pathname: string): ProLocation | null {
-  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  const trimmed = trimTrailingSlashes(pathname)
   if (trimmed === CLINICAL_BASE) return { door: 'shell', tab: null }
   if (!trimmed.startsWith(`${CLINICAL_BASE}/`)) return null
   const rest = trimmed.slice(CLINICAL_BASE.length + 1)
@@ -63,7 +64,7 @@ export function workspacePath(tab: string): string {
 }
 
 export function isAccountPath(pathname: string = window.location.pathname): boolean {
-  if ((pathname.replace(/\/+$/, '') || '/') === PATIENT_ACCOUNT_PATH) return true
+  if (trimTrailingSlashes(pathname) === PATIENT_ACCOUNT_PATH) return true
   return parseProPath(pathname)?.door === 'compte'
 }
 

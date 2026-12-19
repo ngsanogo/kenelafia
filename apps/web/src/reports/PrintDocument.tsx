@@ -50,7 +50,7 @@ export function PrintDocument({
   const pageClass = pageSize === 'A5' ? ' printable--a5' : landscape ? ' printable--landscape' : ''
   // A5 preview hugs receipt width so the on-screen sheet matches the printed half-page.
   const articleWidth = pageSize === 'A5' ? 'max-w-md' : 'max-w-3xl'
-  const titleClass = pageSize === 'A5' ? 'text-lg font-semibold' : 'text-lg font-semibold'
+  const titleClass = 'text-lg font-semibold'
   return (
     <div
       className={`printable${pageClass} fixed inset-0 z-[60] overflow-auto bg-[#ffffff] p-6 text-[#191d1a] sm:p-10`}
