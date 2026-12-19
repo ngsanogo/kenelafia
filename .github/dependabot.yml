@@ -4,8 +4,8 @@
 #   migration.
 # - Node moves by hand, everywhere at once (`.nvmrc`, `mise.toml`, `engines`, every `FROM node:`),
 #   so no entry here proposes a Node version.
-# - Every tracked manifest is covered: Dockerfiles, compose files that pull an image, pip
-#   requirements. A base image two Dockerfiles share is one entry with `directories:` and one group.
+# - Every tracked manifest is covered: Dockerfiles and compose files that pull an image. A base
+#   image two Dockerfiles share is one entry with `directories:` and one group.
 # - Not moved by any updater: the scanner and Playwright images in the workflows, mise's tools
 #   (mise.toml), and pnpm. Bump those by hand.
 #

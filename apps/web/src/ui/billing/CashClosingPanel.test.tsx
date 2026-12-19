@@ -152,7 +152,7 @@ describe('CashClosingPanel (CAI-07)', () => {
 
   it('is read-only for a role without billing:manage', async () => {
     render(<CashClosingPanel rt={{} as AppRuntime} session={makeSession('Nurse')} onBack={() => {}} />)
-    await screen.findByText(/2[\u00a0 ]?500 FCFA/)
+    await screen.findByText(/2[\u00a0\u202f ]?500 FCFA/)
     expect(screen.queryByRole('button', { name: S.billing.closingSubmit })).not.toBeInTheDocument()
     expect(screen.getByText(S.billing.readOnlyHint)).toBeInTheDocument()
   })

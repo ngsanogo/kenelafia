@@ -6,9 +6,7 @@ import type { AppRuntime } from '@/app/runtime'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
 import { S } from '@/i18n'
 import { CoverageBordereauxPanel } from './CoverageBordereauxPanel'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 const mocks = vi.hoisted(() => ({
   loadCoverageBordereauxSources: vi.fn(),

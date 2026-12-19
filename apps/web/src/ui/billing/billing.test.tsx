@@ -6,6 +6,7 @@ import { CoverageEstimatePanel } from './CoverageEstimatePanel'
 import { BillingReceipt } from './BillingReceipt'
 import { paymentMethodLabel, settlementStatusLabel, settlementStatusTone } from './billingLabels'
 import { S } from '@/i18n'
+import { inFrancs } from '@/ui/common/inFrancs'
 import { estimateCoverageSplit } from '@kenelafia/domain/billing'
 import type { Invoice, Patient, Payment } from '@kenelafia/domain/entities'
 import type { SiteSingleton } from '@kenelafia/domain/identity'
@@ -21,8 +22,8 @@ describe('CoverageEstimatePanel', () => {
     // The "non contractuelle" disclaimer must stay visible, never hidden away.
     expect(screen.getByText(/non contractuelle/i)).toBeInTheDocument()
     // Estimated split shown (covered share / patient's remainder).
-    expect(screen.getByText('8 000 FCFA')).toBeInTheDocument()
-    expect(screen.getByText('2 000 FCFA')).toBeInTheDocument()
+    expect(screen.getByText(inFrancs(8000))).toBeInTheDocument()
+    expect(screen.getByText(inFrancs(2000))).toBeInTheDocument()
   })
 
   it('self-pay → "no coverage" wording (no insurer amounts)', () => {
@@ -73,9 +74,9 @@ describe('BillingReceipt', () => {
     expect(screen.getByText(/F-26-0001/)).toBeInTheDocument()
     // Gross = 2000 + 2×1000 = 4000 (unique); collected = 3000; outstanding = 1000 (which is also a
     // line's unit price → several occurrences, so we assert presence via getAllByText).
-    expect(screen.getByText('4 000 FCFA')).toBeInTheDocument()
-    expect(screen.getAllByText('3 000 FCFA').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('1 000 FCFA').length).toBeGreaterThan(0)
+    expect(screen.getByText(inFrancs(4000))).toBeInTheDocument()
+    expect(screen.getAllByText(inFrancs(3000)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(inFrancs(1000)).length).toBeGreaterThan(0)
     expect(screen.getByText(/Traoré/)).toBeInTheDocument()
   })
 

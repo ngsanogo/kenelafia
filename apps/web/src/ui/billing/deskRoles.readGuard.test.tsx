@@ -23,9 +23,7 @@ import { S, fmt } from '@/i18n'
 import { InvoiceDetail } from './InvoiceDetail'
 import { CashQueuePanel } from './CashQueuePanel'
 import { FinancialReportPanel } from './FinancialReportPanel'
-import { moneyText } from '@/ui/common/moneyText'
-
-const inFrancs = (amount: number) => moneyText(amount, 'XOF')
+import { inFrancs } from '@/ui/common/inFrancs'
 
 /**
  * The cash desk as the two desk roles see it in the app, where every read is judged by the session's

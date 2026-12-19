@@ -15,7 +15,6 @@ const placeholders = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)
 /** Spelled the same in both languages: a unit, a currency, a service's name, one word. */
 const IDENTICAL_ON_PURPOSE = new Set([
   'minutes', // {n} min
-  'price', // {amount} FCFA
   'calendarSummary', // {motive} – {site}
   'payment.mobile-money', // Mobile money
   'specialty.nutrition', // Nutrition

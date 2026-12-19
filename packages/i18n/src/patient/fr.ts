@@ -40,7 +40,6 @@ export const patientFr = {
   returningNo: 'Non, c’est ma première fois',
   motiveQuestion: 'Pour quel motif ?',
   minutes: '{n} min',
-  price: '{amount} FCFA',
   clinicianQuestion: 'Avec qui ?',
   firstAvailable: 'Premier disponible',
   firstAvailableHint: 'Le premier soignant libre à l’horaire choisi',
