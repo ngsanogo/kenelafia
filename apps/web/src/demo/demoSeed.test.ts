@@ -35,7 +35,9 @@ import {
 import { isValidReadableId, SINGLETON, type SiteSingleton } from '@kenelafia/domain/identity'
 import type { WriteContext } from '@/repo/repository'
 import { ENTITY_KIND_MODULE, resolveModuleFlags } from '@kenelafia/api-contract'
-import { nowIso, todayLocalIso } from '@/core/clock'
+import { addCalendarDays, nowIso, recordedCalendarDay, todayLocalIso } from '@/core/clock'
+import { LABOR_ENCOUNTER_TYPE } from '@/repo/clinical'
+import { listPatientCurrentPrescriptions } from '@/repo/prescriptions'
 
 let dbCounter = 0
 let db: KenelafiaDB
@@ -559,6 +561,53 @@ describe('Demo data — complete care journey (every feature has an example)', (
     const survivorInvoices = await listPatientInvoices(db, repos, merged[0].mergedInto!)
     expect(survivorInvoices.length).toBeGreaterThan(0) // the duplicate's invoice follows the merge
   }, 180_000)
+
+  it('reads like a practice on the day it opens: no visit left open or dated ahead, no course current months on', async () => {
+    await seedDemoData(db, repos, index, admin, {
+      skipPatientMerge: true,
+      backgroundCohortCount: DEMO_BACKGROUND_PATIENTS,
+    })
+    const today = todayLocalIso()
+    const encounters = await repos.encounters.listActive()
+    const day = (iso: string) => recordedCalendarDay(iso)
+    // Every chart opens on « Consultation en cours » when a visit stays open; only a labour runs on
+    // across days, on the birth-room board.
+    const leftOpen = encounters.filter(
+      (e) =>
+        e.status === 'in-progress' &&
+        day(e.periodStart) < today &&
+        !e.type.coding?.some((c) => c.code === LABOR_ENCOUNTER_TYPE.code),
+    )
+    expect(leftOpen.map((e) => `${e.type.text} ${day(e.periodStart)}`)).toEqual([])
+    const ahead = encounters.filter((e) => day(e.periodStart) > today)
+    expect(ahead.map((e) => `${e.type.text} ${day(e.periodStart)}`)).toEqual([])
+
+    // A three-day antimalarial written in the summer is not a current treatment in winter: past a
+    // month, only a treatment for life is still current.
+    const monthAgo = addCalendarDays(today, -30)
+    const stillCurrent: string[] = []
+    for (const patient of await repos.patients.listActive()) {
+      for (const rx of await listPatientCurrentPrescriptions(db, repos, patient.id)) {
+        if (day(rx.prescribedAt) < monthAgo) stillCurrent.push(...rx.lines.map((l) => l.label))
+      }
+    }
+    expect(stillCurrent.filter((label) => !label.startsWith('Amlodipine'))).toEqual([])
+
+    // The desk asks to call back a woman not seen for two months, not one seen a fortnight ago.
+    const { lostToFollowUpPatients } = await import('@/repo/worklist')
+    const { listEncounters } = await import('@/repo/clinical')
+    const lost = await lostToFollowUpPatients(db, repos, new Set(), nowIso())
+    expect(lost.length).toBeGreaterThan(0)
+    const seenSince: string[] = []
+    for (const row of lost) {
+      const last = (await listEncounters(db, repos, row.patientId))
+        .map((e) => day(e.periodStart))
+        .sort()
+        .at(-1)
+      if (last && last > addCalendarDays(today, -60)) seenSince.push(last)
+    }
+    expect(seenSince).toEqual([])
+  })
 })
 
 describe('Demo data — optional volume (procedural)', () => {

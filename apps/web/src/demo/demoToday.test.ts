@@ -6,6 +6,7 @@ import { authenticate, type Session } from '@/auth/session'
 import { addUser } from '@/auth/userManagement'
 import { seedDefaultTariffs } from '@/repo/billing'
 import { DEMO_MARKER } from '@kenelafia/domain/demoData'
+import { enrollPatient, recordTransition } from '@/repo/programs'
 import { ensureDemoToday } from './demoToday'
 
 const PASSWORD = 'SecurePass2024!'
@@ -140,6 +141,36 @@ describe('ensureDemoToday', () => {
       (c) => c.entityType === 'Appointment' && ids.has(c.entityId),
     )
     expect(changes).toHaveLength(today.length)
+  })
+
+  it('does not book today a woman the desk is told to call back as lost to follow-up', async () => {
+    const { rt, session } = await clinic()
+    const konate = (await rt.repos.patients.listActive()).find((p) => p.family === 'Konaté')
+    if (!konate) throw new Error('expected Konaté')
+    const enrollment = await enrollPatient(
+      rt.db,
+      rt.repos,
+      { patientId: konate.id, programId: 'cpn' },
+      session.ctx,
+    )
+    await recordTransition(
+      rt.db,
+      rt.repos,
+      {
+        enrollmentId: enrollment.id,
+        workflowCode: 'suivi',
+        stateCode: 'perdue-de-vue',
+        effectiveAt: `${DAY}T07:00:00.000Z`,
+      },
+      session.ctx,
+    )
+
+    await ensureDemoToday(rt, session, `${DAY}T10:05:00`)
+
+    const hers = (await rt.repos.appointments.listActive()).filter(
+      (a) => a.patientId === konate.id && a.scheduledStart.startsWith(DAY),
+    )
+    expect(hers).toEqual([])
   })
 
   it('writes nothing for a person who may not book', async () => {

@@ -114,7 +114,6 @@ export interface DemoShowcaseTenDeps {
     lmpDelta: number,
     profile: CpnVitalProfile,
     maxRank: 1 | 2 | 3 | 4,
-    opts?: { inProgressRank?: number },
   ) => Promise<Encounter[]>
   seedMgFollowUp: (
     patient: Patient,

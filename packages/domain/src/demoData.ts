@@ -31,7 +31,7 @@ import type {
  * Marker written in admin notes of each seeded record — stable idempotency / purge key, not a
  * clinician-facing watermark. The demo is the product: charts must read like ordinary usage.
  */
-export const DEMO_SEED_VERSION = 15
+export const DEMO_SEED_VERSION = 16
 /** Quiet admin-notes stamp: identifies synthetic rows without a clinician-facing « DÉMO » banner. */
 export const DEMO_MARKER = `seed:${DEMO_SEED_VERSION} — synthetic`
 

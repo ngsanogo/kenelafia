@@ -86,10 +86,11 @@ export async function seedProceduralLifeStory(
           rank = (rank + 1) as 1 | 2 | 3 | 4
         ) {
           const day = cpnDay(event.lmpDelta, rank)
-          const finish = event.inProgressRank !== rank
+          // A visit after today has not happened: the chart would show it, open, dated next month.
+          if (day > 0) break
           const enc = await h.visit(patient, `CPN${rank}`, `CPN ${rank}`, day, {
             pregnancy: preg,
-            finish,
+            finish: true,
           })
           const obs = cpnVitalsForRank(rank, {
             poidsStart: event.poidsStart,

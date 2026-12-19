@@ -39,7 +39,6 @@ type LifeStoryEvent =
       cpnMaxRank: 1 | 2 | 3 | 4
       completed: boolean
       pathology?: DemoPathology
-      inProgressRank?: number
       poidsStart: number
       taille: number
       taSysStart: number
@@ -206,7 +205,6 @@ export function planLifeStory(index: number, seed: DemoPatientSeed): LifeStoryPl
           cpnMaxRank: 4,
           completed: yearsAgo > 1,
           pathology: yearsAgo === 2 ? 'anemia' : yearsAgo === 3 ? 'hta' : undefined,
-          inProgressRank: yearsAgo === 1 ? 4 : undefined,
           poidsStart: poids + yi * 2,
           taille,
           taSysStart: 108 + yi * 3,
@@ -243,7 +241,6 @@ export function planLifeStory(index: number, seed: DemoPatientSeed): LifeStoryPl
         para: index % 3,
         cpnMaxRank: 4,
         completed: false,
-        inProgressRank: 4,
         pathology: index % 5 === 0 ? 'anemia' : undefined,
         poidsStart: poids,
         taille,

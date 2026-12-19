@@ -29,6 +29,7 @@ const RX_PALU = [
     dci: 'Artéméther-Luméfantrine',
     dosage: '4 comprimés matin et soir × 3 jours',
     quantity: 24,
+    durationDays: 3,
   },
   {
     code: 'PARA-500',
@@ -36,6 +37,7 @@ const RX_PALU = [
     dci: 'Paracétamol',
     dosage: '1 comprimé si fièvre',
     quantity: 10,
+    durationDays: 3,
   },
 ] as const
 
